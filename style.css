@@ -1253,3 +1253,30 @@ body.reduce-motion .shake {
   cursor: not-allowed;
   transform: none;
 }
+
+/* ==========================================
+   CHAPITRE 4 · THÈMES VISUELS (AKATSUKI & VALLÉE DE LA FIN)
+   ========================================== */
+body.bg-arc4 {
+  background: radial-gradient(ellipse at center, #3b1d2e 0%, #0d0a12 80%);
+}
+.bg-arc4 .forest-target {
+  background: #231622;
+  border-color: #7c3f58;
+}
+.bg-arc4 .forest-target[aria-pressed="true"] {
+  border-color: #ef4444;
+  box-shadow: 0 0 12px rgba(239, 68, 68, 0.45);
+}
+
+body.bg-valley {
+  background: radial-gradient(ellipse at center, #1e3a5f 0%, #090d16 82%);
+}
+.bg-valley .forest-target {
+  background: #142238;
+  border-color: #38bdf8;
+}
+.bg-valley .forest-target[aria-pressed="true"] {
+  border-color: #f59e0b;
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.5);
+}
