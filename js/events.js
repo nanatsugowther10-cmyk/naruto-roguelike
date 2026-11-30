@@ -121,6 +121,7 @@ const EventEngine = {
   active: false,
   pendingCallback: null,
   seenEvents: new Set(),
+  skipNextStage0Event: false,
 
   eventForStage(stageIndex) {
     if (stageIndex === 0) return STORY_EVENTS_POOL[0];
@@ -184,9 +185,14 @@ const EventEngine = {
 // Hook sur loadStage pour intercaler l'événement narratif avant certains combats clés
 const _baseLoadStageForEvents = loadStage;
 loadStage = function(index) {
-  const ev = EventEngine.eventForStage(index);
-  if (ev && !EventEngine.seenEvents.has(ev.id) && storyPhase !== "event_resolved") {
-    storyPhase = "event_resolved";
+  if (index === 0 && EventEngine.skipNextStage0Event) {
+    EventEngine.skipNextStage0Event = false;
+    _baseLoadStageForEvents(index);
+    return;
+  }
+  const isRoguelike = typeof RoguelikeMode !== "undefined" && RoguelikeMode.active;
+  const ev = !isRoguelike ? EventEngine.eventForStage(index) : null;
+  if (ev && !EventEngine.seenEvents.has(ev.id)) {
     EventEngine.open(ev, () => _baseLoadStageForEvents(index));
     return;
   }

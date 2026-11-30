@@ -277,6 +277,7 @@ const Forest = {
     if (!assetsReady) return;
     if (hasSavedGame() && !window.confirm('Commencer l’examen Chūnin remplacera ta partie sauvegardée. Continuer ?')) return;
     AudioEngine.init(); document.getElementById('main-menu').style.display = 'none';
+    if (typeof EventEngine !== 'undefined') EventEngine.skipNextStage0Event = true;
     initNewGame();
     state.deck.push({ ...CARDS_POOL[5] }, { ...CARDS_POOL[7] });
     upgradeCard([...state.deck, ...state.hand, ...state.discard].find(c => c.id === 'kawarimi'));
@@ -287,6 +288,7 @@ const Forest = {
     if (hasSavedGame() && !window.confirm('Commencer le chapitre 2 remplacera ta partie sauvegardée. Continuer ?')) return;
     // Chapter selection lets existing players enter without replaying chapter 1.
     AudioEngine.init(); document.getElementById('main-menu').style.display = 'none';
+    if (typeof EventEngine !== 'undefined') EventEngine.skipNextStage0Event = true;
     initNewGame();
     state.deck.push({ ...CARDS_POOL[5] }, { ...CARDS_POOL[7] });
     this.enterChapter();
