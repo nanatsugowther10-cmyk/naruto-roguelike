@@ -42,22 +42,3 @@ const SecondWind = {
   }
 };
 
-// Réinitialise à chaque chargement d'étape
-const _baseLoadStageForSecondWind = loadStage;
-loadStage = function(index) {
-  SecondWind.resetCombat();
-  _baseLoadStageForSecondWind(index);
-};
-
-// Vérifie après les coups reçus ou le contrecoup d'une carte
-const _baseHitPlayerForSecondWind = hitPlayer;
-hitPlayer = function(amt) {
-  _baseHitPlayerForSecondWind(amt);
-  SecondWind.checkTrigger();
-};
-
-const _basePlayCardForSecondWind = playCard;
-playCard = function(idx) {
-  _basePlayCardForSecondWind(idx);
-  SecondWind.checkTrigger();
-};

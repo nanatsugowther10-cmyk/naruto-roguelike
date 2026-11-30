@@ -94,6 +94,7 @@ const ARC4_STAGES = [
   },
   {
     name: "Sasuke Uchiwa (Vallée de la Fin)",
+    img: "sasuke.png",
     icon: "⚡",
     round: "Duel Final · Vallée de la Fin",
     maxHp: 165,
@@ -288,8 +289,8 @@ if (typeof Forest !== "undefined" && Forest.reward) {
       overlay.classList.add("reward-overlay");
       picker.replaceChildren();
       document.getElementById("overlay-title").style.color = "#f59e0b";
-      document.getElementById("overlay-title").innerText = "DUEL DE LA VALLÉE DE LA FIN TERMINÉ !";
-      document.getElementById("overlay-sub").innerText = "Tu as tenu tête à Sasuke au sommet de la Vallée de la Fin. Fin de la partie 1 de Naruto !";
+      document.getElementById("overlay-title").innerText = "VALLÉE DE LA FIN · DÉPART AVEC JIRAIYA";
+      document.getElementById("overlay-sub").innerText = "Après le duel face à Sasuke, Jiraiya te propose de partir avec lui pendant deux ans et demi pour t'entraîner. Fin de l'Arc 1 de Naruto !";
 
       const menuBtn = document.createElement("button");
       menuBtn.className = "menu-btn primary-btn";

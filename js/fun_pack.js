@@ -38,35 +38,6 @@ const FunEngine = {
   }
 };
 
-// Hook sur playCard pour suivre la chaîne de combo et ajouter un micro-feedback
-const _basePlayCardForFun = playCard;
-playCard = function(idx) {
-  const beforeHandLen = state.hand.length;
-  const beforeHp = state.enemy.hp;
-  _basePlayCardForFun(idx);
-  if (state.hand.length < beforeHandLen) {
-    const playedCard = state.discard[state.discard.length - 1] || state.exhausted[state.exhausted.length - 1];
-    FunEngine.onCardPlayed(playedCard);
-    if (state.enemy.hp < beforeHp && (beforeHp - state.enemy.hp) >= 16) {
-      spawnFloatingText("enemy-box", "FRAPPE LOURDE !", "damage");
-    }
-  }
-};
-
-// Hook sur endTurn pour réinitialiser le compteur de combo
-const _baseEndTurnForFun = endTurn;
-endTurn = function() {
-  _baseEndTurnForFun();
-  FunEngine.onTurnReset();
-};
-
-// Hook sur loadStage pour réinitialiser le badge de combo entre les combats
-const _baseLoadStageForFun = loadStage;
-loadStage = function(index) {
-  FunEngine.onTurnReset();
-  _baseLoadStageForFun(index);
-};
-
 // Raccourcis clavier pratiques (1-9 pour jouer une carte, E pour finir le tour)
 if (typeof document !== "undefined" && document.addEventListener) {
   document.addEventListener("keydown", (ev) => {

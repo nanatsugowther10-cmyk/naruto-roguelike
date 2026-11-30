@@ -95,25 +95,3 @@ const JutsuFlow = {
   }
 };
 
-// Hooks propres sur la boucle de jeu
-const _basePlayCardForFlow = playCard;
-playCard = function(idx) {
-  const beforeLen = state.hand.length;
-  _basePlayCardForFlow(idx);
-  if (state.hand.length < beforeLen) {
-    const playedCard = state.discard[state.discard.length - 1] || state.exhausted[state.exhausted.length - 1];
-    JutsuFlow.onCardPlayed(playedCard);
-  }
-};
-
-const _baseEndTurnForFlow = endTurn;
-endTurn = function() {
-  _baseEndTurnForFlow();
-  JutsuFlow.resetTurn();
-};
-
-const _baseLoadStageForFlow = loadStage;
-loadStage = function(index) {
-  _baseLoadStageForFlow(index);
-  JutsuFlow.resetTurn();
-};
