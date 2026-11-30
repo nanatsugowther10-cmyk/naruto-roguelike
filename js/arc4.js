@@ -55,6 +55,7 @@ if (typeof CARDS_POOL !== "undefined") {
 const ARC4_STAGES = [
   {
     name: "Kisame Hoshigaki",
+    sprite: "kisame.png",
     icon: "🦈",
     round: "Éclaireur Akatsuki",
     maxHp: 115,
@@ -68,6 +69,7 @@ const ARC4_STAGES = [
   },
   {
     name: "Itachi Uchiwa",
+    sprite: "itachi.png",
     icon: "👁️",
     round: "Élite · Tsukuyomi",
     maxHp: 110,
@@ -81,6 +83,7 @@ const ARC4_STAGES = [
   },
   {
     name: "Kabuto Yakushi",
+    sprite: "kabuto.png",
     icon: "👓",
     round: "Bras droit d'Orochimaru",
     maxHp: 105,
@@ -372,4 +375,11 @@ if (typeof Forest !== "undefined" && Forest.reward) {
 
     _baseForestRewardForArc4();
   };
+}
+
+if (typeof loadImageAsset === "function" && typeof imagePath === "function") {
+  ["jiraya.png", "gamabunta.png", "gaara.png", "kisame.png", "itachi.png", "kabuto.png", "sasuke.png"].forEach(fn => {
+    const p = imagePath(fn);
+    if (p) loadImageAsset(p);
+  });
 }

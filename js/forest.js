@@ -75,15 +75,15 @@ STAGES.filter(stage => stage.forest).forEach(stage => {
 
 // Keep existing indices 10 (Kiba) and 11 (Neji) stable for saved games.
 const KONOHA_STAGES = [
-  { name: 'Jiraiya', icon: '🥷', round: 'Entraînement', maxHp: 999,
+  { name: 'Jiraiya', sprite: 'jiraya.png', icon: '🥷', round: 'Entraînement', maxHp: 999,
     training: { turns: 4, chakra: 9 },
     objective: 'Dépense au moins 9 chakra avec tes cartes et résiste à 4 tours.',
     pattern: [{ intent: 'Mise à l’épreuve · 4 dégâts', dmg: 4 }, { intent: 'Pression · 6 dégâts', dmg: 6 }, { intent: 'Feinte · 3 dégâts', dmg: 3 }] },
-  { name: 'Gamabunta', icon: '🐸', round: 'Entraînement à l’invocation', maxHp: 999,
+  { name: 'Gamabunta', sprite: 'gamabunta.png', icon: '🐸', round: 'Entraînement à l’invocation', maxHp: 999,
     training: { turns: 4, blocked: 18 },
     objective: 'Absorbe au moins 18 dégâts avec ton bouclier et résiste à 4 tours.',
     pattern: [{ intent: 'Coup de patte · 10 dégâts', dmg: 10 }, { intent: 'Bond · 14 dégâts', dmg: 14 }, { intent: 'Provocation · 6 dégâts', dmg: 6 }, { intent: 'Épreuve finale · 16 dégâts', dmg: 16 }] },
-  { name: 'Gaara', icon: '🏜️', round: 'Attaque de Konoha', maxHp: 140,
+  { name: 'Gaara', sprite: 'gaara.png', icon: '🏜️', round: 'Attaque de Konoha', maxHp: 140,
     objective: 'Traverse sa défense de sable. À mi-vie, Gaara prend une forme de Shukaku plus agressive.',
     pattern: [{ intent: 'Vague de sable · 10 dégâts', dmg: 10 }, { intent: 'Armure de sable · 12 bouclier', shield: 12 }, { intent: 'Tombeau du désert · 16 dégâts ; interruption à 16', dmg: 16, interrupt: 16 }],
     secondPattern: [{ intent: 'Griffe de Shukaku · 16 dégâts', dmg: 16 }, { intent: 'Déferlement · 14 bouclier et dissipe les clones', shield: 14, clearClones: true }, { intent: 'Tempête de sable · 4 × 5 dégâts ; interruption à 20', multiHit: 4, hitDmg: 5, interrupt: 20 }] }

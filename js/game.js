@@ -91,14 +91,29 @@ function resolveImgSrc(imgElement, originalPath, fallbackEmoji = null) {
   showPlaceholder();
   if (imgElement.dataset) imgElement.dataset.assetPath = path || "";
   if (!path) return;
-  loadImageAsset(path).then(img => {
-    if (!img || (imgElement.dataset && imgElement.dataset.assetPath !== path)) return;
-    imgElement.src = img.src;
-    imgElement.style.display = "";
-    if (placeholder && placeholder.classList && placeholder.classList.contains("card-art-placeholder")) {
-      placeholder.style.display = "none";
+
+  const tryPaths = [path];
+  if (/\.(png|webp|jpg)$/i.test(path)) {
+    for (const ext of [".png", ".webp", ".jpg"]) {
+      const alt = path.replace(/\.(png|webp|jpg)$/i, ext);
+      if (!tryPaths.includes(alt)) tryPaths.push(alt);
     }
-  });
+  }
+
+  (async () => {
+    for (const candidate of tryPaths) {
+      const img = await loadImageAsset(candidate);
+      if (imgElement.dataset && imgElement.dataset.assetPath !== path) return;
+      if (img) {
+        imgElement.src = img.src;
+        imgElement.style.display = "";
+        if (placeholder && placeholder.classList && placeholder.classList.contains("card-art-placeholder")) {
+          placeholder.style.display = "none";
+        }
+        return;
+      }
+    }
+  })();
 }
 
 function preloadAllAssets() {
