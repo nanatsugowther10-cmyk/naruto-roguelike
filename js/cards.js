@@ -469,7 +469,7 @@ const CARDS_POOL = [
     desc: "14 dégâts + 3 dégâts par carte déjà jouée ce tour.",
     img: "card_kyubi.png",
     icon: "🐲"
-  }},
+  },
 
   // --- +5 Cartes exclusives : Rock Lee (10 au total) ---
   {

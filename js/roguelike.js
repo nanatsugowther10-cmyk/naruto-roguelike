@@ -1266,7 +1266,59 @@ const RoguelikeMode = {
       purgeBtn.innerHTML = `<span class="rl-choice-title">🔥 Retirer une carte (${purgePrice} Ryō)</span><span class="rl-choice-desc">Supprime 1 carte de ton deck (1×/visite).</span>`;
       if (canPurge) {
         purgeBtn.onclick = () => {
-          this.openDeckPurgePicker(price, isBanish, onDone) {
+          this.openDeckPurgePicker(purgePrice, false, () => {
+            purgeUsedThisVisit = true;
+            renderShop();
+          });
+        };
+      }
+      purgeBox.appendChild(purgeBtn);
+
+      const banishBtn = document.createElement("button");
+      banishBtn.type = "button";
+      banishBtn.className = "rl-choice-card";
+      banishBtn.disabled = !canBanish;
+      if (!canBanish) banishBtn.style.opacity = "0.52";
+      banishBtn.innerHTML = `<span class="rl-choice-title">🚫 Bannir une carte (${banishPrice} Ryō)</span><span class="rl-choice-desc">Supprime la carte ET l'exclut définitivement des récompenses et boutiques du run (${this.banishesUsedInRun || 0}/3).</span>`;
+      if (canBanish) {
+        banishBtn.onclick = () => {
+          this.openDeckPurgePicker(banishPrice, true, () => {
+            banishUsedThisVisit = true;
+            renderShop();
+          });
+        };
+      }
+      purgeBox.appendChild(banishBtn);
+
+      if (this.abyssPacts && this.abyssPacts.size > 0) {
+        const purifyBtn = document.createElement("button");
+        purifyBtn.type = "button";
+        purifyBtn.className = "rl-choice-card";
+        purifyBtn.disabled = this.ryo < 75;
+        purifyBtn.innerHTML = `<span class="rl-choice-title">✨ Purifier Pacte des Abysses (75 Ryō)</span><span class="rl-choice-desc">Retire la contrepartie tout en conservant le bonus permanent !</span>`;
+        purifyBtn.onclick = () => {
+          if (this.ryo < 75) return;
+          this.ryo -= 75;
+          this.abyssPacts.clear();
+          this.updateRelicsHud();
+          renderShop();
+        };
+        purgeBox.appendChild(purifyBtn);
+      }
+
+      modal.querySelector("#rl-shop-leave-btn").onclick = () => {
+        modal.style.display = "none";
+        this.completedIds.add(node.id);
+        this.runScore += 20;
+        this.openMapModal();
+      };
+    };
+
+    renderShop();
+    modal.style.display = "flex";
+  },
+
+  openDeckPurgePicker(price, isBanish, onDone) {
     let pickerModal = document.getElementById("roguelike-purge-modal");
     if (!pickerModal) {
       pickerModal = document.createElement("div");
