@@ -231,7 +231,7 @@ const RoguelikeMode = {
   active: false,
   act: 1,
   floor: 0,
-  maxFloors: 7,
+  maxFloors: 8,
   rows: [],
   currentNodeId: null,
   completedIds: new Set(),
@@ -391,50 +391,187 @@ const RoguelikeMode = {
     return !!(card.opening || card.finisher || card.retain || card.scaleCardsPlayed || card.scaleShieldCardsPlayed || card.drawBonus);
   },
 
+  pickWeightedNodeType(weightsObj, forbiddenSet = new Set()) {
+    const entries = Object.entries(weightsObj).filter(([k, w]) => w > 0 && !forbiddenSet.has(k));
+    if (entries.length === 0) return "combat";
+    const total = entries.reduce((sum, [, w]) => sum + w, 0);
+    let roll = Math.random() * total;
+    for (const [type, w] of entries) {
+      roll -= w;
+      if (roll <= 0) return type;
+    }
+    return entries[entries.length - 1][0];
+  },
+
+  buildStageNodeProps(type, rowIdx) {
+    if (type === "combat") {
+      const earlyPool = [0, 1, 4, 5];
+      const midPool = [1, 4, 5, 6, 12, 13];
+      const pool = rowIdx <= 2 ? earlyPool : midPool;
+      const bgs = ["bg-port", "bg-forest", "bg-bridge"];
+      return { stagePool: pool, bg: bgs[Math.floor(Math.random() * bgs.length)] };
+    }
+    if (type === "elite") {
+      const pool = rowIdx <= 3 ? [2, 7, 8] : [10, 11, 15, 16, 17];
+      const bgs = ["bg-ruins", "bg-crimson-dusk"];
+      return { stagePool: pool, bg: bgs[Math.floor(Math.random() * bgs.length)] };
+    }
+    if (type === "boss") {
+      return { stagePool: [3, 9, 14, 18], bg: "bg-valley" };
+    }
+    if (type === "merchant") return { bg: "bg-exam" };
+    if (type === "rest") return { bg: "bg-camp" };
+    if (type === "mission") return { bg: "bg-exam" };
+    if (type === "fuinjutsu") return { bg: "bg-waterfalls" };
+    if (type === "fuja_hoin") return { bg: "bg-cavern" };
+    return { eventSource: "exclusive", eventIdx: Math.floor(Math.random() * ROGUELIKE_EXCLUSIVE_EVENTS.length), bg: "bg-waterfalls" };
+  },
+
   generateMap() {
     this.rows = [];
     this.completedIds.clear();
     this.floor = 0;
 
-    // Rangée 0 : Combat d'ouverture (+15 Ryō + 1re carte)
-    this.rows.push([
-      { id: "r0_n0", row: 0, col: 0, type: "combat", stagePool: [0, 1, 4, 5], bg: "bg-port", next: ["r1_n0", "r1_n1"] }
-    ]);
+    // 8 rangées avec "hasard arrangé" (topologie embranchée non-linéaire + garde-fous de rythme)
+    const totalRows = 8;
+    const rowWidths = [
+      1,                                     // Rangée 0 : Combat d'ouverture unique
+      Math.random() < 0.55 ? 2 : 3,          // Rangée 1 : Échauffement (2-3 chemins)
+      Math.random() < 0.45 ? 2 : 3,          // Rangée 2 : Premiers choix tactiques
+      3,                                     // Rangée 3 : Carrefour central large (3 chemins)
+      Math.random() < 0.5 ? 2 : 3,           // Rangée 4 : Montée en puissance
+      Math.random() < 0.55 ? 2 : 3,          // Rangée 5 : Dernières opportunités
+      2,                                     // Rangée 6 : Préparation finale avant Boss
+      1                                      // Rangée 7 : Boss Final
+    ];
 
-    // Rangée 1 : 2e Combat ou Élite rapide (permet d'accumuler des Ryō et un vrai deck avant le Marchand/Sceaux)
-    this.rows.push([
-      { id: "r1_n0", row: 1, col: 0, type: "combat", stagePool: [1, 4, 5, 6], bg: "bg-forest", next: ["r2_n0", "r2_n1"] },
-      { id: "r1_n1", row: 1, col: 1, type: "elite", stagePool: [2, 7, 8], bg: "bg-ruins", next: ["r2_n0", "r2_n1"] }
-    ]);
+    let merchantCount = 0;
+    let restCount = 0;
+    let eliteCount = 0;
 
-    // Rangée 2 : Bureau du Hokage (Missions) ou Atelier de Fūinjutsu (Sceaux)
-    this.rows.push([
-      { id: "r2_n0", row: 2, col: 0, type: "mission", bg: "bg-exam", next: ["r3_n0", "r3_n1"] },
-      { id: "r2_n1", row: 2, col: 1, type: "fuinjutsu", bg: "bg-waterfalls", next: ["r3_n0", "r3_n1"] }
-    ]);
+    for (let r = 0; r < totalRows; r++) {
+      const width = rowWidths[r];
+      const rowNodes = [];
+      const prevRow = r > 0 ? this.rows[r - 1] : [];
+      const prevTypes = new Set(prevRow.map(n => n.type));
+      const usedInThisRow = new Set();
 
-    // Rangée 3 : Marchand Shinobi (le joueur a déjà 85-100 Ryō) ou Campement
-    this.rows.push([
-      { id: "r3_n0", row: 3, col: 0, type: "merchant", bg: "bg-exam", next: ["r4_n0", "r4_n1"] },
-      { id: "r3_n1", row: 3, col: 1, type: "rest", bg: "bg-camp", next: ["r4_n0", "r4_n1"] }
-    ]);
+      for (let c = 0; c < width; c++) {
+        let type = "combat";
 
-    // Rangée 4 : Chambre du Sceau d'Endiguement (Fūja Hōin) ou Élite Akatsuki
-    this.rows.push([
-      { id: "r4_n0", row: 4, col: 0, type: "fuja_hoin", bg: "bg-cavern", next: ["r5_n0", "r5_n1"] },
-      { id: "r4_n1", row: 4, col: 1, type: "elite", stagePool: [10, 11, 15, 16, 17], bg: "bg-crimson-dusk", next: ["r5_n0", "r5_n1"] }
-    ]);
+        if (r === 0) {
+          type = "combat";
+        } else if (r === totalRows - 1) {
+          type = "boss";
+        } else if (r === 1) {
+          // Rangée 1 : jamais de Marchand ni d'Élite trop tôt (le joueur accumule d'abord Ryō et cartes)
+          const w1 = { combat: 52, mission: 26, event: 22 };
+          type = this.pickWeightedNodeType(w1, usedInThisRow);
+        } else if (r === totalRows - 2) {
+          // Rangée 6 (juste avant le Boss) : préparation garantie (Campement / Marchand / Atelier Sceaux)
+          const wPrep = { rest: 45, merchant: 30, fuinjutsu: 25 };
+          if (c === 0 && restCount === 0) {
+            type = "rest";
+          } else {
+            type = this.pickWeightedNodeType(wPrep, usedInThisRow);
+          }
+        } else {
+          // Rangées 2 à 5 : cœur procédural avec contraintes anti-frustration
+          const forbidden = new Set(usedInThisRow);
+          // Pas deux rangées de suite avec Marchand, Campement ou Élite
+          if (prevTypes.has("merchant")) forbidden.add("merchant");
+          if (prevTypes.has("rest")) forbidden.add("rest");
+          if (prevTypes.has("elite") || eliteCount >= 3) forbidden.add("elite");
 
-    // Rangée 5 : Dernier Campement ou Marchand avant le Boss
-    this.rows.push([
-      { id: "r5_n0", row: 5, col: 0, type: "rest", bg: "bg-camp", next: ["r6_n0"] },
-      { id: "r5_n1", row: 5, col: 1, type: "merchant", bg: "bg-exam", next: ["r6_n0"] }
-    ]);
+          const weights = {
+            combat: 28,
+            mission: 16,
+            fuinjutsu: 16,
+            fuja_hoin: 14,
+            event: 12,
+            elite: r >= 2 ? 15 : 0,
+            merchant: r >= 3 ? 15 : 0,
+            rest: r >= 3 ? 14 : 0
+          };
 
-    // Rangée 6 : Boss final du run
-    this.rows.push([
-      { id: "r6_n0", row: 6, col: 0, type: "boss", stagePool: [3, 9, 14, 18], bg: "bg-valley", next: [] }
-    ]);
+          // Garanties de rythme : au moins 1 Marchand et 1 Campement d'ici la rangée 4-5
+          if (r === 4 && merchantCount === 0 && !forbidden.has("merchant") && c === width - 1) {
+            type = "merchant";
+          } else if (r === 4 && restCount === 0 && !forbidden.has("rest") && c === width - 1) {
+            type = "rest";
+          } else {
+            type = this.pickWeightedNodeType(weights, forbidden);
+          }
+        }
+
+        usedInThisRow.add(type);
+        if (type === "merchant") merchantCount++;
+        if (type === "rest") restCount++;
+        if (type === "elite") eliteCount++;
+
+        const props = this.buildStageNodeProps(type, r);
+        rowNodes.push({
+          id: `r${r}_n${c}`,
+          row: r,
+          col: c,
+          type,
+          ...props,
+          next: []
+        });
+      }
+
+      this.rows.push(rowNodes);
+    }
+
+    // Génération des embranchements sans croisements absurdes (graphe planaire orienté)
+    for (let r = 0; r < totalRows - 1; r++) {
+      const currRow = this.rows[r];
+      const nextRow = this.rows[r + 1];
+      const nCurr = currRow.length;
+      const nNext = nextRow.length;
+      const incomingCount = new Array(nNext).fill(0);
+
+      currRow.forEach((node, idx) => {
+        if (nCurr === 1) {
+          // Départ : ouvre vers toutes les branches de la rangée 1
+          nextRow.forEach((t, ti) => {
+            node.next.push(t.id);
+            incomingCount[ti]++;
+          });
+        } else if (nNext === 1) {
+          // Convergence finale vers le Boss
+          node.next.push(nextRow[0].id);
+          incomingCount[0]++;
+        } else {
+          // Projection proportionnelle de colonne + 1 bifurcation aléatoire adjacente
+          const ratio = (idx / Math.max(1, nCurr - 1)) * (nNext - 1);
+          const primary = Math.round(ratio);
+          const targets = new Set([primary]);
+
+          if (Math.random() < 0.65) {
+            const dir = Math.random() < 0.5 ? -1 : 1;
+            const alt = Math.min(nNext - 1, Math.max(0, primary + dir));
+            targets.add(alt);
+          }
+
+          [...targets].sort((a, b) => a - b).forEach(ti => {
+            node.next.push(nextRow[ti].id);
+            incomingCount[ti]++;
+          });
+        }
+      });
+
+      // Garantit qu'aucun nœud de la rangée suivante n'est orphelin
+      for (let ti = 0; ti < nNext; ti++) {
+        if (incomingCount[ti] === 0) {
+          const parentIdx = Math.min(nCurr - 1, Math.max(0, Math.round((ti / Math.max(1, nNext - 1)) * (nCurr - 1))));
+          const targetId = nextRow[ti].id;
+          if (!currRow[parentIdx].next.includes(targetId)) {
+            currRow[parentIdx].next.push(targetId);
+          }
+        }
+      }
+    }
 
     this.currentNodeId = null;
   },
@@ -667,6 +804,58 @@ const RoguelikeMode = {
     return this.rows.flat().filter(n => curr.next.includes(n.id));
   },
 
+  drawMapConnections(grid) {
+    if (!grid) return;
+    const oldSvg = grid.querySelector(".rl-map-lines");
+    if (oldSvg) oldSvg.remove();
+
+    const gridRect = grid.getBoundingClientRect();
+    if (!gridRect.width || !gridRect.height) return;
+
+    const svgNS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(svgNS, "svg");
+    svg.setAttribute("class", "rl-map-lines");
+    svg.setAttribute("viewBox", `0 0 ${gridRect.width} ${gridRect.height}`);
+
+    const selectableIds = new Set(this.getSelectableNodes().map(n => n.id));
+    const btnMap = new Map();
+    grid.querySelectorAll(".rl-node-btn[data-node-id]").forEach(btn => {
+      btnMap.set(btn.dataset.nodeId, btn);
+    });
+
+    this.rows.forEach(rowNodes => {
+      rowNodes.forEach(node => {
+        const fromEl = btnMap.get(node.id);
+        if (!fromEl || !node.next) return;
+        const r1 = fromEl.getBoundingClientRect();
+        const x1 = r1.left - gridRect.left + r1.width / 2;
+        const y1 = r1.top - gridRect.top + r1.height / 2;
+
+        node.next.forEach(nextId => {
+          const toEl = btnMap.get(nextId);
+          if (!toEl) return;
+          const r2 = toEl.getBoundingClientRect();
+          const x2 = r2.left - gridRect.left + r2.width / 2;
+          const y2 = r2.top - gridRect.top + r2.height / 2;
+
+          const line = document.createElementNS(svgNS, "line");
+          line.setAttribute("x1", x1.toFixed(1));
+          line.setAttribute("y1", y1.toFixed(1));
+          line.setAttribute("x2", x2.toFixed(1));
+          line.setAttribute("y2", y2.toFixed(1));
+
+          const isActiveEdge = (node.id === this.currentNodeId && selectableIds.has(nextId)) || (!this.currentNodeId && node.row === 0 && selectableIds.has(node.id));
+          const isTraversed = this.completedIds.has(node.id) && (this.completedIds.has(nextId) || nextId === this.currentNodeId);
+
+          line.setAttribute("class", isActiveEdge ? "map-edge active" : isTraversed ? "map-edge done" : "map-edge");
+          svg.appendChild(line);
+        });
+      });
+    });
+
+    grid.insertBefore(svg, grid.firstChild);
+  },
+
   openMapModal() {
     if (!this.active) return;
     storyPhase = "roguelike_map";
@@ -677,9 +866,9 @@ const RoguelikeMode = {
       modal = document.createElement("div");
       modal.id = "roguelike-map-modal";
       modal.innerHTML = `<div class="modal-box roguelike-map-box">
-        <div class="event-badge">Mode Roguelike · Run Shinobi</div>
+        <div class="event-badge">Mode Roguelike · Carte Procédurale</div>
         <h2 id="rl-map-title">Carte d'Embranchements</h2>
-        <p id="rl-map-sub">Choisis la prochaine étape de ton run.</p>
+        <p id="rl-map-sub">Choisis ta route parmi les embranchements disponibles.</p>
         <div id="rl-map-grid"></div>
         <div class="rl-map-footer">
           <button type="button" class="menu-btn menu-btn-back" onclick="RoguelikeMode.abandonRun()">Abandonner le run</button>
@@ -697,7 +886,7 @@ const RoguelikeMode = {
     document.getElementById("rl-map-title").innerText =
       `Rang ${rankObj.title} · PV ${state.player.hp}/${state.player.maxHp} · 💰 ${this.ryo} Ryō · 🍀 ${this.luck} (${luckTier.label})`;
     document.getElementById("rl-map-sub").innerText =
-      `Élites vaincus : ${this.elitesDefeated}/3 · Emplacements Reliques : ${this.ownedRelicIds.size}/${this.maxRelicSlots} · Relances : ${this.rerollsRemaining}`;
+      `Étage ${this.floor}/${this.maxFloors} · Élites : ${this.elitesDefeated}/3 · Reliques : ${this.ownedRelicIds.size}/${this.maxRelicSlots} · Relances : ${this.rerollsRemaining}`;
 
     [...this.rows].reverse().forEach(rowNodes => {
       const rowEl = document.createElement("div");
@@ -707,6 +896,7 @@ const RoguelikeMode = {
         const meta = this.nodeTypes[node.type] || this.nodeTypes.combat;
         const btn = document.createElement("button");
         btn.type = "button";
+        btn.dataset.nodeId = node.id;
         btn.className = "rl-node-btn";
         const isDone = this.completedIds.has(node.id);
         const isAvailable = selectableIds.has(node.id) && !isDone;
@@ -726,6 +916,7 @@ const RoguelikeMode = {
     });
 
     modal.style.display = "flex";
+    requestAnimationFrame(() => this.drawMapConnections(grid));
   },
 
   closeMapModal() {
