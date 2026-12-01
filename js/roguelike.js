@@ -231,7 +231,7 @@ const RoguelikeMode = {
   active: false,
   act: 1,
   floor: 0,
-  maxFloors: 6,
+  maxFloors: 7,
   rows: [],
   currentNodeId: null,
   completedIds: new Set(),
@@ -396,38 +396,44 @@ const RoguelikeMode = {
     this.completedIds.clear();
     this.floor = 0;
 
-    // Rangée 0 : Combat d'ouverture
+    // Rangée 0 : Combat d'ouverture (+15 Ryō + 1re carte)
     this.rows.push([
       { id: "r0_n0", row: 0, col: 0, type: "combat", stagePool: [0, 1, 4, 5], bg: "bg-port", next: ["r1_n0", "r1_n1"] }
     ]);
 
-    // Rangée 1 : Bureau du Hokage (Missions) ou Élite
+    // Rangée 1 : 2e Combat ou Élite rapide (permet d'accumuler des Ryō et un vrai deck avant le Marchand/Sceaux)
     this.rows.push([
-      { id: "r1_n0", row: 1, col: 0, type: "mission", bg: "bg-exam", next: ["r2_n0", "r2_n1"] },
+      { id: "r1_n0", row: 1, col: 0, type: "combat", stagePool: [1, 4, 5, 6], bg: "bg-forest", next: ["r2_n0", "r2_n1"] },
       { id: "r1_n1", row: 1, col: 1, type: "elite", stagePool: [2, 7, 8], bg: "bg-ruins", next: ["r2_n0", "r2_n1"] }
     ]);
 
-    // Rangée 2 : Atelier de Fūinjutsu (Sceaux) ou Marchand Shinobi
+    // Rangée 2 : Bureau du Hokage (Missions) ou Atelier de Fūinjutsu (Sceaux)
     this.rows.push([
-      { id: "r2_n0", row: 2, col: 0, type: "fuinjutsu", bg: "bg-waterfalls", next: ["r3_n0", "r3_n1"] },
-      { id: "r2_n1", row: 2, col: 1, type: "merchant", bg: "bg-exam", next: ["r3_n0", "r3_n1"] }
+      { id: "r2_n0", row: 2, col: 0, type: "mission", bg: "bg-exam", next: ["r3_n0", "r3_n1"] },
+      { id: "r2_n1", row: 2, col: 1, type: "fuinjutsu", bg: "bg-waterfalls", next: ["r3_n0", "r3_n1"] }
     ]);
 
-    // Rangée 3 : Chambre du Sceau d'Endiguement (Fūja Hōin) ou Élite Akatsuki
+    // Rangée 3 : Marchand Shinobi (le joueur a déjà 85-100 Ryō) ou Campement
     this.rows.push([
-      { id: "r3_n0", row: 3, col: 0, type: "fuja_hoin", bg: "bg-cavern", next: ["r4_n0", "r4_n1"] },
-      { id: "r3_n1", row: 3, col: 1, type: "elite", stagePool: [10, 11, 15, 16, 17], bg: "bg-crimson-dusk", next: ["r4_n0", "r4_n1"] }
+      { id: "r3_n0", row: 3, col: 0, type: "merchant", bg: "bg-exam", next: ["r4_n0", "r4_n1"] },
+      { id: "r3_n1", row: 3, col: 1, type: "rest", bg: "bg-camp", next: ["r4_n0", "r4_n1"] }
     ]);
 
-    // Rangée 4 : Dernier Campement ou Marchand avant le Boss
+    // Rangée 4 : Chambre du Sceau d'Endiguement (Fūja Hōin) ou Élite Akatsuki
     this.rows.push([
-      { id: "r4_n0", row: 4, col: 0, type: "rest", bg: "bg-camp", next: ["r5_n0"] },
-      { id: "r4_n1", row: 4, col: 1, type: "merchant", bg: "bg-exam", next: ["r5_n0"] }
+      { id: "r4_n0", row: 4, col: 0, type: "fuja_hoin", bg: "bg-cavern", next: ["r5_n0", "r5_n1"] },
+      { id: "r4_n1", row: 4, col: 1, type: "elite", stagePool: [10, 11, 15, 16, 17], bg: "bg-crimson-dusk", next: ["r5_n0", "r5_n1"] }
     ]);
 
-    // Rangée 5 : Boss final du run
+    // Rangée 5 : Dernier Campement ou Marchand avant le Boss
     this.rows.push([
-      { id: "r5_n0", row: 5, col: 0, type: "boss", stagePool: [3, 9, 14, 18], bg: "bg-valley", next: [] }
+      { id: "r5_n0", row: 5, col: 0, type: "rest", bg: "bg-camp", next: ["r6_n0"] },
+      { id: "r5_n1", row: 5, col: 1, type: "merchant", bg: "bg-exam", next: ["r6_n0"] }
+    ]);
+
+    // Rangée 6 : Boss final du run
+    this.rows.push([
+      { id: "r6_n0", row: 6, col: 0, type: "boss", stagePool: [3, 9, 14, 18], bg: "bg-valley", next: [] }
     ]);
 
     this.currentNodeId = null;
