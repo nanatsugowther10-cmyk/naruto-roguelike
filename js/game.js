@@ -104,6 +104,9 @@ function resolveImgSrc(imgElement, originalPath, fallbackEmoji = null) {
   }
 
   (async () => {
+    if (["rock_lee.png", "tenten.png", "sasuke.png"].includes(filename)) {
+      tryPaths.push("assets/characters/naruto.png");
+    }
     for (const candidate of tryPaths) {
       const img = await loadImageAsset(candidate);
       if (imgElement.dataset && imgElement.dataset.assetPath !== path) return;
@@ -131,7 +134,7 @@ function preloadAllAssets() {
     ...CARDS_POOL.map(card => card.img),
     ...(typeof RELICS_POOL !== "undefined" ? RELICS_POOL.map(r => r.img).filter(Boolean) : []),
     "assets/map/node_combat.png", "assets/map/node_elite.png", "assets/map/node_merchant.png",
-    "assets/map/node_event.png", "assets/map/node_rest.png", "assets/map/node_boss.png",
+    "assets/map/node_event.png", "assets/map/node_fuja_hoin.png", "assets/map/node_fuinjutsu.png", "assets/map/node_rest.png", "assets/map/node_boss.png",
     ...STAGES.flatMap(stage => stage.members ? stage.members.map(enemy => enemy.sprite) : [stage.sprite])
   ];
   const paths = [...new Set(names.map(imagePath).filter(Boolean))];
@@ -707,7 +710,10 @@ function loadStage(index) {
   state.player.clones = 0;
   state.player.cardsPlayedThisTurn = 0;
   state.player.nextAttackFree = false;
+  state.player.taijutsuBonus = 0;
+  state.enemy.lastAttackDmg = 8;
   renderClones();
+  if (typeof JutsuFlow !== "undefined" && JutsuFlow.resetCombat) JutsuFlow.resetCombat();
 
   triggerRelicHook("onCombatStart", state);
   if (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && RoguelikeMode.onCombatStartHooks) {
@@ -1037,8 +1043,12 @@ function playCard(idx) {
     state.player.willOfFire = true;
     document.getElementById("log").innerText = "Volonté du Feu éveillée !";
   }
+  if (card.taijutsuBuff) {
+    state.player.taijutsuBonus = (state.player.taijutsuBonus || 0) + card.taijutsuBuff;
+    document.getElementById("log").innerText = `Porte ouverte ! +${card.taijutsuBuff} dégâts sur tout ton Taijutsu !`;
+  }
 
-  let bonusDmg = ((state.player.willOfFire && state.player.hp <= (state.player.maxHp / 2)) ? cfg.willOfFireBonus : 0) + getRelicLowHpAttackBonus();
+  let bonusDmg = ((state.player.willOfFire && state.player.hp <= (state.player.maxHp / 2)) ? cfg.willOfFireBonus : 0) + getRelicLowHpAttackBonus() + (card.type === "taijutsu" ? (state.player.taijutsuBonus || 0) : 0);
   let baseCardDmg = (card.dmg || 0) + ((card.seal && card.seal.id === "seal_kogeki" && (card.dmg || 0) > 0) ? 3 : 0);
   if (card.lowHpDouble && state.player.hp <= (state.player.maxHp / 2)) {
     baseCardDmg *= 2;
@@ -1188,6 +1198,9 @@ function endTurn() {
   }
 
   const hits = move.multiHit ? Array(move.multiHit).fill(move.hitDmg) : (move.dmg ? [move.dmg] : []);
+  if (hits.length > 0 && state.enemy) {
+    state.enemy.lastAttackDmg = hits.reduce((a, b) => a + b, 0);
+  }
 
   if (hits.length > 0) {
     triggerRush("enemy-box", false);
@@ -1309,6 +1322,7 @@ function computeCardPreviewStats(card) {
     if (state.player.willOfFire && state.player.hp <= Math.floor(state.player.maxHp / 2)) {
       effectiveDmg += cfg.willOfFireBonus || 4;
     }
+    if (card.type === "taijutsu" && state.player.taijutsuBonus) effectiveDmg += state.player.taijutsuBonus;
     effectiveDmg += getRelicLowHpAttackBonus();
   }
 

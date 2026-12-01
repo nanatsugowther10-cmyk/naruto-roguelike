@@ -30,7 +30,7 @@ const GAME_CONFIG = {
 const CARDS_POOL = [
   // --- Cartes de départ ---
   {
-    id: "poing", rarity: "common", affinity: "tempo",
+    id: "poing", owner: "neutral", rarity: "common", affinity: "tempo",
     name: "Coup de Poing",
     cost: 0,
     dmg: 5,
@@ -42,7 +42,7 @@ const CARDS_POOL = [
     icon: "👊"
   },
   {
-    id: "kawarimi", rarity: "common", affinity: "tempo",
+    id: "kawarimi", owner: "neutral", rarity: "common", affinity: "tempo",
     name: "Kawarimi",
     cost: 1,
     dmg: 0,
@@ -54,7 +54,7 @@ const CARDS_POOL = [
     icon: "🪵"
   },
   {
-    id: "kage_bunshin", rarity: "common", affinity: "clones",
+    id: "kage_bunshin", owner: "naruto", rarity: "common", affinity: "clones",
     name: "Kage Bunshin",
     cost: 2,
     dmg: 0,
@@ -66,7 +66,7 @@ const CARDS_POOL = [
     icon: "👥"
   },
   {
-    id: "rendan", rarity: "common", affinity: "clones",
+    id: "rendan", owner: "naruto", rarity: "common", affinity: "clones",
     name: "Naruto Rendan",
     cost: 1,
     dmg: 8,
@@ -78,7 +78,7 @@ const CARDS_POOL = [
     icon: "🌪️"
   },
   {
-    id: "kyubi", rarity: "common", affinity: "kyubi",
+    id: "kyubi", owner: "naruto", rarity: "common", affinity: "kyubi",
     name: "Chakra de Kyûbi",
     cost: 1,
     dmg: 14,
@@ -93,7 +93,7 @@ const CARDS_POOL = [
 
   // --- Techniques avancées ---
   {
-    id: "feinte_kunai", rarity: "uncommon", affinity: "tempo",
+    id: "feinte_kunai", owner: "neutral", rarity: "uncommon", affinity: "tempo",
     name: "Feinte au Kunai",
     cost: 1,
     dmg: 6,
@@ -104,7 +104,7 @@ const CARDS_POOL = [
     icon: "🗡️"
   },
   {
-    id: "tornade_konoha", rarity: "uncommon", affinity: "tempo",
+    id: "tornade_konoha", owner: "neutral", rarity: "uncommon", affinity: "tempo",
     name: "Tornade de Konoha",
     cost: 1,
     dmg: 8,
@@ -115,7 +115,7 @@ const CARDS_POOL = [
     icon: "🌪️"
   },
   {
-    id: "bouclier_clone", rarity: "uncommon", affinity: "clones",
+    id: "bouclier_clone", owner: "naruto", rarity: "uncommon", affinity: "clones",
     name: "Clone Bouclier",
     cost: 0,
     cloneCost: 1,
@@ -126,7 +126,7 @@ const CARDS_POOL = [
     icon: "🛡️"
   },
   {
-    id: "clone_explosif", rarity: "rare", affinity: "clones",
+    id: "clone_explosif", owner: "naruto", rarity: "rare", affinity: "clones",
     name: "Clone Piégé",
     cost: 1,
     cloneCost: 1,
@@ -138,7 +138,7 @@ const CARDS_POOL = [
     icon: "💥"
   },
   {
-    id: "mook_mudra", rarity: "uncommon", affinity: "tempo",
+    id: "mook_mudra", owner: "neutral", rarity: "uncommon", affinity: "tempo",
     name: "Concentration Mudrâ",
     cost: 1,
     retain: true,
@@ -149,7 +149,7 @@ const CARDS_POOL = [
     icon: "🧘"
   },
   {
-    id: "pilule_militaire", rarity: "uncommon", affinity: "tempo",
+    id: "pilule_militaire", owner: "neutral", rarity: "uncommon", affinity: "tempo",
     name: "Pilule Militaire",
     cost: 0,
     exhaust: true,
@@ -161,7 +161,7 @@ const CARDS_POOL = [
     icon: "💊"
   },
   {
-    id: "parchemin_scelle", rarity: "rare", affinity: "tempo",
+    id: "parchemin_scelle", owner: "neutral", rarity: "rare", affinity: "tempo",
     name: "Parchemin Explosif",
     cost: 1,
     exhaust: true,
@@ -173,7 +173,7 @@ const CARDS_POOL = [
     icon: "📜"
   },
   {
-    id: "fuma", rarity: "uncommon", affinity: "clones",
+    id: "fuma", owner: "neutral", rarity: "uncommon", affinity: "clones",
     name: "Shuriken Fûma",
     cost: 2,
     dmg: 10,
@@ -186,7 +186,7 @@ const CARDS_POOL = [
     icon: "⚔️"
   },
   {
-    id: "volonte", rarity: "rare", affinity: "kyubi",
+    id: "volonte", owner: "neutral", rarity: "rare", affinity: "kyubi",
     name: "Volonté du Feu",
     cost: 1,
     dmg: 0,
@@ -199,7 +199,7 @@ const CARDS_POOL = [
     icon: "🔥"
   },
   {
-    id: "assaut", rarity: "rare", affinity: "clones",
+    id: "assaut", owner: "naruto", rarity: "rare", affinity: "clones",
     name: "Assaut Massif",
     cost: 2,
     dmg: 8,
@@ -210,7 +210,7 @@ const CARDS_POOL = [
     icon: "👥"
   },
   {
-    id: "combo_2000", rarity: "epic", affinity: "tempo",
+    id: "combo_2000", owner: "naruto", rarity: "epic", affinity: "tempo",
     name: "2000 Poings de Naruto",
     cost: 2,
     dmg: 18,
@@ -222,7 +222,7 @@ const CARDS_POOL = [
 
   // --- NOUVELLES CARTES DE SYNERGIE (GAMEPLAY PUR) ---
   {
-    id: "rasengan_tourbillon", rarity: "rare", affinity: "tempo",
+    id: "rasengan_tourbillon", owner: "naruto", rarity: "rare", affinity: "tempo",
     name: "Orbe Tourbillonnant",
     cost: 2,
     dmg: 12,
@@ -233,7 +233,7 @@ const CARDS_POOL = [
     icon: "🌀"
   },
   {
-    id: "transfert_ombre", rarity: "rare", affinity: "clones",
+    id: "transfert_ombre", owner: "naruto", rarity: "rare", affinity: "clones",
     name: "Transfert d'Expérience",
     cost: 0,
     sacrificeAllClones: true,
@@ -243,7 +243,7 @@ const CARDS_POOL = [
     icon: "🔄"
   },
   {
-    id: "dissipation_chakra", rarity: "uncommon", affinity: "konoha",
+    id: "dissipation_chakra", owner: "neutral", rarity: "uncommon", affinity: "konoha",
     name: "Kai ! Dissipation",
     cost: 0,
     purgeHandCurses: true,
@@ -254,7 +254,7 @@ const CARDS_POOL = [
     icon: "✨"
   },
   {
-    id: "permutation_reactive", rarity: "uncommon", affinity: "tempo",
+    id: "permutation_reactive", owner: "neutral", rarity: "uncommon", affinity: "tempo",
     name: "Permutation Réactive",
     cost: 1,
     shield: 5,
@@ -265,7 +265,7 @@ const CARDS_POOL = [
     icon: "🪵"
   },
   {
-    id: "manteau_renard", rarity: "rare", affinity: "kyubi",
+    id: "manteau_renard", owner: "naruto", rarity: "rare", affinity: "kyubi",
     name: "Manteau du Démon",
     cost: 1,
     dmg: 10,
@@ -275,6 +275,200 @@ const CARDS_POOL = [
     desc: "Perds 3 PV. Inflige 10 dégâts (20 dégâts si tes PV sont <= 50%).",
     img: "card_kyubi.png",
     icon: "🔥"
+  }
+,
+  // --- Cartes Générales supplémentaires (Neutres) ---
+  {
+    id: "kunai_precision", owner: "neutral", rarity: "common", affinity: "tempo",
+    name: "Kunai de Précision",
+    cost: 1,
+    dmg: 7,
+    drawBonus: 1,
+    type: "attaque",
+    desc: "7 dégâts et pioche 1 carte.",
+    img: "card_fuma.png",
+    icon: "🗡️"
+  },
+  {
+    id: "garde_shinobi", owner: "neutral", rarity: "common", affinity: "konoha",
+    name: "Posture Défensive",
+    cost: 1,
+    shield: 9,
+    type: "defense",
+    desc: "Octroie 9 de Bouclier.",
+    img: "card_kawarimi.png",
+    icon: "🛡️"
+  },
+
+  // --- Cartes exclusives : Rock Lee (Taijutsu & Portes) ---
+  {
+    id: "lee_lest", owner: "lee", rarity: "common", affinity: "tempo",
+    name: "Entraînement Lesté",
+    cost: 0,
+    shield: 5,
+    drawBonus: 1,
+    type: "taijutsu",
+    desc: "+5 Bouclier et pioche 1 carte.",
+    img: "card_poing.png",
+    icon: "🏋️"
+  },
+  {
+    id: "lee_ouragan", owner: "lee", rarity: "common", affinity: "tempo",
+    name: "Ouragan de Konoha",
+    cost: 1,
+    dmg: 9,
+    finisher: true,
+    type: "taijutsu",
+    desc: "9 dégâts Taijutsu. [Finisher] Si >= 2 cartes jouées avant : +8 dégâts et +5 Bouclier.",
+    img: "card_poing.png",
+    icon: "🌪️"
+  },
+  {
+    id: "lee_lotus_recto", owner: "lee", rarity: "uncommon", affinity: "tempo",
+    name: "Lotus Recto (Omote Renge)",
+    cost: 1,
+    dmg: 13,
+    type: "taijutsu",
+    desc: "13 dégâts de Taijutsu fulgurants.",
+    img: "card_2000poings.png",
+    icon: "🪷"
+  },
+  {
+    id: "lee_porte_vie", owner: "lee", rarity: "rare", affinity: "kyubi",
+    name: "Ouverture : Porte de la Vie",
+    cost: 1,
+    selfDmg: 4,
+    exhaust: true,
+    taijutsuBuff: 3,
+    type: "buff",
+    desc: "[Éphémère] Perds 4 PV. Toutes tes cartes Taijutsu infligent +3 dégâts ce combat.",
+    img: "card_volonte.png",
+    icon: "🔥"
+  },
+  {
+    id: "lee_lotus_verso", owner: "lee", rarity: "epic", affinity: "kyubi",
+    name: "Lotus Verso (Ura Renge)",
+    cost: 2,
+    dmg: 24,
+    selfDmg: 4,
+    piercing: true,
+    type: "taijutsu",
+    desc: "Perds 4 PV. 24 dégâts Taijutsu directs perçant le bouclier.",
+    img: "card_2000poings.png",
+    icon: "💥"
+  },
+
+  // --- Cartes exclusives : Tenten (Outils Ninja & Barrage) ---
+  {
+    id: "tenten_parchemin_kunai", owner: "tenten", rarity: "common", affinity: "tempo",
+    name: "Parchemin de Kunais",
+    cost: 1,
+    dmg: 10,
+    type: "objet",
+    desc: "Projette une volée de lames : 10 dégâts.",
+    img: "card_fuma.png",
+    icon: "📜"
+  },
+  {
+    id: "tenten_arsenal", owner: "tenten", rarity: "common", affinity: "konoha",
+    name: "Arsenal Scellé",
+    cost: 1,
+    shield: 7,
+    drawBonus: 1,
+    type: "objet",
+    desc: "+7 Bouclier et pioche 1 carte.",
+    img: "card_kawarimi.png",
+    icon: "🎒"
+  },
+  {
+    id: "tenten_chaine_shuriken", owner: "tenten", rarity: "uncommon", affinity: "tempo",
+    name: "Chaîne de Shurikens",
+    cost: 1,
+    dmg: 7,
+    scaleCardsPlayed: true,
+    type: "objet",
+    desc: "7 dégâts + 3 dégâts par carte déjà jouée ce tour.",
+    img: "card_fuma.png",
+    icon: "⚙️"
+  },
+  {
+    id: "tenten_barrage", owner: "tenten", rarity: "rare", affinity: "tempo",
+    name: "Pluie des Mille Lames",
+    cost: 2,
+    dmg: 19,
+    exhaust: true,
+    type: "objet",
+    desc: "[Éphémère] Déluge d'armes ninja : 19 dégâts.",
+    img: "card_2000poings.png",
+    icon: "🗡️"
+  },
+  {
+    id: "tenten_dragon_lames", owner: "tenten", rarity: "epic", affinity: "konoha",
+    name: "Sōshōryū · Dragons Jumeaux",
+    cost: 2,
+    dmg: 16,
+    shield: 10,
+    type: "objet",
+    desc: "16 dégâts et +10 Bouclier grâce à la rotation d'armes.",
+    img: "card_assaut.png",
+    icon: "🐉"
+  },
+
+  // --- Cartes exclusives : Sasuke Uchiwa (Sharingan, Katon & Chidori) ---
+  {
+    id: "sasuke_katon", owner: "sasuke", rarity: "common", affinity: "kyubi",
+    name: "Katon : Boule de Feu",
+    cost: 1,
+    dmg: 10,
+    clearMist: true,
+    type: "attaque",
+    desc: "10 dégâts de feu et dissipe le brouillard ennemi.",
+    img: "card_kyubi.png",
+    icon: "🔥"
+  },
+  {
+    id: "sasuke_sharingan", owner: "sasuke", rarity: "common", affinity: "tempo",
+    name: "Sharingan : Lecture",
+    cost: 0,
+    shield: 6,
+    drawBonus: 1,
+    type: "chakra",
+    desc: "+6 Bouclier et pioche 1 carte.",
+    img: "card_volonte.png",
+    icon: "👁️"
+  },
+  {
+    id: "sasuke_lions", owner: "sasuke", rarity: "uncommon", affinity: "tempo",
+    name: "Fureur du Lion (Shishi Rendan)",
+    cost: 1,
+    dmg: 8,
+    opening: true,
+    type: "taijutsu",
+    desc: "8 dégâts. [Ouverture] Si jouée en 1er ce tour : la prochaine attaque coûte 0 Chakra.",
+    img: "card_rendan.png",
+    icon: "🦁"
+  },
+  {
+    id: "sasuke_chidori", owner: "sasuke", rarity: "rare", affinity: "kyubi",
+    name: "Chidori · Mille Oiseaux",
+    cost: 2,
+    dmg: 20,
+    piercing: true,
+    type: "attaque",
+    desc: "20 dégâts foudroyants perçant le bouclier ennemi.",
+    img: "card_chakra_rouge.png",
+    icon: "⚡"
+  },
+  {
+    id: "sasuke_flamme_dragon", owner: "sasuke", rarity: "epic", affinity: "tempo",
+    name: "Katon : Feu du Dragon",
+    cost: 2,
+    dmg: 14,
+    scaleCardsPlayed: true,
+    type: "attaque",
+    desc: "14 dégâts + 3 dégâts par carte déjà jouée ce tour.",
+    img: "card_kyubi.png",
+    icon: "🐲"
   }
 ];
 
@@ -559,5 +753,76 @@ const STAGES = [
       { intent: "Brume Meurtrière Absolue + 2 Fléaux", denseMist: true, addCurse: { key: "peur", count: 2, message: "La soif de sang de Zabuza t'étouffe !" } },
       { intent: "Tranchage Brutal (16 dmg) + Garde (10)", dmg: 16, shield: 10 }
     ]
+  }
+];
+
+
+// ==========================================
+// 6. HÉROS JOUABLES (HEROES_POOL : DECKS & ACTIFS SIGNATURES)
+// ==========================================
+const HEROES_POOL = [
+  {
+    id: "naruto",
+    name: "Naruto Uzumaki",
+    title: "Le Ninja Imprévisible",
+    sprite: "naruto.png",
+    icon: "🦊",
+    maxHp: 60,
+    maxChakra: 3,
+    startingDeckIds: ["poing", "poing", "poing", "kawarimi", "kawarimi", "kawarimi", "kage_bunshin", "kage_bunshin", "rendan", "kyubi"],
+    activeAbility: {
+      name: "Flux Forcé de Kyûbi",
+      cost: 0,
+      cooldown: 1,
+      desc: "Sacrifie 5 PV pour gagner +1 Chakra ce tour (1×/tour)."
+    }
+  },
+  {
+    id: "lee",
+    name: "Rock Lee",
+    title: "La Tornade de Taijutsu",
+    sprite: "rock_lee.png",
+    icon: "🥋",
+    maxHp: 68,
+    maxChakra: 3,
+    startingDeckIds: ["poing", "poing", "poing", "kawarimi", "kawarimi", "lee_lest", "lee_lest", "lee_ouragan", "lee_ouragan", "lee_lotus_recto"],
+    activeAbility: {
+      name: "Ouverture des Portes",
+      cost: 0,
+      cooldown: 3,
+      desc: "Attaque Taijutsu gratuite (CD 3 tours) : 4 + 2 dégâts par carte Taijutsu dans ton deck."
+    }
+  },
+  {
+    id: "tenten",
+    name: "Tenten",
+    title: "Maîtresse des Armes Scellées",
+    sprite: "tenten.png",
+    icon: "📜",
+    maxHp: 58,
+    maxChakra: 3,
+    startingDeckIds: ["poing", "poing", "kawarimi", "kawarimi", "tenten_parchemin_kunai", "tenten_parchemin_kunai", "tenten_arsenal", "tenten_arsenal", "tenten_chaine_shuriken", "pilule_militaire"],
+    activeAbility: {
+      name: "Déploiement de Parchemin",
+      cost: 0,
+      cooldown: 3,
+      desc: "Génère en main 1 carte Objet éphémère à coût 0 (CD 3 tours)."
+    }
+  },
+  {
+    id: "sasuke",
+    name: "Sasuke Uchiwa",
+    title: "Héritier du Sharingan",
+    sprite: "sasuke.png",
+    icon: "👁️",
+    maxHp: 56,
+    maxChakra: 3,
+    startingDeckIds: ["poing", "poing", "kawarimi", "kawarimi", "sasuke_katon", "sasuke_katon", "sasuke_sharingan", "sasuke_sharingan", "sasuke_lions", "feinte_kunai"],
+    activeAbility: {
+      name: "Anticipation Sharingan",
+      cost: 1,
+      cooldown: 3,
+      desc: "Coûte 1 Chakra (CD 3 tours) : copie en main la dernière attaque ennemie sous forme de technique temporaire."
+    }
   }
 ];

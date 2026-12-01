@@ -5,7 +5,7 @@
 // 1. Nouvelles cartes de récompense de l'Arc 4
 const ARC4_REWARDS = [
   {
-    id: "rasengan_parfait", rarity: "epic", affinity: "clones",
+    id: "rasengan_parfait", owner: "naruto", rarity: "epic", affinity: "clones",
     name: "Rasengan Parfait",
     cost: 2,
     dmg: 20,
@@ -17,7 +17,7 @@ const ARC4_REWARDS = [
     desc: "20 dégâts (perce le bouclier). Coûte 1 Chakra si tu as au moins 1 Clone actif."
   },
   {
-    id: "invocation_gamakichi", rarity: "rare", affinity: "clones",
+    id: "invocation_gamakichi", owner: "naruto", rarity: "rare", affinity: "clones",
     name: "Invocation : Gamakichi",
     cost: 1,
     clones: 2,
@@ -28,7 +28,7 @@ const ARC4_REWARDS = [
     desc: "Invoque 2 Clones et octroie +6 Bouclier."
   },
   {
-    id: "determination_hokage", rarity: "rare", affinity: "kyubi",
+    id: "determination_hokage", owner: "naruto", rarity: "rare", affinity: "kyubi",
     name: "Détermination du Hokage",
     cost: 0,
     exhaust: true,

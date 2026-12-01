@@ -241,6 +241,7 @@ const RoguelikeMode = {
   luck: 0,
   maxRelicSlots: 2,
   rerollsRemaining: 0,
+  selectedHeroId: "naruto",
   selectedModifierId: "standard",
   selectedStarterRelicId: "bandeau",
   selectedRank: 0,
@@ -255,8 +256,8 @@ const RoguelikeMode = {
     elite:     { img: "assets/map/node_elite.png",    icon: "👹", label: "Élite", color: "#ef4444" },
     merchant:  { img: "assets/map/node_merchant.png", icon: "💰", label: "Marchand", color: "#eab308" },
     mission:   { img: "assets/map/node_event.png",    icon: "📜", label: "Bureau Hokage", color: "#38bdf8" },
-    fuja_hoin: { img: "assets/map/node_event.png",    icon: "🔯", label: "Fūja Hōin", color: "#c084fc" },
-    fuinjutsu: { img: "assets/map/node_event.png",    icon: "🖋️", label: "Atelier Sceaux", color: "#f97316" },
+    fuja_hoin: { img: "assets/map/node_fuja_hoin.png",icon: "🔯", label: "Fūja Hōin", color: "#c084fc" },
+    fuinjutsu: { img: "assets/map/node_fuinjutsu.png",icon: "🖋️", label: "Atelier Sceaux", color: "#f97316" },
     event:     { img: "assets/map/node_event.png",    icon: "📜", label: "Événement", color: "#38bdf8" },
     rest:      { img: "assets/map/node_rest.png",     icon: "🔥", label: "Campement", color: "#22c55e" },
     boss:      { img: "assets/map/node_boss.png",     icon: "👑", label: "Boss", color: "#a855f7" }
@@ -268,6 +269,27 @@ const RoguelikeMode = {
 
   setSkipScrollAnim(val) {
     try { localStorage.setItem("naruto_skip_scroll_anim", val ? "1" : "0"); } catch (_) {}
+  },
+
+  getSelectedHero() {
+    if (typeof HEROES_POOL !== "undefined") {
+      return HEROES_POOL.find(h => h.id === this.selectedHeroId) || HEROES_POOL[0];
+    }
+    return null;
+  },
+
+  getHeroAllowedRewardPool() {
+    const heroId = this.selectedHeroId || "naruto";
+    const starterSet = new Set(["poing", "kawarimi", "kage_bunshin", "rendan", "kyubi"]);
+    const basePool = (typeof CARDS_POOL !== "undefined" ? CARDS_POOL : []).filter(c => {
+      if (starterSet.has(c.id)) return false;
+      const owner = c.owner || "neutral";
+      return owner === "neutral" || owner === heroId;
+    });
+    if (heroId === "naruto" && typeof ARC4_REWARDS !== "undefined") {
+      return [...basePool, ...ARC4_REWARDS];
+    }
+    return basePool;
   },
 
   loadMeta() {
@@ -436,6 +458,10 @@ const RoguelikeMode = {
         <h2>Configure ton Run Shinobi</h2>
         <p>Choisis ton Rang Ninja (Ascension), ta relique de départ et ton modificateur de run.</p>
         <div class="rl-setup-section">
+          <div class="rl-setup-label">0. Shinobi Jouable (Deck de départ & Actif Signature)</div>
+          <div class="rl-setup-grid" id="rl-hero-choices"></div>
+        </div>
+        <div class="rl-setup-section">
           <div class="rl-setup-label">1. Rang Ninja · Ascension (<span id="rl-rank-unlocked-txt"></span>)</div>
           <div class="rl-setup-grid" id="rl-ninja-ranks"></div>
         </div>
@@ -465,6 +491,22 @@ const RoguelikeMode = {
     }
 
     const renderChoices = () => {
+      const heroesBox = modal.querySelector("#rl-hero-choices");
+      if (heroesBox && typeof HEROES_POOL !== "undefined") {
+        heroesBox.replaceChildren();
+        HEROES_POOL.forEach(hero => {
+          const card = document.createElement("button");
+          card.type = "button";
+          card.className = "rl-choice-card" + (this.selectedHeroId === hero.id ? " selected" : "");
+          card.innerHTML = `<span class="rl-choice-title">${hero.icon} ${hero.name} (${hero.maxHp} PV)</span><span class="rl-choice-desc"><strong>Actif :</strong> ${hero.activeAbility.name} — ${hero.activeAbility.desc}</span>`;
+          card.onclick = () => {
+            this.selectedHeroId = hero.id;
+            renderChoices();
+          };
+          heroesBox.appendChild(card);
+        });
+      }
+
       const ranksBox = modal.querySelector("#rl-ninja-ranks");
       ranksBox.replaceChildren();
       NINJA_RANKS.forEach(r => {
@@ -543,23 +585,28 @@ const RoguelikeMode = {
     busy = false;
     storyPhase = "roguelike_map";
     activeRelic = null;
-    state.player.hp = cfg.startingHp;
-    state.player.maxHp = cfg.startingHp;
+    const hero = this.getSelectedHero();
+    const startHp = hero ? hero.maxHp : cfg.startingHp;
+    const startChakra = hero ? hero.maxChakra : cfg.startingChakra;
+    state.player.hp = startHp;
+    state.player.maxHp = startHp;
     state.player.shield = 0;
-    state.player.chakra = cfg.startingChakra;
-    state.player.maxChakra = cfg.startingChakra;
+    state.player.chakra = startChakra;
+    state.player.maxChakra = startChakra;
     state.player.clones = 0;
     state.player.willOfFire = false;
+    state.player.taijutsuBonus = 0;
     state.player.cardsPlayedThisTurn = 0;
     state.player.nextAttackFree = false;
 
-    state.deck = [
-      { ...CARDS_POOL[0] }, { ...CARDS_POOL[0] }, { ...CARDS_POOL[0] },
-      { ...CARDS_POOL[1] }, { ...CARDS_POOL[1] }, { ...CARDS_POOL[1] },
-      { ...CARDS_POOL[2] }, { ...CARDS_POOL[2] },
-      { ...CARDS_POOL[3] },
-      { ...CARDS_POOL[4] }
-    ];
+    const deckIds = hero && hero.startingDeckIds ? hero.startingDeckIds : ["poing", "poing", "poing", "kawarimi", "kawarimi", "kawarimi", "kage_bunshin", "kage_bunshin", "rendan", "kyubi"];
+    state.deck = deckIds.map(cid => {
+      const found = CARDS_POOL.find(c => c.id === cid) || CARDS_POOL[0];
+      return { ...found };
+    });
+
+    const fighterNameEl = document.querySelector("#naruto-box .fighter-name");
+    if (fighterNameEl && hero) fighterNameEl.innerText = hero.name;
     state.hand = [];
     state.discard = [];
     state.exhausted = [];
@@ -579,7 +626,7 @@ const RoguelikeMode = {
     if (mod && mod.apply) mod.apply(state);
 
     const narutoImg = document.getElementById("naruto-img");
-    if (narutoImg) resolveImgSrc(narutoImg, "naruto.png");
+    if (narutoImg) resolveImgSrc(narutoImg, hero && hero.sprite ? hero.sprite : "naruto.png");
 
     this.generateMap();
     this.openMapModal();
@@ -766,7 +813,7 @@ const RoguelikeMode = {
       document.body.appendChild(modal);
     }
 
-    const fullCardPool = [...REWARD_OPTIONS, ...(typeof ARC4_REWARDS !== "undefined" ? ARC4_REWARDS : [])];
+    const fullCardPool = this.getHeroAllowedRewardPool();
     const shopCards = Array.from({ length: 4 }, () => {
       const c = this.rollCardFromPool(fullCardPool);
       const rMeta = RARITY_META[c.rarity || "uncommon"] || RARITY_META.uncommon;
@@ -1492,7 +1539,7 @@ handleStageVictory = function() {
     const arch = RoguelikeMode.detectDeckArchetype();
     const archLabels = { clones: "Clones", tempo: "Triple Signe", kyubi: "Kyūbi" };
     const draftCount = RoguelikeMode.getCardDraftCount();
-    const fullPool = [...REWARD_OPTIONS, ...(typeof ARC4_REWARDS !== "undefined" ? ARC4_REWARDS : [])];
+    const fullPool = RoguelikeMode.getHeroAllowedRewardPool();
 
     const renderDraftChoices = () => {
       picker.innerHTML = "";
