@@ -194,6 +194,12 @@
           </label>
         </div>
         <div class="setting-group">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+            <input type="checkbox" id="skip-summon-video-chk" onchange="updateDisplaySettings()">
+            <span>Passer automatiquement la vidéo d'invocation (animation sprite)</span>
+          </label>
+        </div>
+        <div class="setting-group">
           <label>Taille du texte :</label>
           <select id="font-size-select" onchange="updateDisplaySettings()">
             <option value="small">Compacte</option>
@@ -271,7 +277,26 @@
   <script src="js/tactics.js"></script>
   <script src="js/roguelike.js"></script>
   <script src="js/fun_pack.js"></script>
+  <!-- BANDEAU VIDÉO D'INVOCATION / SOUTIEN TACTIQUE -->
+  <div id="summon-video-banner" style="display: none;" role="dialog" aria-label="Animation d'Invocation">
+    <div class="summon-banner-frame">
+      <video id="summon-banner-video" playsinline muted></video>
+      <div id="summon-banner-placeholder" class="summon-banner-placeholder">
+        <div class="summon-ph-badge">🎬 BANDEAU VIDÉO · PLACEHOLDER</div>
+        <div class="summon-ph-main">
+          <span id="summon-ph-icon" class="summon-ph-icon">🐸</span>
+          <div>
+            <div id="summon-ph-name" class="summon-ph-name">Gamakichi · Invocation Tactique</div>
+            <div id="summon-ph-sub" class="summon-ph-sub">Emplacement prêt pour ta future vidéo IA (.mp4 / .webm)</div>
+          </div>
+        </div>
+      </div>
+      <div class="summon-banner-skip-hint">Appuie sur <kbd>ESPACE</kbd> ou clique pour passer</div>
+    </div>
+  </div>
+
   <script src="js/jutsu_flow.js"></script>
+  <script src="js/summon_ally.js"></script>
   <script src="js/second_wind.js"></script>
   <script src="js/arc4.js"></script>
   <script src="js/combat_hooks.js"></script>

@@ -133,6 +133,55 @@ const ROGUELIKE_MODIFIERS = [
 
 const ROGUELIKE_EXCLUSIVE_EVENTS = [
   {
+    id: "rl_renfort_allie",
+    arc: "Poste Avancé · Soutien Tactique",
+    icon: "🤝",
+    title: "Renfort d'Équipe de Konoha",
+    desc: "Un allié disponible propose de couvrir tes arrières depuis l'emplacement de soutien actif.",
+    choices: [
+      {
+        title: "Recruter Gamakichi (CD 2t : +2 Clones & +4 Bouclier)",
+        sub: "Assigne Gamakichi comme allié de soutien actif.",
+        apply() {
+          if (typeof SummonAllySystem !== "undefined") SummonAllySystem.setAlly("gamakichi");
+          RoguelikeMode.selectedAllyId = "gamakichi";
+          AudioEngine.play("clone");
+          spawnFloatingText("naruto-box", "Soutien : Gamakichi", "heal");
+        }
+      },
+      {
+        title: "Recruter Shikamaru (CD 3t : +10 Bouclier, +1 Carte, 6 DMG)",
+        sub: "Assigne Shikamaru Nara comme allié de soutien actif.",
+        apply() {
+          if (typeof SummonAllySystem !== "undefined") SummonAllySystem.setAlly("shikamaru");
+          RoguelikeMode.selectedAllyId = "shikamaru";
+          AudioEngine.play("block");
+          spawnFloatingText("naruto-box", "Soutien : Shikamaru", "heal");
+        }
+      },
+      {
+        title: "Recruter Sakura (CD 3t : +8 PV, dissipe 1 Fléau, 8 DMG)",
+        sub: "Assigne Sakura Haruno comme allié de soutien actif.",
+        apply() {
+          if (typeof SummonAllySystem !== "undefined") SummonAllySystem.setAlly("sakura");
+          RoguelikeMode.selectedAllyId = "sakura";
+          AudioEngine.play("kyubi");
+          spawnFloatingText("naruto-box", "Soutien : Sakura", "heal");
+        }
+      },
+      {
+        title: "Recruter Kakashi (CD 4t : 16 DMG perçants & +1 Chakra)",
+        sub: "Assigne Kakashi Hatake comme allié de soutien actif.",
+        apply() {
+          if (typeof SummonAllySystem !== "undefined") SummonAllySystem.setAlly("kakashi");
+          RoguelikeMode.selectedAllyId = "kakashi";
+          AudioEngine.play("break");
+          spawnFloatingText("naruto-box", "Soutien : Kakashi", "heal");
+        }
+      }
+    ]
+  },
+  {
     id: "rl_pacte_kyubi",
     arc: "Sanctuaire Scellé · Événement Roguelike",
     icon: "🦊",
@@ -242,6 +291,7 @@ const RoguelikeMode = {
   maxRelicSlots: 2,
   rerollsRemaining: 0,
   selectedHeroId: "naruto",
+  selectedAllyId: "gamakichi",
   selectedModifierId: "standard",
   selectedStarterRelicId: "bandeau",
   selectedRank: 0,
@@ -613,7 +663,11 @@ const RoguelikeMode = {
           <div class="rl-setup-grid" id="rl-starter-relics"></div>
         </div>
         <div class="rl-setup-section">
-          <div class="rl-setup-label">3. Modificateur de Run</div>
+          <div class="rl-setup-label">3. Soutien Tactique / Invocation Active (1 Slot Allié)</div>
+          <div class="rl-setup-grid" id="rl-starter-allies"></div>
+        </div>
+        <div class="rl-setup-section">
+          <div class="rl-setup-label">4. Modificateur de Run</div>
           <div class="rl-setup-grid" id="rl-run-modifiers"></div>
         </div>
         <div class="rl-map-footer" style="gap:10px;margin-top:14px;">
@@ -683,6 +737,22 @@ const RoguelikeMode = {
         };
         relicsBox.appendChild(card);
       });
+
+      const alliesBox = modal.querySelector("#rl-starter-allies");
+      if (alliesBox && typeof SUMMON_ALLIES_POOL !== "undefined") {
+        alliesBox.replaceChildren();
+        SUMMON_ALLIES_POOL.forEach(ally => {
+          const card = document.createElement("button");
+          card.type = "button";
+          card.className = "rl-choice-card" + (this.selectedAllyId === ally.id ? " selected" : "");
+          card.innerHTML = `<span class="rl-choice-title">${ally.icon} ${ally.name}</span><span class="rl-choice-desc">${ally.desc}</span>`;
+          card.onclick = () => {
+            this.selectedAllyId = ally.id;
+            renderChoices();
+          };
+          alliesBox.appendChild(card);
+        });
+      }
 
       const modsBox = modal.querySelector("#rl-run-modifiers");
       modsBox.replaceChildren();
@@ -770,6 +840,10 @@ const RoguelikeMode = {
 
     const narutoImg = document.getElementById("naruto-img");
     if (narutoImg) resolveImgSrc(narutoImg, hero && hero.sprite ? hero.sprite : "naruto.png");
+
+    if (typeof SummonAllySystem !== "undefined") {
+      SummonAllySystem.setAlly(this.selectedAllyId || "gamakichi");
+    }
 
     this.generateMap();
     this.openMapModal();

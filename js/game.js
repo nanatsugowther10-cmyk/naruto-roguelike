@@ -714,6 +714,7 @@ function loadStage(index) {
   state.enemy.lastAttackDmg = 8;
   renderClones();
   if (typeof JutsuFlow !== "undefined" && JutsuFlow.resetCombat) JutsuFlow.resetCombat();
+  if (typeof SummonAllySystem !== "undefined" && SummonAllySystem.resetCombat) SummonAllySystem.resetCombat();
 
   triggerRelicHook("onCombatStart", state);
   if (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && RoguelikeMode.onCombatStartHooks) {
@@ -1255,6 +1256,7 @@ function endTurn() {
     state.player.nextAttackFree = false;
     state.enemy.turnCount++;
 
+    if (typeof SummonAllySystem !== "undefined" && SummonAllySystem.onTurnStart) SummonAllySystem.onTurnStart();
     drawCards(cfg.baseDrawCount);
     updateUI();
     busy = false;
@@ -1905,6 +1907,14 @@ function returnToMainMenu() {
 function openSettingsModal() {
   document.getElementById("save-status").innerText = "";
   document.getElementById("btn-save-game").disabled = !canSaveFromOptions();
+  const skipScrollChk = document.getElementById("skip-scroll-anim-chk");
+  if (skipScrollChk && typeof RoguelikeMode !== "undefined" && RoguelikeMode.getSkipScrollAnim) {
+    skipScrollChk.checked = RoguelikeMode.getSkipScrollAnim();
+  }
+  const skipVideoChk = document.getElementById("skip-summon-video-chk");
+  if (skipVideoChk && typeof SummonAllySystem !== "undefined" && SummonAllySystem.getSkipVideoSetting) {
+    skipVideoChk.checked = SummonAllySystem.getSkipVideoSetting();
+  }
   document.getElementById("settings-modal").style.display = "flex";
 }
 
@@ -1943,6 +1953,10 @@ function updateDisplaySettings() {
   const skipChk = document.getElementById("skip-scroll-anim-chk");
   if (skipChk && typeof RoguelikeMode !== "undefined") {
     RoguelikeMode.setSkipScrollAnim(!!skipChk.checked);
+  }
+  const skipVidChk = document.getElementById("skip-summon-video-chk");
+  if (skipVidChk && typeof SummonAllySystem !== "undefined") {
+    SummonAllySystem.setSkipVideoSetting(!!skipVidChk.checked);
   }
 }
 

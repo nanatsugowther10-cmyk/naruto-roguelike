@@ -826,3 +826,86 @@ const HEROES_POOL = [
     }
   }
 ];
+
+
+// ==========================================
+// 7. SOUTIENS D'ÉQUIPE / INVOCATIONS ACTIVES (SUMMON_ALLIES_POOL)
+// ==========================================
+const SUMMON_ALLIES_POOL = [
+  {
+    id: "gamakichi",
+    name: "Gamakichi",
+    role: "Invocation · Clones",
+    icon: "🐸",
+    sprite: "ally_gamakichi.png",
+    videoSrc: "assets/videos/summon_gamakichi.mp4",
+    cooldown: 2,
+    desc: "CD 2 tours : Invoque +2 Clones actifs et octroie +4 Bouclier.",
+    activate(state) {
+      state.player.clones += 2;
+      state.player.shield += 4;
+      if (typeof renderClones === "function") renderClones();
+      if (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && RoguelikeMode.onCombatMetric) {
+        RoguelikeMode.onCombatMetric("clonesSummoned", 2);
+      }
+      if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", "Gamakichi : +2 Clones · +4 🛡️", "heal");
+    }
+  },
+  {
+    id: "shikamaru",
+    name: "Shikamaru Nara",
+    role: "Stratège · Contrôle",
+    icon: "🦌",
+    sprite: "ally_shikamaru.png",
+    videoSrc: "assets/videos/summon_shikamaru.mp4",
+    cooldown: 3,
+    desc: "CD 3 tours : Manipulation des Ombres (+10 Bouclier, pioche 1 carte et inflige 6 dégâts).",
+    activate(state) {
+      state.player.shield += 10;
+      if (typeof drawCards === "function") drawCards(1);
+      if (typeof dealDamageToEnemy === "function" && state.enemy && state.enemy.hp > 0) {
+        dealDamageToEnemy(6, false);
+      }
+      if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", "Ombre : +10 🛡️ · +1 Carte", "shield");
+    }
+  },
+  {
+    id: "sakura",
+    name: "Sakura Haruno",
+    role: "Ninja Médecin · Rupture",
+    icon: "🌸",
+    sprite: "ally_sakura.png",
+    videoSrc: "assets/videos/summon_sakura.mp4",
+    cooldown: 3,
+    desc: "CD 3 tours : Soigne +8 PV, dissipe 1 Fléau de ta main et inflige 8 dégâts.",
+    activate(state) {
+      state.player.hp = Math.min(state.player.maxHp, state.player.hp + 8);
+      const curseIdx = state.hand.findIndex(c => c.isCurse || c.temporary);
+      if (curseIdx !== -1) {
+        const removed = state.hand.splice(curseIdx, 1)[0];
+        if (!removed.temporary && state.exhausted) state.exhausted.push(removed);
+      }
+      if (typeof dealDamageToEnemy === "function" && state.enemy && state.enemy.hp > 0) {
+        dealDamageToEnemy(8, false);
+      }
+      if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", "Sakura : +8 PV · Shannarō !", "heal");
+    }
+  },
+  {
+    id: "kakashi",
+    name: "Kakashi Hatake",
+    role: "Ninja Copieur · Élite",
+    icon: "⚡",
+    sprite: "ally_kakashi.png",
+    videoSrc: "assets/videos/summon_kakashi.mp4",
+    cooldown: 4,
+    desc: "CD 4 tours : Raikiri (16 dégâts perçants) et rend +1 Chakra ce tour.",
+    activate(state) {
+      state.player.chakra += 1;
+      if (typeof dealDamageToEnemy === "function" && state.enemy && state.enemy.hp > 0) {
+        dealDamageToEnemy(16, true);
+      }
+      if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", "Kakashi : +1 Chakra · Raikiri !", "heal");
+    }
+  }
+];
