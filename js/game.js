@@ -710,6 +710,9 @@ function loadStage(index) {
   renderClones();
 
   triggerRelicHook("onCombatStart", state);
+  if (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && RoguelikeMode.onCombatStartHooks) {
+    RoguelikeMode.onCombatStartHooks();
+  }
 
   if (typeof Forest !== "undefined" && Forest.prepare) {
     Forest.prepare(stage);
@@ -1013,13 +1016,19 @@ function playCard(idx) {
     const comboShieldBonus = card.scaleShieldCardsPlayed
       ? state.player.cardsPlayedThisTurn * (cfg.kawarimiEchoShieldPerCard || 3)
       : 0;
-    const gained = Math.max(0, card.shield + comboShieldBonus - reduction);
+    const sealShield = (card.seal && card.seal.id === "seal_bogyo") ? 3 : 0;
+    const gained = Math.max(0, card.shield + sealShield + comboShieldBonus - reduction);
     state.player.shield += gained;
     state.player.resonance = 0;
     if (gained > 0) EventBus.emit("combat:shield", { targetBoxId: "naruto-box" });
   }
-  if (card.clones) {
-    state.player.clones += card.clones;
+  const sealExtraClones = (card.seal && card.seal.id === "seal_bunshin") ? 1 : 0;
+  if (card.clones || sealExtraClones) {
+    const totalNewClones = (card.clones || 0) + sealExtraClones;
+    state.player.clones += totalNewClones;
+    if (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && RoguelikeMode.onCombatMetric) {
+      RoguelikeMode.onCombatMetric("clonesSummoned", totalNewClones);
+    }
     renderClones();
     JuiceFX.popStat("player-clones-txt");
   }
@@ -1030,7 +1039,7 @@ function playCard(idx) {
   }
 
   let bonusDmg = ((state.player.willOfFire && state.player.hp <= (state.player.maxHp / 2)) ? cfg.willOfFireBonus : 0) + getRelicLowHpAttackBonus();
-  let baseCardDmg = card.dmg || 0;
+  let baseCardDmg = (card.dmg || 0) + ((card.seal && card.seal.id === "seal_kogeki" && (card.dmg || 0) > 0) ? 3 : 0);
   if (card.lowHpDouble && state.player.hp <= (state.player.maxHp / 2)) {
     baseCardDmg *= 2;
     document.getElementById("log").innerText = "Manteau du Démon déchaîné ! Dégâts doublés !";
@@ -1078,6 +1087,10 @@ function playCard(idx) {
     state.discard.push(playedCard);
   }
 
+  if (playedCard.seal && playedCard.seal.id === "seal_nagare") {
+    drawCards(1);
+    spawnFloatingText("naruto-box", "Nagare : +1 Carte", "heal");
+  }
   state.player.cardsPlayedThisTurn++;
   updateUI();
   renderHand();
@@ -1121,6 +1134,10 @@ function endTurn() {
       triggerRelicHook("onCardRetained", c);
       retainedHand.push(c);
     } else {
+      if (c.seal && c.seal.id === "seal_zanzo") {
+        state.player.shield += 4;
+        spawnFloatingText("naruto-box", "Zanzō : +4 🛡️", "shield");
+      }
       state.discard.push(c);
     }
   }
@@ -1271,6 +1288,9 @@ function computeCardPreviewStats(card) {
   }
 
   if (baseDmg > 0) {
+    if (card.seal && card.seal.id === "seal_kogeki") {
+      effectiveDmg += 3;
+    }
     if (card.lowHpDouble && state.player.hp <= Math.floor(state.player.maxHp / 2)) {
       effectiveDmg *= 2;
     }
@@ -1293,6 +1313,7 @@ function computeCardPreviewStats(card) {
   }
 
   if (baseShield > 0 || (card.finisher && state.player.cardsPlayedThisTurn >= cfg.finisherMinCards)) {
+    const sealShieldBonus = (card.seal && card.seal.id === "seal_bogyo") ? 3 : 0;
     const comboShieldBonus = card.scaleShieldCardsPlayed
       ? state.player.cardsPlayedThisTurn * (cfg.kawarimiEchoShieldPerCard || 3)
       : 0;
@@ -1300,7 +1321,7 @@ function computeCardPreviewStats(card) {
       ? (cfg.finisherBonusShield || 5)
       : 0;
     const reduction = baseShield > 0 ? (state.player.resonance || 0) : 0;
-    effectiveShield = Math.max(0, baseShield + comboShieldBonus + finisherShield - reduction);
+    effectiveShield = Math.max(0, baseShield + sealShieldBonus + comboShieldBonus + finisherShield - reduction);
   }
 
   return { baseDmg, effectiveDmg, baseShield, effectiveShield, effectiveCost };
@@ -1356,6 +1377,7 @@ function renderHand() {
     if (card.purgeHandCurses) extraBadge = `<span class="badge-tag">Dissipation</span>`;
     if (card.lowHpDouble) extraBadge = `<span class="badge-tag">Rage &le;50%</span>`;
     if (card.isCurse) extraBadge = `<span class="badge-tag badge-curse">Fléau</span>`;
+    const sealBadge = card.seal ? `<span class="seal-stamp-badge" title="${card.seal.name} : ${card.seal.desc}">${card.seal.icon} ${card.seal.name.split(" (")[0]}</span>` : "";
 
     let statPill = "";
     if (preview.baseDmg > 0 && preview.effectiveDmg !== preview.baseDmg) {
@@ -1379,6 +1401,7 @@ function renderHand() {
       <div class="card-desc">${dynamicDesc}</div>
       <div class="card-footer-info">
         <span class="card-tag">${card.type}</span>
+        ${sealBadge}
         ${extraBadge}
       </div>
     `;
@@ -1903,6 +1926,10 @@ function updateDisplaySettings() {
   if (fontChoice === "small") fontPx = "12px";
   if (fontChoice === "large") fontPx = "16px";
   document.documentElement.style.setProperty("--game-font-size", fontPx);
+  const skipChk = document.getElementById("skip-scroll-anim-chk");
+  if (skipChk && typeof RoguelikeMode !== "undefined") {
+    RoguelikeMode.setSkipScrollAnim(!!skipChk.checked);
+  }
 }
 
 // ==========================================

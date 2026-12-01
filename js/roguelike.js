@@ -28,6 +28,71 @@ const RARITY_META = {
   legendary: { label: "Légendaire",  color: "#f43f5e", shopPrice: 150 }
 };
 
+
+const HOKAGE_MISSIONS_POOL = [
+  {
+    id: "m_blitz_d",
+    rank: "D",
+    rankColor: "#94a3b8",
+    title: "Infiltration Éclair",
+    objectiveText: "Remporte le prochain combat en 4 tours ou moins.",
+    type: "max_turns",
+    target: 4,
+    rewardText: "Buff Temp. (3 combats) : +1 Chakra au tour 1",
+    buff: { id: "b_chakra_t1", label: "⚡ +1 Chakra Tour 1", combatsLeft: 3 }
+  },
+  {
+    id: "m_guard_d",
+    rank: "D",
+    rankColor: "#94a3b8",
+    title: "Escorte de Convoi",
+    objectiveText: "Termine le prochain combat avec au moins 12 de Bouclier.",
+    type: "end_shield",
+    target: 12,
+    rewardText: "Permanent : +8 PV Max & +8 PV",
+    permanent: () => {
+      state.player.maxHp += 8;
+      state.player.hp = Math.min(state.player.maxHp, state.player.hp + 8);
+    }
+  },
+  {
+    id: "m_clones_c",
+    rank: "C",
+    rankColor: "#38bdf8",
+    title: "Manœuvre de Diversion",
+    objectiveText: "Invoque au moins 4 Clones durant le prochain combat.",
+    type: "clones_summoned",
+    target: 4,
+    rewardText: "Buff Temp. (2 combats) : Débute avec 2 Clones actifs",
+    buff: { id: "b_start_clones", label: "👥 +2 Clones Départ", combatsLeft: 2 }
+  },
+  {
+    id: "m_untouched_b",
+    rank: "B",
+    rankColor: "#f59e0b",
+    title: "Garde Impénétrable",
+    objectiveText: "Termine le prochain combat avec au moins 75% de tes PV Max.",
+    type: "min_hp_pct",
+    target: 0.75,
+    rewardText: "Buff Temp. (3 combats) : +4 dégâts sur toutes tes attaques",
+    buff: { id: "b_atk_plus4", label: "🔥 +4 Dégâts", combatsLeft: 3 }
+  },
+  {
+    id: "m_flawless_a",
+    rank: "A",
+    rankColor: "#f43f5e",
+    title: "Mission Rang A · Élite de Konoha",
+    objectiveText: "Vaincs ton prochain adversaire en 3 tours ou moins.",
+    type: "max_turns",
+    target: 3,
+    rewardText: "Permanent : +15 Chance & +35 Ryō",
+    permanent: () => {
+      RoguelikeMode.addLuck(15);
+      RoguelikeMode.addRyo(35);
+    }
+  }
+];
+
 const ROGUELIKE_MODIFIERS = [
   {
     id: "standard",
@@ -180,14 +245,29 @@ const RoguelikeMode = {
   selectedStarterRelicId: "bandeau",
   selectedRank: 0,
   ownedRelicIds: new Set(),
+  activeMission: null,
+  tempBuffs: [],
+  combatStats: { clonesSummoned: 0 },
+  trialMode: false,
 
   nodeTypes: {
-    combat:   { img: "assets/map/node_combat.png",   icon: "⚔️", label: "Combat", color: "#f59e0b" },
-    elite:    { img: "assets/map/node_elite.png",    icon: "👹", label: "Élite", color: "#ef4444" },
-    merchant: { img: "assets/map/node_merchant.png", icon: "💰", label: "Marchand", color: "#eab308" },
-    event:    { img: "assets/map/node_event.png",    icon: "📜", label: "Événement", color: "#38bdf8" },
-    rest:     { img: "assets/map/node_rest.png",     icon: "🔥", label: "Campement", color: "#22c55e" },
-    boss:     { img: "assets/map/node_boss.png",     icon: "👑", label: "Boss", color: "#a855f7" }
+    combat:    { img: "assets/map/node_combat.png",   icon: "⚔️", label: "Combat", color: "#f59e0b" },
+    elite:     { img: "assets/map/node_elite.png",    icon: "👹", label: "Élite", color: "#ef4444" },
+    merchant:  { img: "assets/map/node_merchant.png", icon: "💰", label: "Marchand", color: "#eab308" },
+    mission:   { img: "assets/map/node_event.png",    icon: "📜", label: "Bureau Hokage", color: "#38bdf8" },
+    fuja_hoin: { img: "assets/map/node_event.png",    icon: "🔯", label: "Fūja Hōin", color: "#c084fc" },
+    fuinjutsu: { img: "assets/map/node_event.png",    icon: "🖋️", label: "Atelier Sceaux", color: "#f97316" },
+    event:     { img: "assets/map/node_event.png",    icon: "📜", label: "Événement", color: "#38bdf8" },
+    rest:      { img: "assets/map/node_rest.png",     icon: "🔥", label: "Campement", color: "#22c55e" },
+    boss:      { img: "assets/map/node_boss.png",     icon: "👑", label: "Boss", color: "#a855f7" }
+  },
+
+  getSkipScrollAnim() {
+    try { return localStorage.getItem("naruto_skip_scroll_anim") === "1"; } catch (_) { return false; }
+  },
+
+  setSkipScrollAnim(val) {
+    try { localStorage.setItem("naruto_skip_scroll_anim", val ? "1" : "0"); } catch (_) {}
   },
 
   loadMeta() {
@@ -294,30 +374,30 @@ const RoguelikeMode = {
     this.completedIds.clear();
     this.floor = 0;
 
-    // Rangée 0 : départ unique
+    // Rangée 0 : Combat d'ouverture
     this.rows.push([
       { id: "r0_n0", row: 0, col: 0, type: "combat", stagePool: [0, 1, 4, 5], bg: "bg-port", next: ["r1_n0", "r1_n1"] }
     ]);
 
-    // Rangée 1 : choix tactique (Élite ou Événement)
+    // Rangée 1 : Bureau du Hokage (Missions) ou Élite
     this.rows.push([
-      { id: "r1_n0", row: 1, col: 0, type: "elite", stagePool: [2, 7, 8], bg: "bg-ruins", next: ["r2_n0", "r2_n1"] },
-      { id: "r1_n1", row: 1, col: 1, type: "event", eventSource: "exclusive", eventIdx: 0, bg: "bg-waterfalls", next: ["r2_n0", "r2_n1"] }
+      { id: "r1_n0", row: 1, col: 0, type: "mission", bg: "bg-exam", next: ["r2_n0", "r2_n1"] },
+      { id: "r1_n1", row: 1, col: 1, type: "elite", stagePool: [2, 7, 8], bg: "bg-ruins", next: ["r2_n0", "r2_n1"] }
     ]);
 
-    // Rangée 2 : Marchand Shinobi ou Campement
+    // Rangée 2 : Atelier de Fūinjutsu (Sceaux) ou Marchand Shinobi
     this.rows.push([
-      { id: "r2_n0", row: 2, col: 0, type: "merchant", bg: "bg-exam", next: ["r3_n0", "r3_n1"] },
-      { id: "r2_n1", row: 2, col: 1, type: "rest", bg: "bg-camp", next: ["r3_n0", "r3_n1"] }
+      { id: "r2_n0", row: 2, col: 0, type: "fuinjutsu", bg: "bg-waterfalls", next: ["r3_n0", "r3_n1"] },
+      { id: "r2_n1", row: 2, col: 1, type: "merchant", bg: "bg-exam", next: ["r3_n0", "r3_n1"] }
     ]);
 
-    // Rangée 3 : double embranchement (Événement ou Élite)
+    // Rangée 3 : Chambre du Sceau d'Endiguement (Fūja Hōin) ou Élite Akatsuki
     this.rows.push([
-      { id: "r3_n0", row: 3, col: 0, type: "event", eventSource: "exclusive", eventIdx: 1, bg: "bg-cavern", next: ["r4_n0", "r4_n1"] },
+      { id: "r3_n0", row: 3, col: 0, type: "fuja_hoin", bg: "bg-cavern", next: ["r4_n0", "r4_n1"] },
       { id: "r3_n1", row: 3, col: 1, type: "elite", stagePool: [10, 11, 15, 16, 17], bg: "bg-crimson-dusk", next: ["r4_n0", "r4_n1"] }
     ]);
 
-    // Rangée 4 : dernier Campement ou Marchand avant le Boss
+    // Rangée 4 : Dernier Campement ou Marchand avant le Boss
     this.rows.push([
       { id: "r4_n0", row: 4, col: 0, type: "rest", bg: "bg-camp", next: ["r5_n0"] },
       { id: "r4_n1", row: 4, col: 1, type: "merchant", bg: "bg-exam", next: ["r5_n0"] }
@@ -454,6 +534,10 @@ const RoguelikeMode = {
     this.maxRelicSlots = 2;
     this.rerollsRemaining = 0;
     this.ownedRelicIds.clear();
+    this.activeMission = null;
+    this.tempBuffs = [];
+    this.combatStats = { clonesSummoned: 0 };
+    this.trialMode = false;
 
     isGameOver = false;
     busy = false;
@@ -508,7 +592,9 @@ const RoguelikeMode = {
       .map(id => (RELICS_POOL.find(r => r.id === id) || {}).name)
       .filter(Boolean);
     const listStr = names.length ? names.join(" · ") : "Aucune";
-    relicsBar.innerText = `Reliques (${this.ownedRelicIds.size}/${this.maxRelicSlots}) : ${listStr} | 💰 ${this.ryo} Ryō | 🍀 Chance ${this.luck}`;
+    const missionStr = this.activeMission ? ` | 📜 ${this.activeMission.title}` : "";
+    const buffStr = this.tempBuffs.length > 0 ? ` | ✨ ${this.tempBuffs.map(b => `${b.label} (${b.combatsLeft})`).join(", ")}` : "";
+    relicsBar.innerText = `Reliques (${this.ownedRelicIds.size}/${this.maxRelicSlots}) : ${listStr} | 💰 ${this.ryo} Ryō | 🍀 ${this.luck}${missionStr}${buffStr}`;
   },
 
   grantRelic(relic) {
@@ -608,6 +694,24 @@ const RoguelikeMode = {
     if (node.type === "merchant") {
       storyPhase = "merchant";
       this.openMerchantModal(node);
+      return;
+    }
+
+    if (node.type === "mission") {
+      storyPhase = "mission";
+      this.openHokageOfficeModal(node);
+      return;
+    }
+
+    if (node.type === "fuja_hoin") {
+      storyPhase = "fuja_hoin";
+      this.openFujaHoinModal(node);
+      return;
+    }
+
+    if (node.type === "fuinjutsu") {
+      storyPhase = "fuinjutsu";
+      this.openFuinjutsuWorkshopModal(node);
       return;
     }
 
@@ -852,6 +956,340 @@ const RoguelikeMode = {
     modal.querySelector("#rl-purge-cancel").onclick = () => onCancel();
   },
 
+  openHokageOfficeModal(node) {
+    document.body.className = node.bg || "bg-exam";
+    let modal = document.getElementById("roguelike-event-special-modal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "roguelike-event-special-modal";
+      modal.style.cssText = "position:fixed;inset:0;z-index:215;display:flex;align-items:center;justify-content:center;background:rgba(4,7,12,0.88);padding:16px;overflow-y:auto;";
+      document.body.appendChild(modal);
+    }
+
+    // Tire 3 missions selon la Chance & la progression
+    const available = [...HOKAGE_MISSIONS_POOL].sort(() => 0.5 - Math.random()).slice(0, 3);
+    const skipAnim = this.getSkipScrollAnim();
+    const unrolled = [skipAnim, skipAnim, skipAnim];
+    let selectedIdx = 0;
+
+    const renderOffice = () => {
+      modal.innerHTML = `<div class="modal-box roguelike-map-box" style="max-width:840px;width:100%;">
+        <div class="event-badge">Tour du Hokage · Ordres de Mission (Chance ${this.luck})</div>
+        <h2>🏯 Bureau du Hokage</h2>
+        <div class="hokage-desk-scene">
+          <div class="hokage-portrait-badge">👒 Hokage : « Choisis l'ordre de mission qui correspond à ton style, Naruto. »</div>
+          <div class="hokage-scrolls-row" id="hokage-scrolls-row"></div>
+        </div>
+        <div class="rl-map-footer" style="gap:10px;margin-top:14px;">
+          <button type="button" class="menu-btn menu-btn-back" id="hokage-decline-btn">Refuser toute mission (+10 Ryō)</button>
+          <button type="button" class="menu-btn primary-btn" style="padding:11px 24px;" id="hokage-accept-btn" ${unrolled[selectedIdx] ? "" : "disabled"}>Signer la Mission sélectionnée →</button>
+        </div>
+      </div>`;
+
+      const row = modal.querySelector("#hokage-scrolls-row");
+      available.forEach((m, idx) => {
+        const isOpen = unrolled[idx];
+        const isSel = selectedIdx === idx;
+        const card = document.createElement("div");
+        card.className = `hokage-scroll-card ${isOpen ? "unrolled" : "rolled"} ${isSel && isOpen ? "selected" : ""}`;
+        if (!isOpen) {
+          card.innerHTML = `
+            <div class="scroll-cylinder">
+              <span class="scroll-rank-seal" style="background:${m.rankColor};">Rang ${m.rank}</span>
+              <span class="scroll-prompt">📜 Cliquer pour dérouler</span>
+            </div>
+          `;
+          card.onclick = () => {
+            unrolled[idx] = true;
+            selectedIdx = idx;
+            if (typeof AudioEngine !== "undefined" && AudioEngine.play) AudioEngine.play("block");
+            renderOffice();
+          };
+        } else {
+          card.innerHTML = `
+            <div class="scroll-sheet">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="scroll-rank-pill" style="color:${m.rankColor};border-color:${m.rankColor};">Mission Rang ${m.rank}</span>
+                <span style="font-size:11px;color:#fde047;">${isSel ? "✔ Sélectionnée" : "Cliquer pour choisir"}</span>
+              </div>
+              <h4 style="margin:6px 0 4px;color:#f8fafc;">${m.title}</h4>
+              <p style="font-size:12px;color:#cbd5e1;margin:0 0 8px;">🎯 ${m.objectiveText}</p>
+              <div class="scroll-reward-box">🎁 ${m.rewardText}</div>
+            </div>
+          `;
+          card.onclick = () => {
+            selectedIdx = idx;
+            renderOffice();
+          };
+        }
+        row.appendChild(card);
+      });
+
+      modal.querySelector("#hokage-decline-btn").onclick = () => {
+        this.addRyo(10);
+        modal.style.display = "none";
+        this.completedIds.add(node.id);
+        this.runScore += 15;
+        this.openMapModal();
+      };
+
+      modal.querySelector("#hokage-accept-btn").onclick = () => {
+        if (!unrolled[selectedIdx]) return;
+        this.activeMission = { ...available[selectedIdx] };
+        if (typeof AudioEngine !== "undefined" && AudioEngine.play) AudioEngine.play("kyubi");
+        modal.style.display = "none";
+        this.completedIds.add(node.id);
+        this.runScore += 25;
+        this.openMapModal();
+      };
+    };
+
+    renderOffice();
+    modal.style.display = "flex";
+  },
+
+  openFujaHoinModal(node) {
+    document.body.className = node.bg || "bg-cavern";
+    let modal = document.getElementById("roguelike-event-special-modal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "roguelike-event-special-modal";
+      modal.style.cssText = "position:fixed;inset:0;z-index:215;display:flex;align-items:center;justify-content:center;background:rgba(4,7,12,0.88);padding:16px;overflow-y:auto;";
+      document.body.appendChild(modal);
+    }
+
+    // Calcul probabilité que le sacrifice aléatoire épargne les cartes améliorées (+) grâce à la Chance
+    const unupgradedPct = this.calcEventSuccessPct(50, 35);
+
+    modal.innerHTML = `<div class="modal-box roguelike-map-box" style="max-width:780px;width:100%;">
+      <div class="event-badge">Chambre Secrète de Konoha · Fūja Hōin</div>
+      <h2>🔯 Salle du Sceau d'Endiguement</h2>
+      <p>Les inscriptions tracées par Kakashi pulsent sur les murs. Chaque pacte ici exige une contrepartie immédiate.</p>
+      <div class="rl-setup-grid" style="grid-template-columns:1fr;gap:10px;margin:14px 0;">
+        <button type="button" class="rl-choice-card" id="fh-choice-curse">
+          <span class="rl-choice-title">🔯 Libérer le Sceau Maudit (Améliore 2 cartes + · Ajoute 1 Fléau Sceau Instable)</span>
+          <span class="rl-choice-desc">Renforce immédiatement 2 techniques de ton deck, mais insère un Fléau Sceau Instable (retirable chez le Marchand).</span>
+        </button>
+        <button type="button" class="rl-choice-card" id="fh-choice-sacrifice">
+          <span class="rl-choice-title">🩸 Offrande de Chakra (Sacrifie 1 carte au hasard → +15 Chance & +20 Ryō)</span>
+          <span class="rl-choice-desc">Sacrifie 1 carte aléatoire de ton deck (${unupgradedPct}% de chance d'épargner tes cartes améliorées + grâce à ta Chance).</span>
+        </button>
+        <button type="button" class="rl-choice-card" id="fh-choice-trial">
+          <span class="rl-choice-title">⚔️ Invocation d'Épreuve (Combat éclair risqué → Relique rare si victoire)</span>
+          <span class="rl-choice-desc">Affronte un gardien d'élite. Si tu perds, tu ne meurs pas mais tu perds l'événement et conserves les dégâts subis !</span>
+        </button>
+      </div>
+      <div class="rl-map-footer">
+        <button type="button" class="menu-btn menu-btn-back" id="fh-leave-btn">Quitter la salle sans toucher aux sceaux</button>
+      </div>
+    </div>`;
+
+    modal.querySelector("#fh-choice-curse").onclick = () => {
+      const upgradable = state.deck.filter(c => !c.isCurse && !c.upgraded);
+      upgradable.sort(() => 0.5 - Math.random()).slice(0, 2).forEach(c => {
+        if (["Coup de Poing", "Kawarimi", "Kage Bunshin"].includes(c.name) && typeof upgradeCard === "function") {
+          upgradeCard(c);
+        } else {
+          c.upgraded = true;
+          c.name = `${c.name}+`;
+          if (c.dmg) c.dmg += 3;
+          if (c.shield) c.shield += 3;
+        }
+      });
+      if (typeof CURSE_POOL !== "undefined" && CURSE_POOL.sceau_instable) {
+        state.deck.push({ ...CURSE_POOL.sceau_instable });
+      }
+      if (typeof AudioEngine !== "undefined" && AudioEngine.play) AudioEngine.play("kyubi");
+      modal.style.display = "none";
+      this.completedIds.add(node.id);
+      this.runScore += 30;
+      this.openMapModal();
+    };
+
+    modal.querySelector("#fh-choice-sacrifice").onclick = () => {
+      if (state.deck.length > 0) {
+        const unupgraded = state.deck.map((c, i) => ({ c, i })).filter(x => !x.c.upgraded);
+        const upgraded = state.deck.map((c, i) => ({ c, i })).filter(x => x.c.upgraded);
+        let chosenPool = state.deck.map((c, i) => ({ c, i }));
+        if (unupgraded.length > 0 && Math.random() * 100 < unupgradedPct) {
+          chosenPool = unupgraded;
+        } else if (upgraded.length > 0 && unupgraded.length === 0) {
+          chosenPool = upgraded;
+        }
+        const victim = chosenPool[Math.floor(Math.random() * chosenPool.length)];
+        state.deck.splice(victim.i, 1);
+      }
+      this.addLuck(15);
+      this.addRyo(20);
+      if (typeof AudioEngine !== "undefined" && AudioEngine.play) AudioEngine.play("clone");
+      modal.style.display = "none";
+      this.completedIds.add(node.id);
+      this.runScore += 25;
+      this.openMapModal();
+    };
+
+    modal.querySelector("#fh-choice-trial").onclick = () => {
+      modal.style.display = "none";
+      this.trialMode = true;
+      this.pendingNode = node;
+      storyPhase = "combat";
+      const prevSeen = EventEngine && EventEngine.seenEvents ? new Set(EventEngine.seenEvents) : null;
+      if (prevSeen && typeof STORY_EVENTS_POOL !== "undefined") {
+        STORY_EVENTS_POOL.forEach(e => EventEngine.seenEvents.add(e.id));
+      }
+      loadStage(2); // Gardien Haku en épreuve éclair
+      if (prevSeen) EventEngine.seenEvents = prevSeen;
+      document.body.className = "bg-cavern";
+    };
+
+    modal.querySelector("#fh-leave-btn").onclick = () => {
+      modal.style.display = "none";
+      this.completedIds.add(node.id);
+      this.openMapModal();
+    };
+
+    modal.style.display = "flex";
+  },
+
+  openFuinjutsuWorkshopModal(node) {
+    document.body.className = node.bg || "bg-waterfalls";
+    let modal = document.getElementById("roguelike-event-special-modal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "roguelike-event-special-modal";
+      modal.style.cssText = "position:fixed;inset:0;z-index:215;display:flex;align-items:center;justify-content:center;background:rgba(4,7,12,0.88);padding:16px;overflow-y:auto;";
+      document.body.appendChild(modal);
+    }
+
+    const allSeals = typeof FUINJUTSU_SEALS !== "undefined" ? FUINJUTSU_SEALS : [];
+    const offeredSeals = [...allSeals].sort(() => 0.5 - Math.random()).slice(0, 3);
+    let selectedSeal = offeredSeals[0] || null;
+
+    const renderWorkshop = () => {
+      const compatibleCards = selectedSeal
+        ? state.deck.map((c, idx) => ({ c, idx })).filter(x => selectedSeal.isCompatible(x.c))
+        : [];
+
+      modal.innerHTML = `<div class="modal-box roguelike-map-box" style="max-width:860px;width:100%;">
+        <div class="event-badge">Art des Sceaux Uzumaki · Gravure sur Technique</div>
+        <h2>🖋️ Atelier de Fūinjutsu</h2>
+        <p>Choisis un Sceau d'encre puis sélectionne une technique compatible de ton deck pour le graver (1 sceau max par carte).</p>
+        <div class="rl-setup-section">
+          <div class="rl-setup-label">1. Sceaux disponibles</div>
+          <div class="rl-setup-grid" id="fj-seals-grid"></div>
+        </div>
+        <div class="rl-setup-section">
+          <div class="rl-setup-label">2. Cartes compatibles dans ton deck (${compatibleCards.length})</div>
+          <div class="shop-cards-grid" id="fj-cards-grid"></div>
+        </div>
+        <div class="rl-map-footer" style="margin-top:12px;">
+          <button type="button" class="menu-btn menu-btn-back" id="fj-leave-btn">Quitter sans graver (+15 Ryō)</button>
+        </div>
+      </div>`;
+
+      const sealsBox = modal.querySelector("#fj-seals-grid");
+      offeredSeals.forEach(seal => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "rl-choice-card" + (selectedSeal && selectedSeal.id === seal.id ? " selected" : "");
+        btn.innerHTML = `<span class="rl-choice-title">${seal.icon} ${seal.name}</span><span class="rl-choice-desc">${seal.desc}</span>`;
+        btn.onclick = () => {
+          selectedSeal = seal;
+          renderWorkshop();
+        };
+        sealsBox.appendChild(btn);
+      });
+
+      const cardsBox = modal.querySelector("#fj-cards-grid");
+      if (compatibleCards.length === 0) {
+        cardsBox.innerHTML = `<p style="color:#94a3b8;font-size:12px;">Aucune carte compatible pour ce sceau dans ton deck.</p>`;
+      } else {
+        compatibleCards.forEach(({ c }) => {
+          const el = document.createElement("div");
+          el.className = `card card-${c.type}`;
+          el.style.cursor = "pointer";
+          const currentSealTxt = c.seal ? `<span class="seal-stamp-badge">Remplace : ${c.seal.name.split(" (")[0]}</span>` : "";
+          el.innerHTML = `
+            <div class="card-top"><span class="card-title">${c.name}</span><span class="card-cost">${c.cost}</span></div>
+            <div class="card-desc">${c.desc}</div>
+            <div class="card-footer-info"><span class="card-tag">${c.type}</span>${currentSealTxt}</div>
+          `;
+          el.onclick = () => {
+            c.seal = { id: selectedSeal.id, name: selectedSeal.name, icon: selectedSeal.icon, desc: selectedSeal.desc };
+            if (selectedSeal.id === "seal_hiraishin" && c.cost > 0) {
+              c.cost = Math.max(0, c.cost - 1);
+            }
+            if (typeof AudioEngine !== "undefined" && AudioEngine.play) AudioEngine.play("break");
+            modal.style.display = "none";
+            this.completedIds.add(node.id);
+            this.runScore += 30;
+            this.openMapModal();
+          };
+          cardsBox.appendChild(el);
+        });
+      }
+
+      modal.querySelector("#fj-leave-btn").onclick = () => {
+        this.addRyo(15);
+        modal.style.display = "none";
+        this.completedIds.add(node.id);
+        this.openMapModal();
+      };
+    };
+
+    renderWorkshop();
+    modal.style.display = "flex";
+  },
+
+  onCombatStartHooks() {
+    this.combatStats = { clonesSummoned: 0 };
+    // Applique les buffs temporaires gagnés via les Missions du Hokage
+    this.tempBuffs.forEach(b => {
+      if (b.id === "b_chakra_t1") {
+        state.player.chakra += 1;
+      } else if (b.id === "b_start_clones") {
+        state.player.clones += 2;
+        if (typeof renderClones === "function") renderClones();
+      } else if (b.id === "b_atk_plus4") {
+        state.player.willOfFire = true;
+      }
+    });
+  },
+
+  onCombatMetric(key, val) {
+    if (!this.combatStats) this.combatStats = { clonesSummoned: 0 };
+    this.combatStats[key] = (this.combatStats[key] || 0) + val;
+  },
+
+  evaluateMissionAndBuffsOnCombatEnd() {
+    // Décrémente les buffs temporaires
+    if (this.tempBuffs.length > 0) {
+      this.tempBuffs.forEach(b => { b.combatsLeft -= 1; });
+      this.tempBuffs = this.tempBuffs.filter(b => b.combatsLeft > 0);
+    }
+
+    if (!this.activeMission) return;
+    const m = this.activeMission;
+    const turns = state.enemy ? state.enemy.turnCount : 99;
+    let passed = false;
+
+    if (m.type === "max_turns") passed = turns <= m.target;
+    else if (m.type === "end_shield") passed = (state.player.shield || 0) >= m.target;
+    else if (m.type === "clones_summoned") passed = (this.combatStats.clonesSummoned || 0) >= m.target;
+    else if (m.type === "min_hp_pct") passed = state.player.hp >= Math.ceil(state.player.maxHp * m.target);
+
+    if (passed) {
+      if (m.buff) this.tempBuffs.push({ ...m.buff });
+      if (m.permanent) m.permanent();
+      this.runScore += 45;
+      if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", "Mission Hokage Réussie !", "heal");
+    } else {
+      if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", "Mission Hokage Échouée", "miss");
+    }
+    this.activeMission = null;
+    this.updateRelicsHud();
+  },
+
   applyRankAndModifierScaling(node) {
     const mod = ROGUELIKE_MODIFIERS.find(m => m.id === this.selectedModifierId) || ROGUELIKE_MODIFIERS[0];
     let hpMult = mod ? mod.enemyHpMult : 1.0;
@@ -897,6 +1335,19 @@ const RoguelikeMode = {
     const node = this.pendingNode;
     this.pendingNode = null;
     this.completedIds.add(node.id);
+    this.evaluateMissionAndBuffsOnCombatEnd();
+
+    if (this.trialMode) {
+      this.trialMode = false;
+      this.runScore += 60;
+      const unowned = (typeof RELICS_POOL !== "undefined" ? RELICS_POOL : []).filter(r => !this.ownedRelicIds.has(r.id));
+      if (unowned.length > 0 && this.ownedRelicIds.size < this.maxRelicSlots) {
+        this.openEliteRelicReward(unowned);
+        return;
+      }
+      this.openMapModal();
+      return;
+    }
     this.runScore += node.type === "boss" ? 150 : node.type === "elite" ? 80 : 40;
 
     // Gains de Ryō selon la difficulté du combat
@@ -1129,4 +1580,25 @@ takeRest = function() {
     return;
   }
   _baseTakeRestForRL();
+};
+
+
+const _baseCheckPlayerDeathForRL = checkPlayerDeath;
+checkPlayerDeath = function() {
+  if (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && RoguelikeMode.trialMode && state.player.hp <= 0) {
+    state.player.hp = 1;
+    isGameOver = false;
+    busy = false;
+    TimerManager.clearAll();
+    RoguelikeMode.trialMode = false;
+    if (RoguelikeMode.pendingNode) {
+      RoguelikeMode.completedIds.add(RoguelikeMode.pendingNode.id);
+      RoguelikeMode.pendingNode = null;
+    }
+    RoguelikeMode.evaluateMissionAndBuffsOnCombatEnd();
+    if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", "Épreuve Échouée (1 PV)", "miss");
+    RoguelikeMode.openMapModal();
+    return true;
+  }
+  return _baseCheckPlayerDeathForRL();
 };

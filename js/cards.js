@@ -303,8 +303,70 @@ const CURSE_POOL = {
     desc: "[Fléau de Zabuza] Soif de sang glaciale. Coûte 1 Chakra pour être surmontée et défaussée.",
     img: "card_miroir.png",
     icon: "💀"
+  },
+  sceau_instable: {
+    id: "curse_sceau_instable",
+    name: "Sceau Instable",
+    cost: 1,
+    isCurse: true,
+    endTurnDmg: 2,
+    type: "curse",
+    desc: "[Fléau Fūja Hōin] Marque maudite instable. Coûte 1 Chakra à dissiper ou inflige 2 dégâts en fin de tour.",
+    img: "card_miroir.png",
+    icon: "🔯"
   }
 };
+
+const FUINJUTSU_SEALS = [
+  {
+    id: "seal_kogeki",
+    name: "Sceau de Puissance (Kōgeki)",
+    rarity: "common",
+    icon: "🔴",
+    desc: "+3 dégâts directs sur cette carte.",
+    isCompatible: (c) => !c.isCurse && ["attaque", "taijutsu", "kyubi"].includes(c.type) && (c.dmg || 0) > 0
+  },
+  {
+    id: "seal_bogyo",
+    name: "Sceau de Rempart (Bōgyo)",
+    rarity: "common",
+    icon: "🔵",
+    desc: "+3 Bouclier supplémentaires quand cette carte est jouée.",
+    isCompatible: (c) => !c.isCurse && (c.type === "defense" || (c.shield || 0) > 0)
+  },
+  {
+    id: "seal_nagare",
+    name: "Sceau de Circulation (Nagare)",
+    rarity: "uncommon",
+    icon: "🟢",
+    desc: "Pioche 1 carte lorsque cette technique est jouée.",
+    isCompatible: (c) => !c.isCurse && (c.cost || 0) >= 1
+  },
+  {
+    id: "seal_zanzo",
+    name: "Sceau de Rémanence (Zanzō)",
+    rarity: "uncommon",
+    icon: "🟡",
+    desc: "Si cette carte est défaussée en fin de tour (non jouée) : +4 Bouclier.",
+    isCompatible: (c) => !c.isCurse && ["attaque", "defense", "clone"].includes(c.type)
+  },
+  {
+    id: "seal_bunshin",
+    name: "Sceau de Multiplication (Bunshin)",
+    rarity: "rare",
+    icon: "🟠",
+    desc: "Invoque +1 Clone actif supplémentaire à l'utilisation.",
+    isCompatible: (c) => !c.isCurse && (c.type === "clone" || (c.clones || 0) > 0)
+  },
+  {
+    id: "seal_hiraishin",
+    name: "Sceau de l'Éclair Jaune (Hiraishin)",
+    rarity: "epic",
+    icon: "⚡",
+    desc: "Réduit définitivement le coût de la carte de 1 Chakra.",
+    isCompatible: (c) => !c.isCurse && (c.cost || 0) >= 2
+  }
+];
 
 const REWARD_OPTIONS = CARDS_POOL.slice(5);
 

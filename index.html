@@ -186,6 +186,13 @@
           <label>Taille des cartes : <span id="val-card-size">100%</span></label>
           <input type="range" id="card-size" min="0.8" max="1.25" step="0.05" value="1" oninput="updateDisplaySettings()">
         </div>
+        <hr class="setting-divider">
+        <div class="setting-group">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+            <input type="checkbox" id="skip-scroll-anim-chk" onchange="updateDisplaySettings()">
+            <span>Afficher directement les parchemins du Hokage déroulés</span>
+          </label>
+        </div>
         <div class="setting-group">
           <label>Taille du texte :</label>
           <select id="font-size-select" onchange="updateDisplaySettings()">
