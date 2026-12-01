@@ -469,6 +469,184 @@ const CARDS_POOL = [
     desc: "14 dégâts + 3 dégâts par carte déjà jouée ce tour.",
     img: "card_kyubi.png",
     icon: "🐲"
+  }},
+
+  // --- +5 Cartes exclusives : Rock Lee (10 au total) ---
+  {
+    id: "lee_balayage", owner: "lee", rarity: "common", affinity: "tempo",
+    name: "Balayage Éclair",
+    cost: 0,
+    dmg: 4,
+    openingDraw: 1,
+    type: "taijutsu",
+    desc: "4 dégâts. [Ouverture] Si jouée en 1er ce tour : pioche 1 carte.",
+    img: "card_poing.png",
+    icon: "👟"
+  },
+  {
+    id: "lee_garde_fer", owner: "lee", rarity: "common", affinity: "konoha",
+    name: "Garde de Fer",
+    cost: 1,
+    shield: 8,
+    finisherShield: 4,
+    type: "defense",
+    desc: "+8 Bouclier (+4 Bouclier supplémentaires si >= 2 cartes jouées avant).",
+    img: "card_kawarimi.png",
+    icon: "🛡️"
+  },
+  {
+    id: "lee_enchainement", owner: "lee", rarity: "uncommon", affinity: "tempo",
+    name: "Enchaînement Sans Fin",
+    cost: 1,
+    dmg: 6,
+    scaleCardsPlayed: true,
+    type: "taijutsu",
+    desc: "6 dégâts + 3 dégâts par carte déjà jouée ce tour.",
+    img: "card_rendan.png",
+    icon: "⚡"
+  },
+  {
+    id: "lee_porte_douleur", owner: "lee", rarity: "rare", affinity: "kyubi",
+    name: "Porte de la Douleur",
+    cost: 0,
+    selfDmg: 5,
+    chakraGain: 2,
+    drawBonus: 1,
+    exhaust: true,
+    type: "chakra",
+    desc: "[Éphémère] Perds 5 PV : gagne +2 Chakra et pioche 1 carte.",
+    img: "card_chakra_rouge.png",
+    icon: "💢"
+  },
+  {
+    id: "lee_paon_matinal", owner: "lee", rarity: "epic", affinity: "tempo",
+    name: "Paon Matinal (Asakujaku)",
+    cost: 2,
+    dmg: 16,
+    scaleTaijutsuPlayed: 4,
+    type: "taijutsu",
+    desc: "16 dégâts + 4 dégâts par carte Taijutsu jouée ce tour.",
+    img: "card_2000poings.png",
+    icon: "🦚"
+  },
+
+  // --- +5 Cartes exclusives : Tenten (10 au total) ---
+  {
+    id: "tenten_senbons", owner: "tenten", rarity: "common", affinity: "tempo",
+    name: "Lancer de Senbons",
+    cost: 0,
+    dmg: 4,
+    piercing: true,
+    type: "objet",
+    desc: "4 dégâts directs perçant le bouclier.",
+    img: "card_senbon.png",
+    icon: "🪡"
+  },
+  {
+    id: "tenten_dome_boucliers", owner: "tenten", rarity: "common", affinity: "konoha",
+    name: "Dôme de Boucliers Scellés",
+    cost: 1,
+    shield: 8,
+    retain: true,
+    channelBonus: 0,
+    type: "defense",
+    desc: "+8 Bouclier. [Rétention] Gagne +2 Bouclier par tour conservé en main.",
+    img: "card_kawarimi.png",
+    icon: "🔰"
+  },
+  {
+    id: "tenten_fumigene", owner: "tenten", rarity: "uncommon", affinity: "tempo",
+    name: "Bombe Fumigène",
+    cost: 1,
+    shield: 7,
+    clearMist: true,
+    drawBonus: 1,
+    type: "objet",
+    desc: "+7 Bouclier, dissipe le brouillard ennemi et pioche 1 carte.",
+    img: "card_feinte_kunai.png",
+    icon: "💨"
+  },
+  {
+    id: "tenten_artillerie", owner: "tenten", rarity: "rare", affinity: "tempo",
+    name: "Invocation d'Artillerie",
+    cost: 1,
+    spawnDiscountedObjects: 2,
+    exhaust: true,
+    type: "chakra",
+    desc: "[Éphémère] Ajoute en main 2 cartes Objet aléatoires avec -1 coût.",
+    img: "card_parchemin_scelle.png",
+    icon: "📦"
+  },
+  {
+    id: "tenten_six_chemins", owner: "tenten", rarity: "epic", affinity: "konoha",
+    name: "Trésor des Six Chemins",
+    cost: 2,
+    dmg: 22,
+    objectSynergyShield: 8,
+    type: "objet",
+    desc: "22 dégâts (+8 Bouclier si tu as déjà joué un Objet ce tour).",
+    img: "card_assaut.png",
+    icon: "🏺"
+  },
+
+  // --- +5 Cartes exclusives : Sasuke (10 au total) ---
+  {
+    id: "sasuke_shuriken_furtif", owner: "sasuke", rarity: "common", affinity: "tempo",
+    name: "Shuriken Furtif",
+    cost: 0,
+    dmg: 4,
+    openingShield: 3,
+    type: "attaque",
+    desc: "4 dégâts. [Ouverture] Si jouée en 1er ce tour : +3 Bouclier.",
+    img: "card_fuma.png",
+    icon: "✴️"
+  },
+  {
+    id: "sasuke_garde_uchiwa", owner: "sasuke", rarity: "common", affinity: "konoha",
+    name: "Garde du Clan Uchiwa",
+    cost: 1,
+    shield: 8,
+    clutchShieldBonus: 5,
+    type: "defense",
+    desc: "+8 Bouclier (+13 au total si tes PV sont <= 75%).",
+    img: "card_kawarimi.png",
+    icon: "🪭"
+  },
+  {
+    id: "sasuke_balsamine", owner: "sasuke", rarity: "uncommon", affinity: "kyubi",
+    name: "Katon : Balsamine",
+    cost: 1,
+    dmg: 11,
+    shieldBreakerBonus: 4,
+    type: "attaque",
+    desc: "11 dégâts (+4 dégâts si l'ennemi possède du Bouclier).",
+    img: "card_kyubi.png",
+    icon: "🔥"
+  },
+  {
+    id: "sasuke_anticipation", owner: "sasuke", rarity: "rare", affinity: "tempo",
+    name: "Anticipation Parfaite",
+    cost: 1,
+    shield: 6,
+    chakraGain: 2,
+    retain: true,
+    exhaust: true,
+    type: "chakra",
+    desc: "[Rétention · Éphémère] +6 Bouclier et rend +2 Chakra à l'utilisation.",
+    img: "card_volonte.png",
+    icon: "👁️"
+  },
+  {
+    id: "sasuke_chidori_nagashi", owner: "sasuke", rarity: "epic", affinity: "kyubi",
+    name: "Chidori Nagashi",
+    cost: 2,
+    dmg: 15,
+    shield: 12,
+    piercing: true,
+    type: "attaque",
+    desc: "15 dégâts perçant le bouclier et +12 Bouclier électrique.",
+    img: "card_chakra_rouge.png",
+    icon: "🌩️"
   }
 ];
 
@@ -698,9 +876,9 @@ const STAGES = [
     maxHp: 38,
     bgClass: "bg-port",
     pattern: [
-      { intent: "Attaque (6 dmg)", dmg: 6 },
-      { intent: "Défense (8 shield)", shield: 8 },
-      { intent: "Frappe Lourde (10 dmg)", dmg: 10 }
+      { intent: "Feinte au Sabre (5 dmg + 4 shield)", dmg: 5, shield: 4 },
+      { intent: "Posture Défensive (9 shield)", shield: 9 },
+      { intent: "Embuscade Brutale (11 dmg)", dmg: 11 }
     ]
   },
   {
@@ -711,8 +889,8 @@ const STAGES = [
     bgClass: "bg-marais",
     pattern: [
       { intent: "Chaîne d'Acier (4x2 dmg)", multiHit: 2, hitDmg: 4 },
-      { intent: "Lames Empoisonnées (9 dmg)", dmg: 9 },
-      { intent: "Repli & Défense (10 shield)", shield: 10 }
+      { intent: "Griffes Empoisonnées (7 dmg + Fléau)", dmg: 7, addCurse: { key: "senbon", count: 1, message: "Les Frères Démons entaillent ta garde !" } },
+      { intent: "Mur d'Acier (11 shield)", shield: 11 }
     ]
   },
   {
@@ -723,31 +901,37 @@ const STAGES = [
     bgClass: "bg-pont",
     pattern: [
       { intent: "Aiguilles Senbon (3x3 dmg) + 2 Fléaux", multiHit: 3, hitDmg: 3, addCurse: { key: "senbon", count: 2, message: "Haku crible ta pioche d'Aiguilles Senbon !" } },
-      { intent: "Miroir Démoniaque (12 shield)", shield: 12 },
-      { intent: "Transpercement Rapide (14 dmg)", dmg: 14 }
+      { intent: "Miroir de Glace (13 shield)", shield: 13 },
+      { intent: "Vitesse Lumière (15 dmg)", dmg: 15 }
     ]
   },
   {
     name: "Zabuza Momochi",
     title: "Étape Finale : Combat sur le Grand Pont",
     sprite: "zabuza.png",
-    maxHp: 80,
+    maxHp: 82,
     hasPhase2: true,
     bgClass: "bg-pont",
     pattern: [
       { intent: "Camouflage dans la Brume + Peur", mist: true, addCurse: { key: "peur", count: 1, message: "Zabuza projette une aura meurtrière dans ton deck !" } },
-      { intent: "Décapitation au Kubikiribôchô (14 dmg)", dmg: 14 },
-      { intent: "Grande Cataracte (Balaye tous les clones)", clearClones: true, dmg: 8 },
-      { intent: "Garde de Fer (12 shield)", shield: 12 }
+      { intent: "Entaille Légère (7 dmg) + Garde (8)", dmg: 7, shield: 8 },
+      {
+        intent: "Canalisation : Exécution Kubikiribôchô (22 dmg) !",
+        channeling: true,
+        breakThreshold: 14,
+        channelDmg: 22,
+        message: "Zabuza lève son épée géante ! Inflige 14 dégâts pour briser son Exécution !"
+      },
+      { intent: "Grande Cataracte (Balaye tous les clones)", clearClones: true, dmg: 8 }
     ],
     phase2Pattern: [
-      { 
-        intent: "Canalisation : Dragon Aqueux (Suiryūdan) !", 
-        channeling: true, 
-        breakThreshold: 18, 
-        channelDmg: 28, 
+      {
+        intent: "Canalisation : Dragon Aqueux (Suiryūdan) !",
+        channeling: true,
+        breakThreshold: 18,
+        channelDmg: 28,
         denseMist: true,
-        message: "Zabuza malaxe une énorme quantité de chakra aqueux ! Brise sa canalisation en lui infligeant 18 dégâts !" 
+        message: "Zabuza malaxe une énorme quantité de chakra aqueux ! Brise sa canalisation en lui infligeant 18 dégâts !"
       },
       { intent: "Frénésie du Démon (6x3 dmg)", multiHit: 3, hitDmg: 6 },
       { intent: "Brume Meurtrière Absolue + 2 Fléaux", denseMist: true, addCurse: { key: "peur", count: 2, message: "La soif de sang de Zabuza t'étouffe !" } },
@@ -755,7 +939,6 @@ const STAGES = [
     ]
   }
 ];
-
 
 // ==========================================
 // 6. HÉROS JOUABLES (HEROES_POOL : DECKS & ACTIFS SIGNATURES)
@@ -944,3 +1127,33 @@ const AFFINITY_SEALS = [
     desc: "Tant que tes PV sont <= 50%, tes attaques gagnent +2 dégâts et tu récupères +2 PV après combat."
   }
 ];
+
+
+const RELIC_EVOLUTIONS = {
+  clochette: {
+    target: 10,
+    metric: "openingsPlayed",
+    evolvedName: "Clochette des Trois Sannin (Éveillée)",
+    evolvedDesc: "ÉVEILLÉE : +1 Chakra au tour 1 de chaque combat et pioche +1 carte à ton 1er tour !",
+    onCombatStartEvolved: (state) => {
+      state.player.chakra += 1;
+      if (typeof drawCards === "function") drawCards(1);
+    }
+  },
+  griffe_kyubi: {
+    target: 20,
+    metric: "selfDmgTaken",
+    evolvedName: "Manteau à Quatre Queues (Éveillée)",
+    evolvedDesc: "ÉVEILLÉE : +4 dégâts permanents sur toutes tes attaques et +3 PV après chaque combat !",
+    evolvedFlatAttackBonus: 4
+  },
+  bandeau: {
+    target: 45,
+    metric: "shieldGained",
+    evolvedName: "Bandeau du Hokage (Éveillé)",
+    evolvedDesc: "ÉVEILLÉ : Débute chaque combat avec +10 Bouclier automatique.",
+    onCombatStartEvolved: (state) => {
+      state.player.shield += 10;
+    }
+  }
+};

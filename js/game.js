@@ -584,6 +584,11 @@ function spawnVFX(type, targetBoxId = "enemy-box") {
 function updateNodeMap(currentIndex) {
   const nodeMap = document.getElementById("node-map");
   if (!nodeMap) return;
+  if (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active) {
+    const rankObj = (typeof NINJA_RANKS !== "undefined" && NINJA_RANKS[RoguelikeMode.selectedRank]) || { title: "Genin" };
+    nodeMap.innerHTML = `<span class="rl-topbar-pill">🌀 Run Roguelike · Étage ${RoguelikeMode.floor}/${RoguelikeMode.maxFloors} · Rang ${rankObj.title}</span>`;
+    return;
+  }
   if (currentIndex >= 4) {
     nodeMap.innerText = currentIndex >= 10
       ? `Examen et Konoha · ${STAGES[currentIndex].name}`
@@ -612,10 +617,15 @@ function renderClones() {
   const container = document.getElementById("clones-container");
   if (!container) return;
   container.innerHTML = "";
+  let cloneSprite = "naruto.png";
+  if (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && RoguelikeMode.getSelectedHero) {
+    const h = RoguelikeMode.getSelectedHero();
+    if (h && h.sprite) cloneSprite = h.sprite;
+  }
   for (let i = 0; i < Math.min(state.player.clones, cfg.maxVisibleClones); i++) {
     const img = document.createElement("img");
     img.className = "clone-sprite";
-    resolveImgSrc(img, "naruto.png");
+    resolveImgSrc(img, cloneSprite);
     container.appendChild(img);
   }
   const clonesTxt = document.getElementById("player-clones-txt");
@@ -710,6 +720,8 @@ function loadStage(index) {
   state.player.chakra = state.player.maxChakra;
   state.player.clones = 0;
   state.player.cardsPlayedThisTurn = 0;
+  state.player.taijutsuPlayedThisTurn = 0;
+  state.player.objectsPlayedThisTurn = 0;
   state.player.nextAttackFree = false;
   state.player.taijutsuBonus = 0;
   state.enemy.lastAttackDmg = 8;
@@ -970,6 +982,17 @@ function playCard(idx) {
     document.getElementById("log").innerText = "Ouverture réussie ! Prochaine attaque gratuite !";
     spawnFloatingText("naruto-box", "Combo !", "heal");
   }
+  if (card.openingDraw && state.player.cardsPlayedThisTurn === 0) {
+    drawCards(card.openingDraw);
+    spawnFloatingText("naruto-box", `Ouverture : +${card.openingDraw} Carte`, "heal");
+  }
+  if (card.openingShield && state.player.cardsPlayedThisTurn === 0) {
+    state.player.shield += card.openingShield;
+    spawnFloatingText("naruto-box", `Ouverture : +${card.openingShield} 🛡️`, "shield");
+  }
+  if (state.player.cardsPlayedThisTurn === 0 && typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && RoguelikeMode.recordRelicProgress) {
+    RoguelikeMode.recordRelicProgress("openingsPlayed", 1);
+  }
 
   let finisherBonusDmg = 0;
   if (card.finisher && state.player.cardsPlayedThisTurn >= cfg.finisherMinCards) {
@@ -1028,8 +1051,15 @@ function playCard(idx) {
       ? state.player.cardsPlayedThisTurn * (cfg.kawarimiEchoShieldPerCard || 3)
       : 0;
     const sealShield = (card.seal && card.seal.id === "seal_bogyo") ? 3 : 0;
-    const gained = Math.max(0, card.shield + sealShield + comboShieldBonus - reduction);
+    const extraCardShield =
+      (card.finisherShield && state.player.cardsPlayedThisTurn >= cfg.finisherMinCards ? card.finisherShield : 0) +
+      (card.clutchShieldBonus && state.player.hp <= Math.floor(state.player.maxHp * 0.75) ? card.clutchShieldBonus : 0) +
+      (card.channelBonus ? card.channelBonus * 2 : 0);
+    const gained = Math.max(0, card.shield + sealShield + comboShieldBonus + extraCardShield - reduction);
     state.player.shield += gained;
+    if (gained > 0 && typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && RoguelikeMode.recordRelicProgress) {
+      RoguelikeMode.recordRelicProgress("shieldGained", gained);
+    }
     state.player.resonance = 0;
     if (gained > 0) EventBus.emit("combat:shield", { targetBoxId: "naruto-box" });
   }
@@ -1061,6 +1091,27 @@ function playCard(idx) {
   }
   if (card.scaleCardsPlayed) {
     baseCardDmg += state.player.cardsPlayedThisTurn * (cfg.rasenganPerCardBonus || 3);
+  }
+  if (card.scaleTaijutsuPlayed) {
+    baseCardDmg += (state.player.taijutsuPlayedThisTurn || 0) * card.scaleTaijutsuPlayed;
+  }
+  if (card.shieldBreakerBonus && state.enemy && state.enemy.shield > 0) {
+    baseCardDmg += card.shieldBreakerBonus;
+  }
+  if (card.objectSynergyShield && (state.player.objectsPlayedThisTurn || 0) > 0) {
+    state.player.shield += card.objectSynergyShield;
+    spawnFloatingText("naruto-box", `Synergie : +${card.objectSynergyShield} 🛡️`, "shield");
+  }
+  if (card.spawnDiscountedObjects) {
+    const objPool = (typeof CARDS_POOL !== "undefined" ? CARDS_POOL : []).filter(c => c.type === "objet" && !c.isCurse);
+    for (let k = 0; k < card.spawnDiscountedObjects; k++) {
+      const pick = objPool[Math.floor(Math.random() * objPool.length)] || CARDS_POOL[0];
+      state.hand.push({ ...pick, cost: Math.max(0, (pick.cost || 1) - 1), temporary: true, exhaust: true });
+    }
+    spawnFloatingText("naruto-box", `+${card.spawnDiscountedObjects} Objets`, "heal");
+  }
+  if (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && RoguelikeMode.getEvolvedRelicAttackBonus) {
+    bonusDmg += RoguelikeMode.getEvolvedRelicAttackBonus();
   }
   let dmg = baseCardDmg ? (baseCardDmg + bonusDmg + finisherBonusDmg) : 0;
 
@@ -1105,6 +1156,11 @@ function playCard(idx) {
   if (playedCard.seal && playedCard.seal.id === "seal_nagare") {
     drawCards(1);
     spawnFloatingText("naruto-box", "Nagare : +1 Carte", "heal");
+  }
+  if (playedCard.type === "taijutsu") state.player.taijutsuPlayedThisTurn = (state.player.taijutsuPlayedThisTurn || 0) + 1;
+  if (playedCard.type === "objet") state.player.objectsPlayedThisTurn = (state.player.objectsPlayedThisTurn || 0) + 1;
+  if ((playedCard.cloneCost || playedCard.sacrificeAllClones) && typeof RoguelikeMode !== "undefined" && RoguelikeMode.triggerSoulChain) {
+    RoguelikeMode.triggerSoulChain("clone_sacrifice");
   }
   state.player.cardsPlayedThisTurn++;
   updateUI();
@@ -1257,6 +1313,8 @@ function endTurn() {
     state.player.shield = 0;
     state.player.chakra = state.player.maxChakra;
     state.player.cardsPlayedThisTurn = 0;
+    state.player.taijutsuPlayedThisTurn = 0;
+    state.player.objectsPlayedThisTurn = 0;
     state.player.nextAttackFree = false;
     state.enemy.turnCount++;
 

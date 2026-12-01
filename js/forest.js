@@ -123,8 +123,17 @@ const Forest = {
     this.enemies = (stage.members || [stage]).map(e => ({ ...e, hp: e.maxHp, shield: 0, decoys: 0, turnCount: 1 }));
     this.ensureTarget();
   },
+  getFrontlineIndex() {
+    if (!this.enemies || !this.enemies.length) return 0;
+    const idx = this.enemies.findIndex(e => e.hp > 0);
+    return idx === -1 ? 0 : idx;
+  },
   ensureTarget() {
-    if (!this.enemies[this.target] || this.enemies[this.target].hp <= 0) this.target = this.enemies.findIndex(e => e.hp > 0);
+    if (!this.enemies || !this.enemies.length) return;
+    const frontIdx = this.getFrontlineIndex();
+    if (!this.enemies[this.target] || this.enemies[this.target].hp <= 0 || this.target > frontIdx) {
+      this.target = frontIdx;
+    }
     if (this.target >= 0) state.enemy = this.enemies[this.target];
   },
   absorbDecoy(amt) {
@@ -157,22 +166,34 @@ const Forest = {
     if (state.player.chakraSeal) {
       const p = document.createElement('p'); p.textContent = `Tenketsu bloqués : −${state.player.chakraSeal} chakra pour ce tour. Le maximum permanent ne change pas.`; root.appendChild(p);
     }
+    const frontIdx = this.getFrontlineIndex();
+    const multiAlive = this.alive().length > 1;
     this.enemies.forEach((e, i) => {
-      const b = document.createElement('button'); b.className = 'forest-target';
-      b.disabled = e.hp <= 0 || busy || storyPhase !== 'combat'; b.setAttribute('aria-pressed', String(i === this.target));
+      const isGuarded = multiAlive && e.hp > 0 && i > frontIdx;
+      const isVanguard = multiAlive && e.hp > 0 && i === frontIdx;
+      const b = document.createElement('button');
+      b.className = 'forest-target' + (isVanguard ? ' vanguard-tank' : '') + (isGuarded ? ' backline-guarded' : '');
+      b.disabled = e.hp <= 0 || isGuarded || busy || storyPhase !== 'combat';
+      b.setAttribute('aria-pressed', String(i === this.target));
+      const roleTag = isVanguard ? ' [🛡️ Avant-garde]' : isGuarded ? ' [🔒 Protégé]' : '';
       const label = stage.training ? 'Entraînement' : stage.survival ? 'Survie · 6 tours' : `${e.hp}/${e.maxHp} PV`;
       const form = e.secondPattern && e.hp <= e.maxHp / 2 ? ' · Forme de Shukaku' : '';
-      b.textContent = `${e.icon} ${e.name}${form} · ${e.hp <= 0 ? 'Hors combat' : label}\nBouclier : ${e.shield} · Doubles : ${e.decoys}\n${e.hp > 0 ? this.move(e).intent : ''}${e.hp > 0 && this.move(e).interrupt ? '\nInterruption : ' + this.turnDamage + '/' + this.move(e).interrupt : ''}`;
+      b.textContent = `${e.icon} ${e.name}${roleTag}${form}\n${e.hp <= 0 ? 'Hors combat' : label} · 🛡️ ${e.shield}${e.decoys ? ` · 👥 ${e.decoys}` : ''}\n${e.hp > 0 ? this.move(e).intent : ''}${e.hp > 0 && this.move(e).interrupt ? '\nInterruption : ' + this.turnDamage + '/' + this.move(e).interrupt : ''}`;
       if (e.sprite) {
         const caption = document.createElement('span'); caption.textContent = b.textContent;
         const portrait = document.createElement('img');
-        portrait.className = 'enemy-portrait' + (e.name === 'Akamaru' ? ' enemy-portrait-small' : ''); portrait.alt = ''; portrait.width = 160; portrait.height = 170;
+        portrait.className = 'enemy-portrait' + (e.name === 'Akamaru' ? ' enemy-portrait-small' : ''); portrait.alt = ''; portrait.width = 140; portrait.height = 155;
         b.textContent = '';
         const frame = document.createElement('div'); frame.className = 'enemy-art-frame'; frame.appendChild(portrait);
         b.appendChild(frame); b.appendChild(caption);
         resolveImgSrc(portrait, e.sprite);
       }
-      b.onclick = () => { if (busy || storyPhase !== 'combat') return; this.target = i; this.ensureTarget(); updateUI(); };
+      b.onclick = () => {
+        if (busy || storyPhase !== 'combat' || isGuarded) return;
+        this.target = i;
+        this.ensureTarget();
+        updateUI();
+      };
       root.appendChild(b);
     });
   },

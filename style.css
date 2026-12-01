@@ -2128,3 +2128,113 @@ body.bg-cavern {
   font-weight: 700;
   text-align: right;
 }
+
+
+/* ==========================================
+   CORRECTIFS VISUELS : FOND NEUTRE ROGUELIKE, LIGNE ENNEMIE & ALLIÉ COMPAGNON
+   ========================================== */
+#roguelike-setup-modal,
+#roguelike-map-modal,
+#roguelike-merchant-modal,
+#roguelike-event-special-modal {
+  background: radial-gradient(circle at top, #131b2e 0%, #070a10 100%) !important;
+  backdrop-filter: none !important;
+}
+
+.rl-topbar-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(168, 85, 247, 0.18);
+  border: 1px solid rgba(168, 85, 247, 0.5);
+  color: #e9d5ff;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+/* Masque le sprite solo redondant dans les combats multi-ennemis (Forêt / Examen / Arc 4) */
+.forest-combat #enemy-box > .sprite-container {
+  display: none !important;
+}
+
+/* Ennemis alignés en LIGNE horizontale (Avant-garde Tank à gauche -> Arrière-garde à droite) */
+#forest-targets {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: stretch !important;
+  justify-content: center !important;
+  gap: 10px !important;
+  max-width: 680px !important;
+  width: 100%;
+}
+
+.forest-target {
+  flex: 1 1 0 !important;
+  min-width: 145px;
+  max-width: 215px;
+  transition: transform 0.16s ease, border-color 0.16s ease, opacity 0.16s ease;
+}
+
+.forest-target.vanguard-tank {
+  border-color: #f59e0b !important;
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.35);
+}
+
+.forest-target.backline-guarded {
+  opacity: 0.62 !important;
+  border-style: dashed !important;
+  cursor: not-allowed !important;
+}
+
+.forest-combat #enemy-box {
+  max-width: 680px !important;
+}
+
+/* Compagnon / Soutien Tactique affiché en grand à côté du Héros */
+#ally-support-slot {
+  position: absolute;
+  left: -108px;
+  bottom: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1.5px solid rgba(56, 189, 248, 0.4);
+  z-index: 6;
+  max-width: none !important;
+  margin: 0 !important;
+}
+
+.ally-sidekick-stage {
+  position: relative;
+  width: 96px;
+  height: 112px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.ally-sidekick-sprite {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.7));
+}
+
+.ally-sidekick-emoji {
+  font-size: 48px;
+  align-items: center;
+  justify-content: center;
+}
+
+#ally-support-slot .ally-trigger-btn {
+  width: 100%;
+  padding: 4px 7px;
+  font-size: 10.5px;
+  white-space: nowrap;
+}

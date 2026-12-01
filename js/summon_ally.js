@@ -63,9 +63,9 @@ const SummonAllySystem = {
     if (!slot) {
       slot = document.createElement("div");
       slot.id = "ally-support-slot";
-      const statusPanel = narutoBox.querySelector(".status-panel");
-      if (statusPanel) {
-        narutoBox.insertBefore(slot, statusPanel);
+      const spriteContainer = narutoBox.querySelector(".sprite-container");
+      if (spriteContainer) {
+        spriteContainer.appendChild(slot);
       } else {
         narutoBox.appendChild(slot);
       }
@@ -79,31 +79,27 @@ const SummonAllySystem = {
     slot.classList.toggle("ally-cooldown", !ready);
 
     slot.innerHTML = `
-      <div class="ally-avatar-wrap" id="ally-avatar-wrap" title="${ally.name} — ${ally.desc}">
-        <img id="ally-slot-img" class="ally-slot-img" alt="${ally.name}">
-        <span class="ally-slot-emoji" style="display:none;">${ally.icon || "🌀"}</span>
+      <div class="ally-sidekick-stage" title="${ally.name} — ${ally.desc}">
+        <img id="ally-slot-img" class="ally-sidekick-sprite" alt="${ally.name}">
+        <span class="ally-sidekick-emoji" style="display:none;">${ally.icon || "🌀"}</span>
         <span class="ally-cd-badge ${ready ? "ready" : ""}">${ready ? "PRÊT" : `CD ${this.cooldownRemaining}`}</span>
       </div>
-      <div class="ally-meta">
-        <div class="ally-name">${ally.icon} ${ally.name}</div>
-        <button type="button" class="ally-trigger-btn" id="ally-trigger-btn" ${(!ready || locked) ? "disabled" : ""}>
-          ${ready ? "⚡ Invoquer" : `Recharge (${this.cooldownRemaining}t)`}
-        </button>
-      </div>
+      <button type="button" class="ally-trigger-btn" id="ally-trigger-btn" title="${ally.desc}" ${(!ready || locked) ? "disabled" : ""}>
+        ${ready ? `⚡ ${ally.name.split(" ")[0]}` : `⏳ ${this.cooldownRemaining}t`}
+      </button>
     `;
 
     const imgEl = slot.querySelector("#ally-slot-img");
     if (imgEl && typeof resolveImgSrc === "function") {
       resolveImgSrc(imgEl, ally.sprite, ally.icon);
-      // resolveImgSrc looks for .card-art-placeholder; wire clean fallback for .ally-slot-emoji
       imgEl.onerror = () => {
         imgEl.style.display = "none";
-        const em = slot.querySelector(".ally-slot-emoji");
+        const em = slot.querySelector(".ally-sidekick-emoji");
         if (em) em.style.display = "flex";
       };
       imgEl.onload = () => {
         imgEl.style.display = "block";
-        const em = slot.querySelector(".ally-slot-emoji");
+        const em = slot.querySelector(".ally-sidekick-emoji");
         if (em) em.style.display = "none";
       };
     }
@@ -136,6 +132,9 @@ const SummonAllySystem = {
       }
       if (ally.activate) {
         ally.activate(state);
+      }
+      if (typeof RoguelikeMode !== "undefined" && RoguelikeMode.triggerSoulChain) {
+        RoguelikeMode.triggerSoulChain("ally_summon");
       }
       const logEl = document.getElementById("log");
       if (logEl) {
