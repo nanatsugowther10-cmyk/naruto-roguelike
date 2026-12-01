@@ -103,8 +103,9 @@ function resolveImgSrc(imgElement, originalPath, fallbackEmoji = null) {
     }
   }
 
+  const baseFilename = (originalPath || "").split("/").pop();
   (async () => {
-    if (["rock_lee.png", "tenten.png", "sasuke.png"].includes(filename)) {
+    if (["rock_lee.png", "tenten.png", "sasuke.png", "ally_gamakichi.png", "ally_shikamaru.png", "ally_sakura.png", "ally_kakashi.png"].includes(baseFilename)) {
       tryPaths.push("assets/characters/naruto.png");
     }
     for (const candidate of tryPaths) {
@@ -1793,6 +1794,15 @@ function hasSavedGame() {
 
 function continueGame() {
   if (!assetsReady) return;
+  if (typeof RoguelikeMode !== "undefined") {
+    RoguelikeMode.active = false;
+    RoguelikeMode.selectedHeroId = "naruto";
+  }
+  if (typeof SummonAllySystem !== "undefined" && SummonAllySystem.setAlly) {
+    SummonAllySystem.setAlly(null);
+  }
+  const fighterNameEl = document.querySelector("#naruto-box .fighter-name");
+  if (fighterNameEl) fighterNameEl.innerText = "Naruto Uzumaki";
   resolveImgSrc(document.getElementById("naruto-img"), "naruto.png");
   AudioEngine.init();
   const raw = localStorage.getItem(SAVE_KEY);
@@ -1846,6 +1856,15 @@ function startNewGamePrompt() {
 function initNewGame() {
   TimerManager.clearAll();
   JuiceFX.reset();
+  if (typeof RoguelikeMode !== "undefined") {
+    RoguelikeMode.active = false;
+    RoguelikeMode.selectedHeroId = "naruto";
+  }
+  if (typeof SummonAllySystem !== "undefined" && SummonAllySystem.setAlly) {
+    SummonAllySystem.setAlly(null);
+  }
+  const fighterNameEl = document.querySelector("#naruto-box .fighter-name");
+  if (fighterNameEl) fighterNameEl.innerText = "Naruto Uzumaki";
   storyPhase = "combat";
   isGameOver = false;
   activeRelic = null;
