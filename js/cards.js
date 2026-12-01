@@ -33,11 +33,11 @@ const CARDS_POOL = [
     id: "poing",
     name: "Coup de Poing",
     cost: 0,
-    dmg: 6,
+    dmg: 5,
     shield: 0,
     clones: 0,
     type: "taijutsu",
-    desc: "Inflige 6 dégâts de Taijutsu.",
+    desc: "Inflige 5 dégâts de Taijutsu.",
     img: "card_poing.png",
     icon: "👊"
   },

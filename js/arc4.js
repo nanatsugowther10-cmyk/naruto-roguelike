@@ -110,7 +110,7 @@ const ARC4_STAGES = [
     secondPattern: [
       { intent: "Ailes Maudites · 18 dégâts et dissipe les clones", dmg: 18, clearClones: true },
       { intent: "Carapace Sombre · 16 bouclier", shield: 16 },
-      { intent: "Chidori Noir · 30 dégâts ; inflige 24 dégâts ce tour pour interrompre", dmg: 30, interrupt: 24 }
+      { intent: "Chidori Noir · 30 dégâts ; inflige 20 dégâts ce tour pour interrompre", dmg: 30, interrupt: 20 }
     ]
   }
 ];

@@ -1426,7 +1426,7 @@ function openUpgradePicker() {
     el.style.transform = "scale(1.05)";
 
     let previewDesc = "";
-    if (card.name === "Coup de Poing") previewDesc = "Passe à 10 dégâts.";
+    if (card.name === "Coup de Poing") previewDesc = "Passe à 8 dégâts.";
     if (card.name === "Kawarimi") previewDesc = "Passe à 10 de bouclier.";
     if (card.name === "Kage Bunshin") previewDesc = "Coût réduit à 1 Chakra !";
 
@@ -1467,8 +1467,8 @@ function upgradeCard(cardRef) {
   cardRef.upgraded = true;
   cardRef.name = `${cardRef.name}+`;
   if (cardRef.name.startsWith("Coup de Poing")) {
-    cardRef.dmg = 10;
-    cardRef.desc = "Inflige 10 dégâts physiques renforcés.";
+    cardRef.dmg = 8;
+    cardRef.desc = "Inflige 8 dégâts physiques renforcés.";
   } else if (cardRef.name.startsWith("Kawarimi")) {
     cardRef.shield = 10;
     cardRef.desc = "Substitution parfaite (+10 bouclier).";

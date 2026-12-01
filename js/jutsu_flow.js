@@ -6,6 +6,14 @@ const JutsuFlow = {
   sealTriggeredThisTurn: false,
   channelUsedThisTurn: false,
 
+  normalizeSignFamily(rawType) {
+    if (!rawType || rawType === "curse") return null;
+    if (rawType === "attaque" || rawType === "taijutsu") return "attaque";
+    if (rawType === "defense") return "defense";
+    if (rawType === "clone") return "clone";
+    return "chakra"; // chakra, kyubi, objet, buff
+  },
+
   resetTurn() {
     this.typesPlayedThisTurn.clear();
     this.sealTriggeredThisTurn = false;
@@ -16,13 +24,14 @@ const JutsuFlow = {
 
   onCardPlayed(card) {
     if (!card) return;
-    if (card.type) {
-      this.typesPlayedThisTurn.add(card.type);
+    const family = this.normalizeSignFamily(card.type);
+    if (family) {
+      this.typesPlayedThisTurn.add(family);
     }
     this.renderSignTracker();
 
     if (this.sealTriggeredThisTurn) return;
-    // Synergie de variété : 3 types de cartes différents dans le même tour déclenche le Triple Signe !
+    // Synergie de variété : 3 familles de techniques différentes dans le même tour déclenche le Triple Signe !
     if (this.typesPlayedThisTurn.size >= 3) {
       this.sealTriggeredThisTurn = true;
       this.renderSignTracker();
@@ -34,14 +43,14 @@ const JutsuFlow = {
         Forest.ensureTarget();
         dealDamageToEnemy(7);
       }
-      AudioEngine.play("break");
-      EventBus.emit("combat:break");
-      spawnFloatingText("naruto-box", "TRIPLE SIGNE !", "heal");
+      if (typeof AudioEngine !== "undefined" && AudioEngine.play) AudioEngine.play("break");
+      if (typeof EventBus !== "undefined" && EventBus.emit) EventBus.emit("combat:break");
+      if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", "TRIPLE SIGNE !", "heal");
       const logEl = document.getElementById("log");
       if (logEl) {
-        logEl.innerText = "⚡ TRIPLE SIGNE NINJA (3 types de cartes) ! +1 Chakra, +5 Bouclier et 7 dégâts !";
+        logEl.innerText = "⚡ TRIPLE SIGNE NINJA (3 familles de techniques) ! +1 Chakra, +5 Bouclier et 7 dégâts !";
       }
-      updateUI();
+      if (typeof updateUI === "function") updateUI();
     }
   },
 
@@ -60,7 +69,7 @@ const JutsuFlow = {
       tracker.id = "triple-sign-tracker";
       strip.appendChild(tracker);
     }
-    const types = [
+    const families = [
       { key: "attaque", label: "⚔️ Attaque" },
       { key: "defense", label: "🛡️ Défense" },
       { key: "clone", label: "👥 Clone" },
@@ -68,7 +77,7 @@ const JutsuFlow = {
     ];
     const count = Math.min(3, this.typesPlayedThisTurn.size);
     tracker.classList.toggle("triggered", this.sealTriggeredThisTurn);
-    const pipsHtml = types.map(t => {
+    const pipsHtml = families.map(t => {
       const on = this.typesPlayedThisTurn.has(t.key) ? "active" : "";
       return `<span class="sign-pip ${on}">${t.label}</span>`;
     }).join("");
