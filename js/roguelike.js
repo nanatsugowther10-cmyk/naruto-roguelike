@@ -182,12 +182,12 @@ const RoguelikeMode = {
   ownedRelicIds: new Set(),
 
   nodeTypes: {
-    combat:   { icon: "⚔️", label: "Combat", color: "#f59e0b" },
-    elite:    { icon: "👹", label: "Élite (+Relique)", color: "#ef4444" },
-    merchant: { icon: "💰", label: "Marchand Shinobi", color: "#eab308" },
-    event:    { icon: "📜", label: "Événement", color: "#38bdf8" },
-    rest:     { icon: "🔥", label: "Campement", color: "#22c55e" },
-    boss:     { icon: "👑", label: "Boss Final", color: "#a855f7" }
+    combat:   { img: "assets/map/node_combat.png",   icon: "⚔️", label: "Combat", color: "#f59e0b" },
+    elite:    { img: "assets/map/node_elite.png",    icon: "👹", label: "Élite", color: "#ef4444" },
+    merchant: { img: "assets/map/node_merchant.png", icon: "💰", label: "Marchand", color: "#eab308" },
+    event:    { img: "assets/map/node_event.png",    icon: "📜", label: "Événement", color: "#38bdf8" },
+    rest:     { img: "assets/map/node_rest.png",     icon: "🔥", label: "Campement", color: "#22c55e" },
+    boss:     { img: "assets/map/node_boss.png",     icon: "👑", label: "Boss", color: "#a855f7" }
   },
 
   loadMeta() {
@@ -577,7 +577,8 @@ const RoguelikeMode = {
         else btn.classList.add("rl-node-locked");
 
         btn.disabled = !isAvailable;
-        btn.innerHTML = `<span class="rl-node-icon">${meta.icon}</span><span>${meta.label}</span>`;
+        btn.title = meta.label;
+        btn.innerHTML = `<div class="rl-node-token"><img src="${meta.img}" alt="${meta.label}" onerror="this.style.display='none';this.nextElementSibling.style.display='inline';"><span class="rl-node-icon" style="display:none;">${meta.icon}</span></div><span class="rl-node-caption">${meta.label}</span>`;
         btn.onclick = () => this.selectNode(node);
         rowEl.appendChild(btn);
       });
@@ -909,10 +910,10 @@ const RoguelikeMode = {
 
     if (node.type === "elite") {
       this.elitesDefeated++;
-      // Paliers structurels d'Élites vaincus :
-      // 1 Élite -> 4 choix de cartes | 2 Élites -> +1 slot Relique | 3 Élites -> +1 Relance & +10 Chance
+      // Paliers uniques bornés (ne se cumulent plus au-delà de 3 Élites sur les runs longs) :
+      // 1 Élite -> 4 choix max | 2 Élites -> +1 slot Relique (plafonné à 3) | 3 Élites -> +1 Relance & +10 Chance (1 seule fois)
       if (this.elitesDefeated === 2) {
-        this.maxRelicSlots += 1;
+        this.maxRelicSlots = Math.min(3, this.maxRelicSlots + 1);
       } else if (this.elitesDefeated === 3) {
         this.rerollsRemaining += 1;
         this.addLuck(10);

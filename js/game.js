@@ -130,6 +130,8 @@ function preloadAllAssets() {
     "assets/backgrounds/bg_ruins.jpg", "assets/backgrounds/bg_cavern.jpg",
     ...CARDS_POOL.map(card => card.img),
     ...(typeof RELICS_POOL !== "undefined" ? RELICS_POOL.map(r => r.img).filter(Boolean) : []),
+    "assets/map/node_combat.png", "assets/map/node_elite.png", "assets/map/node_merchant.png",
+    "assets/map/node_event.png", "assets/map/node_rest.png", "assets/map/node_boss.png",
     ...STAGES.flatMap(stage => stage.members ? stage.members.map(enemy => enemy.sprite) : [stage.sprite])
   ];
   const paths = [...new Set(names.map(imagePath).filter(Boolean))];

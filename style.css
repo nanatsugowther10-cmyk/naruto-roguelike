@@ -1557,3 +1557,47 @@ body.bg-cavern {
   color: #fde047;
   border: 1px solid rgba(234, 179, 8, 0.45);
 }
+
+
+/* ==========================================
+   ICÔNES DE CARTE ROGUELIKE (STYLE SLAY THE SPIRE)
+   ========================================== */
+.rl-node-btn {
+  flex-direction: column;
+  justify-content: center;
+  min-width: 92px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.85);
+}
+
+.rl-node-token {
+  width: 52px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rl-node-token img {
+  width: 50px;
+  height: 50px;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.65));
+  transition: transform 0.16s ease;
+}
+
+.rl-node-available:hover .rl-node-token img {
+  transform: scale(1.12);
+}
+
+.rl-node-caption {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  color: #cbd5e1;
+}
+
+.rl-node-available .rl-node-caption {
+  color: #f8fafc;
+}
