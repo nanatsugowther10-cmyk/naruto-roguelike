@@ -717,6 +717,9 @@ function loadStage(index) {
   if (typeof SummonAllySystem !== "undefined" && SummonAllySystem.resetCombat) SummonAllySystem.resetCombat();
 
   triggerRelicHook("onCombatStart", state);
+  if (hasAffinitySeal("konoha")) {
+    state.player.shield += 4;
+  }
   if (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && RoguelikeMode.onCombatStartHooks) {
     RoguelikeMode.onCombatStartHooks();
   }
@@ -1264,6 +1267,21 @@ function endTurn() {
 }
 
 
+
+function getActiveAffinitySeals() {
+  if (typeof AFFINITY_SEALS === "undefined") return [];
+  const relics = getOwnedRelicsList();
+  const counts = {};
+  relics.forEach(r => {
+    if (r && r.affinity) counts[r.affinity] = (counts[r.affinity] || 0) + 1;
+  });
+  return AFFINITY_SEALS.filter(seal => (counts[seal.id] || 0) >= (seal.requiredCount || 2));
+}
+
+function hasAffinitySeal(affinityId) {
+  return getActiveAffinitySeals().some(s => s.id === affinityId);
+}
+
 function getOwnedRelicsList() {
   if (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && RoguelikeMode.ownedRelicIds && RoguelikeMode.ownedRelicIds.size > 0) {
     return (typeof RELICS_POOL !== "undefined" ? RELICS_POOL : []).filter(r => RoguelikeMode.ownedRelicIds.has(r.id));
@@ -1281,11 +1299,15 @@ function triggerRelicHook(hookName, arg1, arg2) {
 
 function getRelicLowHpAttackBonus() {
   if (!state || !state.player || state.player.hp > Math.floor(state.player.maxHp / 2)) return 0;
-  return getOwnedRelicsList().reduce((sum, r) => sum + (r.lowHpAttackBonus || 0), 0);
+  const relicBonus = getOwnedRelicsList().reduce((sum, r) => sum + (r.lowHpAttackBonus || 0), 0);
+  const sealBonus = hasAffinitySeal("kyubi") ? 2 : 0;
+  return relicBonus + sealBonus;
 }
 
 function getRelicCloneEndTurnBonus() {
-  return getOwnedRelicsList().some(r => r.id === "relic_bandeau_raye") ? 1 : 0;
+  const bandeau = getOwnedRelicsList().some(r => r.id === "relic_bandeau_raye") ? 1 : 0;
+  const seal = hasAffinitySeal("clones") ? 1 : 0;
+  return bandeau + seal;
 }
 
 function computeCardPreviewStats(card) {
@@ -1375,7 +1397,8 @@ function renderHand() {
 
   state.hand.forEach((card, i) => {
     const el = document.createElement("div");
-    el.className = `card card-${card.type} ${card.isCurse ? 'card-curse' : ''}`;
+    const rarityKey = card.isCurse ? "curse" : (card.rarity || "common");
+    el.className = `card card-${card.type} rarity-${rarityKey} ${card.upgraded ? "card-upgraded" : ""} ${card.isCurse ? "card-curse" : ""}`;
     el.onclick = () => playCard(i);
 
     const preview = computeCardPreviewStats(card);
@@ -1406,6 +1429,7 @@ function renderHand() {
 
     el.innerHTML = `
       <div class="card-top">
+        <span class="rarity-gem rarity-gem-${rarityKey}" title="Rareté : ${rarityKey}"></span>
         <span class="card-title">${card.name}</span>
         <span class="card-cost" style="${displayCost < card.cost ? 'color:#3fb950;' : ''}">${displayCost}</span>
       </div>
@@ -1915,6 +1939,10 @@ function openSettingsModal() {
   if (skipVideoChk && typeof SummonAllySystem !== "undefined" && SummonAllySystem.getSkipVideoSetting) {
     skipVideoChk.checked = SummonAllySystem.getSkipVideoSetting();
   }
+  const unlockAllChk = document.getElementById("meta-unlock-all-chk");
+  if (unlockAllChk && typeof ShinobiMetaXP !== "undefined" && ShinobiMetaXP.isTestUnlockAll) {
+    unlockAllChk.checked = ShinobiMetaXP.isTestUnlockAll();
+  }
   document.getElementById("settings-modal").style.display = "flex";
 }
 
@@ -1958,6 +1986,10 @@ function updateDisplaySettings() {
   if (skipVidChk && typeof SummonAllySystem !== "undefined") {
     SummonAllySystem.setSkipVideoSetting(!!skipVidChk.checked);
   }
+  const unlockAllChk = document.getElementById("meta-unlock-all-chk");
+  if (unlockAllChk && typeof ShinobiMetaXP !== "undefined") {
+    ShinobiMetaXP.setTestUnlockAll(!!unlockAllChk.checked);
+  }
 }
 
 // ==========================================
@@ -1976,6 +2008,7 @@ if (typeof document !== "undefined" && document.addEventListener) {
 
 window.onload = () => {
   preloadAllAssets();
+  if (typeof ShinobiMetaXP !== "undefined" && ShinobiMetaXP.updateMenuPill) ShinobiMetaXP.updateMenuPill();
   AudioEngine.playMusic("main_menu.m4a");
 
   document.addEventListener("click", () => {

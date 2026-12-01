@@ -43,13 +43,14 @@ const JutsuFlow = {
     if (this.typesPlayedThisTurn.size >= 3) {
       this.sealTriggeredThisTurn = true;
       this.renderSignTracker();
+      const tempoSeal = typeof hasAffinitySeal === "function" && hasAffinitySeal("tempo");
       state.player.chakra += 1;
-      state.player.shield += 5;
+      state.player.shield += (tempoSeal ? 8 : 5);
       if (state.enemy && state.enemy.hp > 0 && !STAGES[currentStageIndex]?.forest) {
-        dealDamageToEnemy(7);
+        dealDamageToEnemy(typeof hasAffinitySeal === "function" && hasAffinitySeal("tempo") ? 11 : 7);
       } else if (typeof Forest !== "undefined" && Forest.active && Forest.active() && Forest.alive().length > 0) {
         Forest.ensureTarget();
-        dealDamageToEnemy(7);
+        dealDamageToEnemy(typeof hasAffinitySeal === "function" && hasAffinitySeal("tempo") ? 11 : 7);
       }
       if (typeof triggerRelicHook === "function") triggerRelicHook("onTripleSign", state);
       if (typeof AudioEngine !== "undefined" && AudioEngine.play) AudioEngine.play("break");

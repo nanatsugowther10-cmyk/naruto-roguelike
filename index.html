@@ -200,6 +200,12 @@
           </label>
         </div>
         <div class="setting-group">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+            <input type="checkbox" id="meta-unlock-all-chk" onchange="updateDisplaySettings()">
+            <span>Mode Test : Tout débloquer (héros, alliés &amp; cartes)</span>
+          </label>
+        </div>
+        <div class="setting-group">
           <label>Taille du texte :</label>
           <select id="font-size-select" onchange="updateDisplaySettings()">
             <option value="small">Compacte</option>
@@ -226,13 +232,16 @@
       <h2 class="menu-subtitle" id="menu-view-subtitle">Shinobi Deckbuilder</h2>
       <p id="asset-loading-status" role="status" aria-live="polite">Préparation des images…</p>
 
-      <!-- VUE RACINE : 3 ENTRÉES PRINCIPALES -->
+      <!-- VUE RACINE : ENTRÉES PRINCIPALES -->
       <div class="menu-buttons" id="menu-root-view">
         <button class="menu-btn primary-btn" data-requires-assets disabled onclick="MenuController.openStory()">
           📜 Histoire
         </button>
         <button class="menu-btn menu-btn-roguelike" type="button" onclick="MenuController.selectRoguelike()">
           🌀 Roguelike <span class="menu-badge-soon">Jouable</span>
+        </button>
+        <button class="menu-btn" type="button" onclick="ShinobiMetaXP.openModal()">
+          🏆 Réputation <span id="menu-meta-lvl-pill" class="menu-badge-soon">Niv. 1</span>
         </button>
         <button class="menu-btn" onclick="openSettingsModal()">
           ⚙️ Options
@@ -296,7 +305,27 @@
   </div>
 
   <script src="js/jutsu_flow.js"></script>
+  <!-- MODALE RÉPUTATION SHINOBI (MÉTA-PROGRESSION XP) -->
+  <div id="shinobi-reputation-modal" style="display: none;" onclick="if(event.target===this) ShinobiMetaXP.closeModal()">
+    <div class="modal-box roguelike-map-box" style="max-width:740px;width:100%;">
+      <div class="event-badge" id="meta-modal-badge">Progression de Compte · Réputation Shinobi</div>
+      <h2 id="meta-modal-title">Rang de Réputation · Niveau 1</h2>
+      <p id="meta-modal-sub">Gagne de l'XP en terminant des runs Roguelike pour débloquer de nouveaux Shinobis, alliés et cartes d'archétypes.</p>
+      <div class="meta-xp-bar-wrap">
+        <div class="meta-xp-bar-bg">
+          <div id="meta-modal-xp-fill" class="meta-xp-bar-fill" style="width: 0%;"></div>
+        </div>
+        <div id="meta-modal-xp-txt" class="meta-xp-bar-txt">0 / 120 XP</div>
+      </div>
+      <div id="meta-milestones-list" class="meta-milestones-list"></div>
+      <div class="rl-map-footer" style="margin-top:14px;">
+        <button type="button" class="menu-btn primary-btn" style="padding:10px 24px;" onclick="ShinobiMetaXP.closeModal()">Fermer</button>
+      </div>
+    </div>
+  </div>
+
   <script src="js/summon_ally.js"></script>
+  <script src="js/meta_progression.js"></script>
   <script src="js/second_wind.js"></script>
   <script src="js/arc4.js"></script>
   <script src="js/combat_hooks.js"></script>

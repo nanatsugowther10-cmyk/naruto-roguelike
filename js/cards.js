@@ -909,3 +909,38 @@ const SUMMON_ALLIES_POOL = [
     }
   }
 ];
+
+
+// ==========================================
+// 8. SCEAUX D'AFFINITÉ (BONUS DE SET À 2 RELIQUES DE MÊME AFFINITÉ)
+// ==========================================
+const AFFINITY_SEALS = [
+  {
+    id: "konoha",
+    name: "Sceau de la Feuille (Konoha)",
+    icon: "🍃",
+    requiredCount: 2,
+    desc: "+4 Bouclier supplémentaire au début de chaque combat."
+  },
+  {
+    id: "clones",
+    name: "Sceau des Ombres (Kage)",
+    icon: "👥",
+    requiredCount: 2,
+    desc: "Tes Clones actifs infligent +1 dégât supplémentaire en fin de tour."
+  },
+  {
+    id: "tempo",
+    name: "Sceau de Vélocité (Shunshin)",
+    icon: "⚡",
+    requiredCount: 2,
+    desc: "Le Triple Signe inflige +4 dégâts et octroie +3 Bouclier supplémentaires."
+  },
+  {
+    id: "kyubi",
+    name: "Sceau Écarlate (Kyūbi)",
+    icon: "🦊",
+    requiredCount: 2,
+    desc: "Tant que tes PV sont <= 50%, tes attaques gagnent +2 dégâts et tu récupères +2 PV après combat."
+  }
+];

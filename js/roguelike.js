@@ -333,6 +333,7 @@ const RoguelikeMode = {
     const starterSet = new Set(["poing", "kawarimi", "kage_bunshin", "rendan", "kyubi"]);
     const basePool = (typeof CARDS_POOL !== "undefined" ? CARDS_POOL : []).filter(c => {
       if (starterSet.has(c.id)) return false;
+      if (typeof ShinobiMetaXP !== "undefined" && !ShinobiMetaXP.isCardUnlocked(c.id)) return false;
       const owner = c.owner || "neutral";
       return owner === "neutral" || owner === heroId;
     });
@@ -692,14 +693,20 @@ const RoguelikeMode = {
       if (heroesBox && typeof HEROES_POOL !== "undefined") {
         heroesBox.replaceChildren();
         HEROES_POOL.forEach(hero => {
+          const unlocked = typeof ShinobiMetaXP === "undefined" || ShinobiMetaXP.isHeroUnlocked(hero.id);
+          if (!unlocked && this.selectedHeroId === hero.id) this.selectedHeroId = "naruto";
           const card = document.createElement("button");
           card.type = "button";
+          card.disabled = !unlocked;
           card.className = "rl-choice-card" + (this.selectedHeroId === hero.id ? " selected" : "");
-          card.innerHTML = `<span class="rl-choice-title">${hero.icon} ${hero.name} (${hero.maxHp} PV)</span><span class="rl-choice-desc"><strong>Actif :</strong> ${hero.activeAbility.name} — ${hero.activeAbility.desc}</span>`;
-          card.onclick = () => {
-            this.selectedHeroId = hero.id;
-            renderChoices();
-          };
+          if (!unlocked) card.style.opacity = "0.42";
+          card.innerHTML = `<span class="rl-choice-title">${unlocked ? hero.icon : "🔒"} ${hero.name} (${hero.maxHp} PV)</span><span class="rl-choice-desc">${unlocked ? `<strong>Actif :</strong> ${hero.activeAbility.name} — ${hero.activeAbility.desc}` : "Débloqué via la Réputation Shinobi (XP)."}</span>`;
+          if (unlocked) {
+            card.onclick = () => {
+              this.selectedHeroId = hero.id;
+              renderChoices();
+            };
+          }
           heroesBox.appendChild(card);
         });
       }
@@ -742,14 +749,20 @@ const RoguelikeMode = {
       if (alliesBox && typeof SUMMON_ALLIES_POOL !== "undefined") {
         alliesBox.replaceChildren();
         SUMMON_ALLIES_POOL.forEach(ally => {
+          const unlocked = typeof ShinobiMetaXP === "undefined" || ShinobiMetaXP.isAllyUnlocked(ally.id);
+          if (!unlocked && this.selectedAllyId === ally.id) this.selectedAllyId = "gamakichi";
           const card = document.createElement("button");
           card.type = "button";
+          card.disabled = !unlocked;
           card.className = "rl-choice-card" + (this.selectedAllyId === ally.id ? " selected" : "");
-          card.innerHTML = `<span class="rl-choice-title">${ally.icon} ${ally.name}</span><span class="rl-choice-desc">${ally.desc}</span>`;
-          card.onclick = () => {
-            this.selectedAllyId = ally.id;
-            renderChoices();
-          };
+          if (!unlocked) card.style.opacity = "0.42";
+          card.innerHTML = `<span class="rl-choice-title">${unlocked ? ally.icon : "🔒"} ${ally.name}</span><span class="rl-choice-desc">${unlocked ? ally.desc : "Débloqué via la Réputation Shinobi (XP)."}</span>`;
+          if (unlocked) {
+            card.onclick = () => {
+              this.selectedAllyId = ally.id;
+              renderChoices();
+            };
+          }
           alliesBox.appendChild(card);
         });
       }
@@ -858,7 +871,9 @@ const RoguelikeMode = {
     const listStr = names.length ? names.join(" · ") : "Aucune";
     const missionStr = this.activeMission ? ` | 📜 ${this.activeMission.title}` : "";
     const buffStr = this.tempBuffs.length > 0 ? ` | ✨ ${this.tempBuffs.map(b => `${b.label} (${b.combatsLeft})`).join(", ")}` : "";
-    relicsBar.innerText = `Reliques (${this.ownedRelicIds.size}/${this.maxRelicSlots}) : ${listStr} | 💰 ${this.ryo} Ryō | 🍀 ${this.luck}${missionStr}${buffStr}`;
+    const seals = typeof getActiveAffinitySeals === "function" ? getActiveAffinitySeals() : [];
+    const sealStr = seals.length > 0 ? ` | 💠 ${seals.map(s => `${s.icon} ${s.name.split(" (")[0]}`).join(", ")}` : "";
+    relicsBar.innerText = `Reliques (${this.ownedRelicIds.size}/${this.maxRelicSlots}) : ${listStr} | 💰 ${this.ryo} Ryō | 🍀 ${this.luck}${sealStr}${missionStr}${buffStr}`;
   },
 
   grantRelic(relic) {
@@ -1668,6 +1683,9 @@ const RoguelikeMode = {
     }
     this.runScore += node.type === "boss" ? 150 : node.type === "elite" ? 80 : 40;
 
+    if (typeof hasAffinitySeal === "function" && hasAffinitySeal("kyubi") && state.player.hp <= Math.floor(state.player.maxHp / 2)) {
+      state.player.hp = Math.min(state.player.maxHp, state.player.hp + 2);
+    }
     // Gains de Ryō selon la difficulté du combat
     const ryoGain = node.type === "boss" ? 50 : node.type === "elite" ? 30 : 15;
     this.addRyo(ryoGain);
@@ -1773,9 +1791,44 @@ const RoguelikeMode = {
     document.getElementById("overlay-title").style.color = victory ? "#22c55e" : "#ef4444";
     document.getElementById("overlay-sub").innerText =
       `Score final : ${finalScore} pts (×${rankObj.scoreMult}) · Étapes : ${this.completedIds.size} · Élites : ${this.elitesDefeated}${unlockNote}`;
+    const earnedXp = Math.max(25, Math.round(finalScore * 0.65) + (victory ? 80 : 20));
+    const xpResult = typeof ShinobiMetaXP !== "undefined" ? ShinobiMetaXP.addRunXp(earnedXp) : null;
+    let xpBannerHtml = "";
+    if (xpResult) {
+      const unlockHtml = xpResult.newlyUnlocked.length > 0
+        ? `<div class="run-xp-unlock-pill">🎉 Nouveau déblocage : ${xpResult.newlyUnlocked.map(u => `<strong>${u.title}</strong> (${u.rewardLabel})`).join(" · ")}</div>`
+        : "";
+      xpBannerHtml = `
+        <div class="run-xp-summary-box">
+          <div class="run-xp-header">
+            <span>🏆 Réputation Shinobi · Niveau ${xpResult.after.current.level} (${xpResult.after.current.title})</span>
+            <span class="run-xp-gain">+${xpResult.earnedXp} XP</span>
+          </div>
+          <div class="meta-xp-bar-bg">
+            <div id="run-end-xp-fill" class="meta-xp-bar-fill" style="width: ${xpResult.before.pct}%;"></div>
+          </div>
+          <div class="meta-xp-bar-txt">${xpResult.after.next ? `${xpResult.after.xp} / ${xpResult.after.nextReq} XP` : `${xpResult.after.xp} XP (Niveau Max)`}</div>
+          ${unlockHtml}
+        </div>
+      `;
+    }
+
     const picker = document.getElementById("rewards-picker");
-    picker.innerHTML = `<button class="menu-btn primary-btn" style="padding:12px 24px;" onclick="RoguelikeMode.startRun()">Nouveau Run</button>
-      <button class="menu-btn" style="padding:12px 24px;" onclick="location.reload()">Menu Principal</button>`;
+    picker.innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;">
+      ${xpBannerHtml}
+      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+        <button class="menu-btn primary-btn" style="padding:12px 24px;" onclick="RoguelikeMode.startRun()">Nouveau Run</button>
+        <button class="menu-btn" style="padding:12px 24px;" onclick="location.reload()">Menu Principal</button>
+      </div>
+    </div>`;
+    if (xpResult) {
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          const fill = document.getElementById("run-end-xp-fill");
+          if (fill) fill.style.width = `${xpResult.after.pct}%`;
+        }, 120);
+      });
+    }
   },
 
   abandonRun() {
