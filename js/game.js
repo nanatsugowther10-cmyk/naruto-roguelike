@@ -120,6 +120,11 @@ function preloadAllAssets() {
   if (assetsPromise) return assetsPromise;
   const names = [
     "naruto.png", "mizuki.webp", "brigand.png", "freres_demons.png", "haku.png", "zabuza.png",
+    "assets/backgrounds/bg_port.jpg", "assets/backgrounds/bg_waterfalls.jpg",
+    "assets/backgrounds/bg_bridge.jpg", "assets/backgrounds/bg_forest.jpg",
+    "assets/backgrounds/bg_exam.jpg", "assets/backgrounds/bg_crimson_dusk.jpg",
+    "assets/backgrounds/bg_valley.jpg", "assets/backgrounds/bg_camp.jpg",
+    "assets/backgrounds/bg_ruins.jpg", "assets/backgrounds/bg_cavern.jpg",
     ...CARDS_POOL.map(card => card.img),
     ...STAGES.flatMap(stage => stage.members ? stage.members.map(enemy => enemy.sprite) : [stage.sprite])
   ];
@@ -1360,14 +1365,22 @@ function openRestSite(nextStage = 3) {
   TimerManager.clearAll();
   restNextStage = nextStage;
   storyPhase = "rest";
-  document.querySelector(".rest-box h2").innerText = nextStage >= 10
-    ? "Préparation de la finale"
-    : nextStage >= 4
-      ? "Campement dans la forêt"
-      : "Maison de Tazuna";
-  document.querySelector(".rest-box p").innerText = `Récupère ${cfg.restHealAmount} PV ou améliore une technique avant le prochain combat.`;
-  updateNodeMap(nextStage >= 4 ? nextStage : 3);
-  saveGame();
+  document.body.className = "bg-camp";
+  const isRL = typeof RoguelikeMode !== "undefined" && RoguelikeMode.active;
+  document.querySelector(".rest-box h2").innerText = isRL
+    ? "Campement Shinobi · Halte de Run"
+    : nextStage >= 15
+      ? "Halte avant la Vallée de la Fin"
+      : nextStage >= 10
+        ? "Préparation de la finale"
+        : nextStage >= 4
+          ? "Campement dans la forêt"
+          : "Maison de Tazuna";
+  document.querySelector(".rest-box p").innerText = `Récupère ${cfg.restHealAmount} PV, forge une technique (+) ou épure une carte de ton deck.`;
+  if (!isRL) {
+    updateNodeMap(nextStage >= 4 ? nextStage : 3);
+    saveGame();
+  }
 
   const restScreen = document.getElementById("rest-screen");
   const restChoices = document.getElementById("rest-choices");
@@ -1438,6 +1451,12 @@ function openUpgradePicker() {
       AudioEngine.play("block");
       const restScreen = document.getElementById("rest-screen");
       if (restScreen) restScreen.style.display = "none";
+      if (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active) {
+        if (RoguelikeMode.currentNodeId) RoguelikeMode.completedIds.add(RoguelikeMode.currentNodeId);
+        RoguelikeMode.runScore += 25;
+        RoguelikeMode.openMapModal();
+        return;
+      }
       loadStage(restNextStage);
     };
     picker.appendChild(el);

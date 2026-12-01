@@ -11,16 +11,21 @@ const JutsuFlow = {
     this.sealTriggeredThisTurn = false;
     this.channelUsedThisTurn = false;
     this.renderChannelButton();
+    this.renderSignTracker();
   },
 
   onCardPlayed(card) {
-    if (!card || this.sealTriggeredThisTurn) return;
+    if (!card) return;
     if (card.type) {
       this.typesPlayedThisTurn.add(card.type);
     }
+    this.renderSignTracker();
+
+    if (this.sealTriggeredThisTurn) return;
     // Synergie de variété : 3 types de cartes différents dans le même tour déclenche le Triple Signe !
     if (this.typesPlayedThisTurn.size >= 3) {
       this.sealTriggeredThisTurn = true;
+      this.renderSignTracker();
       state.player.chakra += 1;
       state.player.shield += 5;
       if (state.enemy && state.enemy.hp > 0 && !STAGES[currentStageIndex]?.forest) {
@@ -38,6 +43,38 @@ const JutsuFlow = {
       }
       updateUI();
     }
+  },
+
+  renderSignTracker() {
+    const footer = document.querySelector("footer");
+    if (!footer) return;
+    let strip = document.getElementById("tactical-hud-strip");
+    if (!strip) {
+      strip = document.createElement("div");
+      strip.id = "tactical-hud-strip";
+      footer.insertBefore(strip, document.getElementById("hand"));
+    }
+    let tracker = document.getElementById("triple-sign-tracker");
+    if (!tracker) {
+      tracker = document.createElement("div");
+      tracker.id = "triple-sign-tracker";
+      strip.appendChild(tracker);
+    }
+    const types = [
+      { key: "attaque", label: "⚔️ Attaque" },
+      { key: "defense", label: "🛡️ Défense" },
+      { key: "clone", label: "👥 Clone" },
+      { key: "chakra", label: "🔵 Chakra" }
+    ];
+    const count = Math.min(3, this.typesPlayedThisTurn.size);
+    tracker.classList.toggle("triggered", this.sealTriggeredThisTurn);
+    const pipsHtml = types.map(t => {
+      const on = this.typesPlayedThisTurn.has(t.key) ? "active" : "";
+      return `<span class="sign-pip ${on}">${t.label}</span>`;
+    }).join("");
+    tracker.innerHTML = this.sealTriggeredThisTurn
+      ? `<span>⚡ Triple Signe activé !</span>${pipsHtml}`
+      : `<span>Triple Signe (${count}/3) :</span>${pipsHtml}`;
   },
 
   channelRiskChakra() {
@@ -94,4 +131,3 @@ const JutsuFlow = {
       : "🔥 Forcer le Chakra (+1 Chakra / -5 PV)";
   }
 };
-

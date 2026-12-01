@@ -1280,3 +1280,163 @@ body.bg-valley {
   border-color: #f59e0b;
   box-shadow: 0 0 14px rgba(245, 158, 11, 0.5);
 }
+
+
+/* ==========================================
+   DÉCORS D'AMBIANCE (HISTOIRE & ROGUELIKE)
+   ========================================== */
+body.bg-port,
+body.bg-marais,
+body.bg-pont,
+body.bg-bridge,
+body.bg-forest,
+body.bg-exam,
+body.bg-arc4,
+body.bg-valley,
+body.bg-camp,
+body.bg-ruins,
+body.bg-cavern,
+body.bg-crimson-dusk,
+body.bg-waterfalls {
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  transition: background-image 0.35s ease;
+}
+
+body.bg-port {
+  background-image: linear-gradient(rgba(8, 13, 22, 0.56), rgba(6, 10, 18, 0.74)), url("assets/backgrounds/bg_port.jpg");
+}
+body.bg-marais,
+body.bg-waterfalls {
+  background-image: linear-gradient(rgba(8, 15, 16, 0.55), rgba(6, 11, 13, 0.74)), url("assets/backgrounds/bg_waterfalls.jpg");
+}
+body.bg-pont,
+body.bg-bridge {
+  background-image: linear-gradient(rgba(10, 15, 24, 0.54), rgba(7, 11, 18, 0.74)), url("assets/backgrounds/bg_bridge.jpg");
+}
+body.bg-forest {
+  background-image: linear-gradient(rgba(8, 18, 13, 0.56), rgba(5, 12, 9, 0.76)), url("assets/backgrounds/bg_forest.jpg");
+}
+body.bg-exam {
+  background-image: linear-gradient(rgba(22, 18, 14, 0.54), rgba(12, 14, 20, 0.75)), url("assets/backgrounds/bg_exam.jpg");
+}
+body.bg-arc4,
+body.bg-crimson-dusk {
+  background-image: linear-gradient(rgba(24, 10, 16, 0.55), rgba(10, 7, 14, 0.76)), url("assets/backgrounds/bg_crimson_dusk.jpg");
+}
+body.bg-valley {
+  background-image: linear-gradient(rgba(9, 16, 28, 0.52), rgba(6, 10, 18, 0.74)), url("assets/backgrounds/bg_valley.jpg");
+}
+body.bg-camp {
+  background-image: linear-gradient(rgba(8, 12, 22, 0.52), rgba(5, 8, 16, 0.72)), url("assets/backgrounds/bg_camp.jpg");
+}
+body.bg-ruins {
+  background-image: linear-gradient(rgba(10, 16, 14, 0.55), rgba(7, 11, 10, 0.75)), url("assets/backgrounds/bg_ruins.jpg");
+}
+body.bg-cavern {
+  background-image: linear-gradient(rgba(9, 11, 22, 0.56), rgba(6, 8, 16, 0.76)), url("assets/backgrounds/bg_cavern.jpg");
+}
+
+/* ==========================================
+   SUIVI LIVE DU TRIPLE SIGNE & SETUP ROGUELIKE
+   ========================================== */
+#tactical-hud-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+#triple-sign-tracker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 11px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  color: #cbd5e1;
+}
+
+#triple-sign-tracker.triggered {
+  border-color: #22c55e;
+  color: #86efac;
+  box-shadow: 0 0 12px rgba(34, 197, 94, 0.3);
+}
+
+.sign-pip {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(30, 41, 59, 0.9);
+  color: #64748b;
+  transition: all 0.18s ease;
+}
+
+.sign-pip.active {
+  background: rgba(56, 189, 248, 0.22);
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.5);
+}
+
+.rl-setup-section {
+  margin: 10px 0 14px;
+  text-align: left;
+}
+
+.rl-setup-label {
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: #38bdf8;
+  margin-bottom: 8px;
+}
+
+.rl-setup-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 8px;
+}
+
+.rl-choice-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 2px solid #30363d;
+  background: #161b22;
+  color: #f0f6fc;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease, background 0.15s ease;
+}
+
+.rl-choice-card:hover {
+  border-color: #38bdf8;
+  transform: translateY(-2px);
+}
+
+.rl-choice-card.selected {
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.14);
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.28);
+}
+
+.rl-choice-title {
+  font-weight: 800;
+  font-size: 13px;
+  color: #f8fafc;
+}
+
+.rl-choice-desc {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: #94a3b8;
+}

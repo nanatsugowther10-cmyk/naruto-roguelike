@@ -224,6 +224,12 @@ function openPurgePicker() {
       spawnFloatingText("naruto-box", "-1 Carte", "miss");
       const restScreen = document.getElementById("rest-screen");
       if (restScreen) restScreen.style.display = "none";
+      if (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active) {
+        if (RoguelikeMode.currentNodeId) RoguelikeMode.completedIds.add(RoguelikeMode.currentNodeId);
+        RoguelikeMode.runScore += 25;
+        RoguelikeMode.openMapModal();
+        return;
+      }
       loadStage(restNextStage);
     };
     picker.appendChild(el);
