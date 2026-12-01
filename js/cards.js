@@ -317,6 +317,7 @@ const RELICS_POOL = [
     name: "Bandeau Protecteur de Konoha",
     rarity: "common",
     affinity: "konoha",
+    img: "relic_bandeau.png",
     icon: "🛡️",
     desc: "Débute chaque combat avec 5 de Bouclier automatique.",
     onCombatStart: (state) => { state.player.shield += 5; }
@@ -326,6 +327,7 @@ const RELICS_POOL = [
     name: "Rouleau du Premier Hokage",
     rarity: "rare",
     affinity: "konoha",
+    img: "relic_rouleau.png",
     icon: "📜",
     desc: "Naruto gagne +1 point de Chakra maximum pour tout le run.",
     apply: (state) => { state.player.maxChakra += 1; state.player.chakra += 1; }
@@ -335,6 +337,7 @@ const RELICS_POOL = [
     name: "Poche de Shurikens Lestée",
     rarity: "uncommon",
     affinity: "clones",
+    img: "relic_gourde.png",
     icon: "🗡️",
     desc: "Chaque fois que Naruto subit des dégâts, ses clones infligent +2 dégâts supplémentaires.",
     onDamage: (state) => {

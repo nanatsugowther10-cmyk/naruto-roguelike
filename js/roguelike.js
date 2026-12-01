@@ -1,5 +1,5 @@
 // ==========================================
-// MODE ROGUELIKE (RANGS NINJA, ARCHÉTYPES & CONTRÔLE RNG)
+// MODE ROGUELIKE (RANGS NINJA, CHANCE, ÉLITES & MARCHAND SHINOBI)
 // ==========================================
 const ROGUELIKE_META_KEY = "naruto_roguelike_meta_v1";
 
@@ -11,6 +11,22 @@ const NINJA_RANKS = [
   { rank: 4, title: "ANBU", desc: "Les ennemis infligent +2 dégâts sur leurs attaques simples.", scoreMult: 1.75 },
   { rank: 5, title: "Kage", desc: "Les Boss canalisent plus vite (-4 dégâts requis pour interrompre).", scoreMult: 2.0 }
 ];
+
+const LUCK_TIERS = [
+  { min: 0,  label: "Standard", weights: { common: 80, uncommon: 20, rare: 0,  epic: 0,  legendary: 0 }, plusChance: 0.00 },
+  { min: 10, label: "Favorable", weights: { common: 65, uncommon: 32, rare: 3,  epic: 0,  legendary: 0 }, plusChance: 0.05 },
+  { min: 25, label: "Chanceux",  weights: { common: 48, uncommon: 37, rare: 12, epic: 3,  legendary: 0 }, plusChance: 0.12 },
+  { min: 45, label: "Béni",      weights: { common: 32, uncommon: 36, rare: 21, epic: 9,  legendary: 2 }, plusChance: 0.20 },
+  { min: 70, label: "Miraculeux",weights: { common: 20, uncommon: 32, rare: 26, epic: 15, legendary: 7 }, plusChance: 0.30 }
+];
+
+const RARITY_META = {
+  common:    { label: "Commune",     color: "#94a3b8", shopPrice: 35 },
+  uncommon:  { label: "Peu Commune", color: "#38bdf8", shopPrice: 55 },
+  rare:      { label: "Rare",        color: "#f59e0b", shopPrice: 80 },
+  epic:      { label: "Épique",      color: "#c084fc", shopPrice: 115 },
+  legendary: { label: "Légendaire",  color: "#f43f5e", shopPrice: 150 }
+};
 
 const ROGUELIKE_MODIFIERS = [
   {
@@ -56,25 +72,33 @@ const ROGUELIKE_EXCLUSIVE_EVENTS = [
     arc: "Sanctuaire Scellé · Événement Roguelike",
     icon: "🦊",
     title: "Autel du Sceau des Huit Trigrammes",
-    desc: "Une fissure laisse filtrer le chakra rouge de Kyūbi. Tu peux puiser dans sa puissance au prix de ton endurance.",
+    desc: "Une fissure laisse filtrer le chakra rouge de Kyūbi. Tu peux tenter de puiser dans sa puissance.",
     choices: [
       {
-        title: "Sceller une relique supplémentaire (-10 PV Max)",
-        sub: "Obtiens immédiatement une relique aléatoire non possédée.",
+        title: "Forcer le sceau (Chance de relique contre -10 PV Max)",
+        sub: "Tente d'extraire une relique supplémentaire. En cas d'échec, tu gagnes +10 Chance.",
+        baseChance: 45,
+        difficultyK: 35,
         apply() {
           state.player.maxHp = Math.max(25, state.player.maxHp - 10);
           state.player.hp = Math.min(state.player.hp, state.player.maxHp);
-          const unowned = (typeof RELICS_POOL !== "undefined" ? RELICS_POOL : []).filter(r => !RoguelikeMode.ownedRelicIds.has(r.id));
-          if (unowned.length > 0) {
-            const pick = unowned[Math.floor(Math.random() * unowned.length)];
-            RoguelikeMode.grantRelic(pick);
-            spawnFloatingText("naruto-box", `+${pick.name}`, "heal");
+          const pct = RoguelikeMode.calcEventSuccessPct(45, 35);
+          if (Math.random() * 100 < pct) {
+            const unowned = (typeof RELICS_POOL !== "undefined" ? RELICS_POOL : []).filter(r => !RoguelikeMode.ownedRelicIds.has(r.id));
+            if (unowned.length > 0 && RoguelikeMode.ownedRelicIds.size < RoguelikeMode.maxRelicSlots) {
+              const pick = unowned[Math.floor(Math.random() * unowned.length)];
+              RoguelikeMode.grantRelic(pick);
+              spawnFloatingText("naruto-box", `+${pick.name}`, "heal");
+            } else {
+              RoguelikeMode.addLuck(15);
+              RoguelikeMode.addRyo(30);
+            }
+            AudioEngine.play("kyubi");
           } else {
-            state.player.maxChakra += 1;
-            state.player.chakra += 1;
-            spawnFloatingText("naruto-box", "+1 Chakra Max", "heal");
+            RoguelikeMode.addLuck(10);
+            spawnFloatingText("naruto-box", "Échec (+10 Chance)", "miss");
+            AudioEngine.play("block");
           }
-          AudioEngine.play("kyubi");
         }
       },
       {
@@ -89,10 +113,11 @@ const ROGUELIKE_EXCLUSIVE_EVENTS = [
         }
       },
       {
-        title: "Refermer l'autel (+15 pts de score)",
+        title: "Refermer l'autel (+10 Chance & +15 Ryō)",
         sub: "Reste prudent et poursuis ta route.",
         apply() {
-          RoguelikeMode.runScore += 15;
+          RoguelikeMode.addLuck(10);
+          RoguelikeMode.addRyo(15);
           AudioEngine.play("block");
         }
       }
@@ -119,7 +144,7 @@ const ROGUELIKE_EXCLUSIVE_EVENTS = [
         }
       },
       {
-        title: "Épurer une technique faible (-1 carte au choix automatique)",
+        title: "Épurer une technique faible (-1 Coup de Poing & +8 Chance)",
         sub: "Retire un Coup de Poing non amélioré pour fluidifier la pioche.",
         apply() {
           const idx = state.deck.findIndex(c => c.id === "poing" && !c.upgraded);
@@ -129,6 +154,7 @@ const ROGUELIKE_EXCLUSIVE_EVENTS = [
           } else {
             state.player.hp = Math.min(state.player.maxHp, state.player.hp + 10);
           }
+          RoguelikeMode.addLuck(8);
           AudioEngine.play("clone");
         }
       }
@@ -146,17 +172,22 @@ const RoguelikeMode = {
   completedIds: new Set(),
   runScore: 0,
   elitesDefeated: 0,
+  ryo: 50,
+  luck: 0,
+  maxRelicSlots: 2,
+  rerollsRemaining: 0,
   selectedModifierId: "standard",
   selectedStarterRelicId: "bandeau",
   selectedRank: 0,
   ownedRelicIds: new Set(),
 
   nodeTypes: {
-    combat: { icon: "⚔️", label: "Combat", color: "#f59e0b" },
-    elite:  { icon: "👹", label: "Élite (+Relique)", color: "#ef4444" },
-    event:  { icon: "📜", label: "Événement", color: "#38bdf8" },
-    rest:   { icon: "🔥", label: "Campement", color: "#22c55e" },
-    boss:   { icon: "👑", label: "Boss Final", color: "#a855f7" }
+    combat:   { icon: "⚔️", label: "Combat", color: "#f59e0b" },
+    elite:    { icon: "👹", label: "Élite (+Relique)", color: "#ef4444" },
+    merchant: { icon: "💰", label: "Marchand Shinobi", color: "#eab308" },
+    event:    { icon: "📜", label: "Événement", color: "#38bdf8" },
+    rest:     { icon: "🔥", label: "Campement", color: "#22c55e" },
+    boss:     { icon: "👑", label: "Boss Final", color: "#a855f7" }
   },
 
   loadMeta() {
@@ -177,6 +208,67 @@ const RoguelikeMode = {
     try {
       localStorage.setItem(ROGUELIKE_META_KEY, JSON.stringify(meta));
     } catch (_) {}
+  },
+
+  getLuckTier() {
+    let current = LUCK_TIERS[0];
+    for (const tier of LUCK_TIERS) {
+      if (this.luck >= tier.min) current = tier;
+    }
+    return current;
+  },
+
+  calcEventSuccessPct(basePct = 50, difficultyK = 40) {
+    const bonus = (this.luck / (this.luck + difficultyK)) * 45;
+    return Math.round(Math.min(95, Math.max(5, basePct + bonus)));
+  },
+
+  addLuck(amount) {
+    this.luck = Math.max(0, this.luck + amount);
+  },
+
+  addRyo(amount) {
+    this.ryo = Math.max(0, this.ryo + amount);
+  },
+
+  rollRarityByLuck() {
+    const tier = this.getLuckTier();
+    const w = tier.weights;
+    const total = w.common + w.uncommon + w.rare + w.epic + w.legendary;
+    let roll = Math.random() * total;
+    for (const key of ["common", "uncommon", "rare", "epic", "legendary"]) {
+      roll -= w[key];
+      if (roll <= 0) return key;
+    }
+    return "uncommon";
+  },
+
+  rollCardFromPool(pool, forceArchetype = null) {
+    const candidates = forceArchetype
+      ? pool.filter(c => this.isCardInArchetype(c, forceArchetype))
+      : pool;
+    const activePool = candidates.length > 0 ? candidates : pool;
+    const targetRarity = this.rollRarityByLuck();
+    const rarityMatches = activePool.filter(c => (c.rarity || "uncommon") === targetRarity);
+    const pickPool = rarityMatches.length > 0 ? rarityMatches : activePool;
+    const chosen = { ...pickPool[Math.floor(Math.random() * pickPool.length)] };
+
+    const tier = this.getLuckTier();
+    if (!chosen.upgraded && Math.random() < tier.plusChance && typeof upgradeCard === "function") {
+      if (["Coup de Poing", "Kawarimi", "Kage Bunshin"].includes(chosen.name)) {
+        upgradeCard(chosen);
+      } else {
+        chosen.upgraded = true;
+        chosen.name = `${chosen.name}+`;
+        if (chosen.dmg) chosen.dmg += 3;
+        if (chosen.shield) chosen.shield += 3;
+      }
+    }
+    return chosen;
+  },
+
+  getCardDraftCount() {
+    return this.elitesDefeated >= 1 ? 4 : 3;
   },
 
   detectDeckArchetype() {
@@ -202,28 +294,36 @@ const RoguelikeMode = {
     this.completedIds.clear();
     this.floor = 0;
 
+    // Rangée 0 : départ unique
     this.rows.push([
       { id: "r0_n0", row: 0, col: 0, type: "combat", stagePool: [0, 1, 4, 5], bg: "bg-port", next: ["r1_n0", "r1_n1"] }
     ]);
 
+    // Rangée 1 : choix tactique (Élite ou Événement)
     this.rows.push([
-      { id: "r1_n0", row: 1, col: 0, type: "elite", stagePool: [2, 7, 8], bg: "bg-ruins", next: ["r2_n0"] },
-      { id: "r1_n1", row: 1, col: 1, type: "event", eventSource: "exclusive", eventIdx: 0, bg: "bg-waterfalls", next: ["r2_n0"] }
+      { id: "r1_n0", row: 1, col: 0, type: "elite", stagePool: [2, 7, 8], bg: "bg-ruins", next: ["r2_n0", "r2_n1"] },
+      { id: "r1_n1", row: 1, col: 1, type: "event", eventSource: "exclusive", eventIdx: 0, bg: "bg-waterfalls", next: ["r2_n0", "r2_n1"] }
     ]);
 
+    // Rangée 2 : Marchand Shinobi ou Campement
     this.rows.push([
-      { id: "r2_n0", row: 2, col: 0, type: "rest", bg: "bg-camp", next: ["r3_n0", "r3_n1"] }
+      { id: "r2_n0", row: 2, col: 0, type: "merchant", bg: "bg-exam", next: ["r3_n0", "r3_n1"] },
+      { id: "r2_n1", row: 2, col: 1, type: "rest", bg: "bg-camp", next: ["r3_n0", "r3_n1"] }
     ]);
 
+    // Rangée 3 : double embranchement (Événement ou Élite)
     this.rows.push([
-      { id: "r3_n0", row: 3, col: 0, type: "event", eventSource: "exclusive", eventIdx: 1, bg: "bg-cavern", next: ["r4_n0"] },
-      { id: "r3_n1", row: 3, col: 1, type: "elite", stagePool: [10, 11, 15, 16, 17], bg: "bg-crimson-dusk", next: ["r4_n0"] }
+      { id: "r3_n0", row: 3, col: 0, type: "event", eventSource: "exclusive", eventIdx: 1, bg: "bg-cavern", next: ["r4_n0", "r4_n1"] },
+      { id: "r3_n1", row: 3, col: 1, type: "elite", stagePool: [10, 11, 15, 16, 17], bg: "bg-crimson-dusk", next: ["r4_n0", "r4_n1"] }
     ]);
 
+    // Rangée 4 : dernier Campement ou Marchand avant le Boss
     this.rows.push([
-      { id: "r4_n0", row: 4, col: 0, type: "rest", bg: "bg-camp", next: ["r5_n0"] }
+      { id: "r4_n0", row: 4, col: 0, type: "rest", bg: "bg-camp", next: ["r5_n0"] },
+      { id: "r4_n1", row: 4, col: 1, type: "merchant", bg: "bg-exam", next: ["r5_n0"] }
     ]);
 
+    // Rangée 5 : Boss final du run
     this.rows.push([
       { id: "r5_n0", row: 5, col: 0, type: "boss", stagePool: [3, 9, 14, 18], bg: "bg-valley", next: [] }
     ]);
@@ -349,6 +449,10 @@ const RoguelikeMode = {
     this.active = true;
     this.runScore = 0;
     this.elitesDefeated = 0;
+    this.ryo = 55;
+    this.luck = 0;
+    this.maxRelicSlots = 2;
+    this.rerollsRemaining = 0;
     this.ownedRelicIds.clear();
 
     isGameOver = false;
@@ -376,7 +480,6 @@ const RoguelikeMode = {
     state.discard = [];
     state.exhausted = [];
 
-    // Rang 3+ (Jōnin) : ajoute 1 fléau Pression Meurtrière au deck de départ
     if (this.selectedRank >= 3 && typeof CURSE_POOL !== "undefined" && CURSE_POOL.peur) {
       state.deck.push({ ...CURSE_POOL.peur });
     }
@@ -385,8 +488,7 @@ const RoguelikeMode = {
     if (starterRelic) {
       this.grantRelic(starterRelic);
     } else {
-      const relicsBar = document.getElementById("relics-bar");
-      if (relicsBar) relicsBar.innerText = "Relique : Aucune";
+      this.updateRelicsHud();
     }
 
     const mod = ROGUELIKE_MODIFIERS.find(m => m.id === this.selectedModifierId) || ROGUELIKE_MODIFIERS[0];
@@ -399,18 +501,24 @@ const RoguelikeMode = {
     this.openMapModal();
   },
 
+  updateRelicsHud() {
+    const relicsBar = document.getElementById("relics-bar");
+    if (!relicsBar) return;
+    const names = [...this.ownedRelicIds]
+      .map(id => (RELICS_POOL.find(r => r.id === id) || {}).name)
+      .filter(Boolean);
+    const listStr = names.length ? names.join(" · ") : "Aucune";
+    relicsBar.innerText = `Reliques (${this.ownedRelicIds.size}/${this.maxRelicSlots}) : ${listStr} | 💰 ${this.ryo} Ryō | 🍀 Chance ${this.luck}`;
+  },
+
   grantRelic(relic) {
-    if (!relic) return;
+    if (!relic || this.ownedRelicIds.has(relic.id)) return false;
+    if (this.ownedRelicIds.size >= this.maxRelicSlots) return false;
     this.ownedRelicIds.add(relic.id);
     activeRelic = relic;
     if (relic.apply) relic.apply(state);
-    const relicsBar = document.getElementById("relics-bar");
-    if (relicsBar) {
-      const names = [...this.ownedRelicIds]
-        .map(id => (RELICS_POOL.find(r => r.id === id) || {}).name)
-        .filter(Boolean);
-      relicsBar.innerText = `Reliques : ${names.join(" · ")}`;
-    }
+    this.updateRelicsHud();
+    return true;
   },
 
   getSelectableNodes() {
@@ -424,6 +532,7 @@ const RoguelikeMode = {
     if (!this.active) return;
     storyPhase = "roguelike_map";
     document.body.className = "bg-ruins";
+    this.updateRelicsHud();
     let modal = document.getElementById("roguelike-map-modal");
     if (!modal) {
       modal = document.createElement("div");
@@ -445,9 +554,11 @@ const RoguelikeMode = {
     grid.replaceChildren();
 
     const rankObj = NINJA_RANKS[this.selectedRank] || NINJA_RANKS[0];
-    const mod = ROGUELIKE_MODIFIERS.find(m => m.id === this.selectedModifierId) || ROGUELIKE_MODIFIERS[0];
+    const luckTier = this.getLuckTier();
     document.getElementById("rl-map-title").innerText =
-      `Rang ${rankObj.title} (${mod.name}) · PV ${state.player.hp}/${state.player.maxHp} · Score ${this.runScore}`;
+      `Rang ${rankObj.title} · PV ${state.player.hp}/${state.player.maxHp} · 💰 ${this.ryo} Ryō · 🍀 ${this.luck} (${luckTier.label})`;
+    document.getElementById("rl-map-sub").innerText =
+      `Élites vaincus : ${this.elitesDefeated}/3 · Emplacements Reliques : ${this.ownedRelicIds.size}/${this.maxRelicSlots} · Relances : ${this.rerollsRemaining}`;
 
     [...this.rows].reverse().forEach(rowNodes => {
       const rowEl = document.createElement("div");
@@ -493,12 +604,28 @@ const RoguelikeMode = {
       return;
     }
 
+    if (node.type === "merchant") {
+      storyPhase = "merchant";
+      this.openMerchantModal(node);
+      return;
+    }
+
     if (node.type === "event" && typeof EventEngine !== "undefined") {
       document.body.className = node.bg || "bg-cavern";
       const pool = node.eventSource === "exclusive" ? ROGUELIKE_EXCLUSIVE_EVENTS : STORY_EVENTS_POOL;
-      const ev = pool[node.eventIdx % pool.length];
+      const baseEv = pool[node.eventIdx % pool.length];
+      const hydratedEv = {
+        ...baseEv,
+        choices: baseEv.choices.map(ch => {
+          if (typeof ch.baseChance === "number") {
+            const pct = this.calcEventSuccessPct(ch.baseChance, ch.difficultyK || 40);
+            return { ...ch, title: `${ch.title} [${pct}% de réussite]` };
+          }
+          return ch;
+        })
+      };
       storyPhase = "event_resolved";
-      EventEngine.open(ev, () => {
+      EventEngine.open(hydratedEv, () => {
         this.completedIds.add(node.id);
         this.runScore += 25;
         this.openMapModal();
@@ -524,10 +651,209 @@ const RoguelikeMode = {
     this.applyRankAndModifierScaling(node);
   },
 
+  openMerchantModal(node) {
+    document.body.className = node.bg || "bg-exam";
+    let modal = document.getElementById("roguelike-merchant-modal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "roguelike-merchant-modal";
+      modal.style.cssText = "position:fixed;inset:0;z-index:215;display:flex;align-items:center;justify-content:center;background:rgba(4,7,12,0.88);padding:16px;overflow-y:auto;";
+      document.body.appendChild(modal);
+    }
+
+    const fullCardPool = [...REWARD_OPTIONS, ...(typeof ARC4_REWARDS !== "undefined" ? ARC4_REWARDS : [])];
+    const shopCards = Array.from({ length: 4 }, () => {
+      const c = this.rollCardFromPool(fullCardPool);
+      const rMeta = RARITY_META[c.rarity || "uncommon"] || RARITY_META.uncommon;
+      const price = rMeta.shopPrice + (c.upgraded ? 20 : 0);
+      return { card: c, price, rarityMeta: rMeta, bought: false };
+    });
+
+    const unownedRelics = (typeof RELICS_POOL !== "undefined" ? RELICS_POOL : [])
+      .filter(r => !this.ownedRelicIds.has(r.id))
+      .sort(() => 0.5 - Math.random())
+      .slice(0, 2)
+      .map(r => {
+        const rMeta = RARITY_META[r.rarity || "uncommon"] || RARITY_META.uncommon;
+        return { relic: r, price: rMeta.shopPrice + 35, rarityMeta: rMeta };
+      });
+
+    let relicBoughtThisVisit = false;
+    let purgeUsedThisVisit = false;
+    const purgePrice = 50;
+
+    const renderShop = () => {
+      const luckTier = this.getLuckTier();
+      const canEquipMoreRelics = this.ownedRelicIds.size < this.maxRelicSlots;
+
+      modal.innerHTML = `<div class="modal-box roguelike-map-box" style="max-width:860px;width:100%;">
+        <div class="event-badge">Échoppe Itinérante · Chance ${this.luck} (${luckTier.label})</div>
+        <h2>💰 Marchand Shinobi</h2>
+        <p id="rl-shop-wallet" style="font-weight:700;color:#fde047;">Bourse : ${this.ryo} Ryō · Reliques portées : ${this.ownedRelicIds.size}/${this.maxRelicSlots}</p>
+
+        <div class="rl-setup-section">
+          <div class="rl-setup-label">Techniques à vendre (achats illimités tant que tu as des Ryō)</div>
+          <div class="shop-cards-grid" id="rl-shop-cards"></div>
+        </div>
+
+        <div class="rl-shop-bottom-row">
+          <div class="rl-setup-section" style="flex:2;">
+            <div class="rl-setup-label">Relique Passive <span class="shop-limit-badge">${relicBoughtThisVisit ? "Quota atteint (1/1)" : "1 seule relique max par visite"}</span></div>
+            <div class="rl-setup-grid" id="rl-shop-relics"></div>
+          </div>
+
+          <div class="rl-setup-section" style="flex:1;">
+            <div class="rl-setup-label">Service d'Épuration <span class="shop-limit-badge">${purgeUsedThisVisit ? "Utilisé (1/1)" : "1 seul retrait max par visite"}</span></div>
+            <div id="rl-shop-purge-box"></div>
+          </div>
+        </div>
+
+        <div class="rl-map-footer" style="margin-top:14px;">
+          <button type="button" class="menu-btn primary-btn" style="padding:11px 26px;" id="rl-shop-leave-btn">Quitter le Marchand →</button>
+        </div>
+      </div>`;
+
+      const cardsGrid = modal.querySelector("#rl-shop-cards");
+      shopCards.forEach(item => {
+        const el = document.createElement("div");
+        el.className = `card card-${item.card.type}`;
+        el.style.borderColor = item.rarityMeta.color;
+        if (item.bought || this.ryo < item.price) el.style.opacity = "0.52";
+        el.innerHTML = `
+          <div class="card-top">
+            <span class="card-title">${item.card.name}</span>
+            <span class="card-cost">${item.card.cost}</span>
+          </div>
+          <div class="card-art">
+            <img class="card-img-el" alt="${item.card.name}">
+            <span class="card-art-placeholder" style="display:none;">${item.card.icon || "🎴"}</span>
+          </div>
+          <div class="card-desc">${item.card.desc}</div>
+          <div class="card-footer-info">
+            <span class="card-tag" style="color:${item.rarityMeta.color};">${item.rarityMeta.label}</span>
+            <span class="shop-price-pill">${item.bought ? "Achetée" : `${item.price} Ryō`}</span>
+          </div>
+        `;
+        resolveImgSrc(el.querySelector(".card-img-el"), item.card.img, item.card.icon);
+        if (!item.bought && this.ryo >= item.price) {
+          el.style.cursor = "pointer";
+          el.onclick = () => {
+            this.ryo -= item.price;
+            item.bought = true;
+            state.deck.push({ ...item.card });
+            if (typeof AudioEngine !== "undefined" && AudioEngine.play) AudioEngine.play("block");
+            this.updateRelicsHud();
+            renderShop();
+          };
+        }
+        cardsGrid.appendChild(el);
+      });
+
+      const relicsGrid = modal.querySelector("#rl-shop-relics");
+      if (unownedRelics.length === 0) {
+        relicsGrid.innerHTML = `<p style="color:#94a3b8;font-size:12px;">Aucune nouvelle relique en stock.</p>`;
+      } else {
+        unownedRelics.forEach(item => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "rl-choice-card";
+          const disabled = relicBoughtThisVisit || !canEquipMoreRelics || this.ryo < item.price;
+          btn.disabled = disabled;
+          if (disabled) btn.style.opacity = "0.45";
+          const iconHtml = item.relic.img
+            ? `<img src="assets/relics/${item.relic.img}" class="relic-inline-icon" alt="${item.relic.name}">`
+            : `<span>${item.relic.icon || "🏺"}</span>`;
+          let statusTxt = `${item.price} Ryō`;
+          if (relicBoughtThisVisit) statusTxt = "Limite 1 relique atteinte";
+          else if (!canEquipMoreRelics) statusTxt = `Slots pleins (${this.ownedRelicIds.size}/${this.maxRelicSlots})`;
+
+          btn.innerHTML = `
+            <span class="rl-choice-title" style="display:flex;align-items:center;gap:8px;">${iconHtml}<span>${item.relic.name}</span></span>
+            <span class="rl-choice-desc">${item.relic.desc}</span>
+            <span class="shop-price-pill" style="align-self:flex-start;margin-top:4px;">${statusTxt}</span>
+          `;
+          if (!disabled) {
+            btn.onclick = () => {
+              this.ryo -= item.price;
+              relicBoughtThisVisit = true;
+              this.grantRelic(item.relic);
+              if (typeof AudioEngine !== "undefined" && AudioEngine.play) AudioEngine.play("kyubi");
+              renderShop();
+            };
+          }
+          relicsGrid.appendChild(btn);
+        });
+      }
+
+      const purgeBox = modal.querySelector("#rl-shop-purge-box");
+      const purgeBtn = document.createElement("button");
+      purgeBtn.type = "button";
+      purgeBtn.className = "rl-choice-card";
+      const purgeDisabled = purgeUsedThisVisit || this.ryo < purgePrice || state.deck.length <= 5;
+      purgeBtn.disabled = purgeDisabled;
+      if (purgeDisabled) purgeBtn.style.opacity = "0.45";
+      purgeBtn.innerHTML = `
+        <span class="rl-choice-title">🔥 Sceller / Retirer 1 Carte ou Fléau</span>
+        <span class="rl-choice-desc">Supprime définitivement une carte faible ou un fléau (ex. Sceau Instable) de ton deck.</span>
+        <span class="shop-price-pill" style="align-self:flex-start;margin-top:4px;">${purgeUsedThisVisit ? "Retrait déjà utilisé" : `${purgePrice} Ryō (1 max)`}</span>
+      `;
+      if (!purgeDisabled) {
+        purgeBtn.onclick = () => {
+          this.openShopPurgePicker(modal, () => {
+            this.ryo -= purgePrice;
+            purgeUsedThisVisit = true;
+            this.updateRelicsHud();
+            renderShop();
+          }, renderShop);
+        };
+      }
+      purgeBox.appendChild(purgeBtn);
+
+      modal.querySelector("#rl-shop-leave-btn").onclick = () => {
+        modal.style.display = "none";
+        this.completedIds.add(node.id);
+        this.runScore += 20;
+        this.openMapModal();
+      };
+    };
+
+    renderShop();
+    modal.style.display = "flex";
+  },
+
+  openShopPurgePicker(modal, onConfirmRemove, onCancel) {
+    modal.innerHTML = `<div class="modal-box roguelike-map-box" style="max-width:780px;width:100%;">
+      <div class="event-badge">Marchand Shinobi · Épuration Unique</div>
+      <h2>Choisis la carte ou le fléau à retirer</h2>
+      <p>Ce service ne peut être utilisé qu'une seule fois lors de cette visite.</p>
+      <div class="shop-cards-grid" id="rl-purge-grid" style="margin:12px 0;"></div>
+      <div class="rl-map-footer">
+        <button type="button" class="menu-btn menu-btn-back" id="rl-purge-cancel">← Retour à l'échoppe</button>
+      </div>
+    </div>`;
+    const grid = modal.querySelector("#rl-purge-grid");
+    state.deck.forEach((card, idx) => {
+      const el = document.createElement("div");
+      el.className = `card card-${card.type} ${card.isCurse ? "card-curse" : ""}`;
+      el.style.cursor = "pointer";
+      el.innerHTML = `
+        <div class="card-top"><span class="card-title">${card.name}</span><span class="card-cost">${card.cost}</span></div>
+        <div class="card-desc">${card.desc}</div>
+        <div class="card-tag">${card.isCurse ? "Fléau" : card.type}</div>
+      `;
+      el.onclick = () => {
+        state.deck.splice(idx, 1);
+        if (typeof AudioEngine !== "undefined" && AudioEngine.play) AudioEngine.play("clone");
+        onConfirmRemove();
+      };
+      grid.appendChild(el);
+    });
+    modal.querySelector("#rl-purge-cancel").onclick = () => onCancel();
+  },
+
   applyRankAndModifierScaling(node) {
     const mod = ROGUELIKE_MODIFIERS.find(m => m.id === this.selectedModifierId) || ROGUELIKE_MODIFIERS[0];
     let hpMult = mod ? mod.enemyHpMult : 1.0;
-    // Rang 1+ (Chūnin) : +15% PV sur Élites et Boss
     if (this.selectedRank >= 1 && (node.type === "elite" || node.type === "boss")) {
       hpMult *= 1.15;
     }
@@ -548,11 +874,9 @@ const RoguelikeMode = {
       const tunePattern = (pat) => {
         if (!Array.isArray(pat)) return;
         pat.forEach(m => {
-          // Rang 4+ (ANBU) : +2 dégâts sur les attaques simples
           if (this.selectedRank >= 4 && typeof m.dmg === "number" && m.dmg > 0) {
             m.dmg += 2;
           }
-          // Rang 5 (Kage) : canalisation boss plus rapide (-4 dégâts requis pour interrompre)
           if (this.selectedRank >= 5 && node.type === "boss") {
             if (typeof m.breakThreshold === "number") m.breakThreshold = Math.max(10, m.breakThreshold - 4);
             if (typeof m.interrupt === "number") m.interrupt = Math.max(10, m.interrupt - 4);
@@ -574,13 +898,29 @@ const RoguelikeMode = {
     this.completedIds.add(node.id);
     this.runScore += node.type === "boss" ? 150 : node.type === "elite" ? 80 : 40;
 
+    // Gains de Ryō selon la difficulté du combat
+    const ryoGain = node.type === "boss" ? 50 : node.type === "elite" ? 30 : 15;
+    this.addRyo(ryoGain);
+    this.updateRelicsHud();
+
     if ((node.type === "elite" || node.type === "boss") && typeof triggerRelicHook === "function") {
       triggerRelicHook("onEliteOrBossVictory", state);
     }
+
     if (node.type === "elite") {
       this.elitesDefeated++;
+      // Paliers structurels d'Élites vaincus :
+      // 1 Élite -> 4 choix de cartes | 2 Élites -> +1 slot Relique | 3 Élites -> +1 Relance & +10 Chance
+      if (this.elitesDefeated === 2) {
+        this.maxRelicSlots += 1;
+      } else if (this.elitesDefeated === 3) {
+        this.rerollsRemaining += 1;
+        this.addLuck(10);
+      }
+      this.updateRelicsHud();
+
       const unowned = (typeof RELICS_POOL !== "undefined" ? RELICS_POOL : []).filter(r => !this.ownedRelicIds.has(r.id));
-      if (unowned.length > 0) {
+      if (unowned.length > 0 && this.ownedRelicIds.size < this.maxRelicSlots) {
         this.openEliteRelicReward(unowned);
         return;
       }
@@ -603,11 +943,16 @@ const RoguelikeMode = {
     }
     overlay.style.display = "flex";
     picker.replaceChildren();
-    document.getElementById("overlay-title").innerText = "Butin d'Élite · Relique Passive";
+    document.getElementById("overlay-title").innerText = `Butin d'Élite (${this.elitesDefeated}/3) · Relique Passive`;
     document.getElementById("overlay-title").style.color = "#38bdf8";
-    document.getElementById("overlay-sub").innerText = "Choisis une relique supplémentaire pour renforcer ton run :";
+    const milestoneNote = this.elitesDefeated === 1
+      ? "Palier 1 Élite : 4 choix de cartes débloqués !"
+      : this.elitesDefeated === 2
+        ? "Palier 2 Élites : +1 emplacement de Relique débloqué !"
+        : "Palier 3 Élites : +1 Relance & +10 Chance débloqués !";
+    document.getElementById("overlay-sub").innerText = `${milestoneNote} Choisis une relique :`;
 
-    relics.forEach(relic => {
+    relics.slice(0, 3).forEach(relic => {
       const el = document.createElement("div");
       el.className = "card";
       el.style.borderColor = "#38bdf8";
@@ -668,6 +1013,8 @@ const RoguelikeMode = {
     this.closeMapModal();
     const setupModal = document.getElementById("roguelike-setup-modal");
     if (setupModal) setupModal.style.display = "none";
+    const merchantModal = document.getElementById("roguelike-merchant-modal");
+    if (merchantModal) merchantModal.style.display = "none";
     location.reload();
   }
 };
@@ -689,44 +1036,77 @@ handleStageVictory = function() {
     const overlay = document.getElementById("overlay");
     overlay.style.display = "flex";
     const picker = document.getElementById("rewards-picker");
-    picker.innerHTML = "";
+
     const arch = RoguelikeMode.detectDeckArchetype();
     const archLabels = { clones: "Clones", tempo: "Triple Signe", kyubi: "Kyūbi" };
-    document.getElementById("overlay-title").innerText = `Victoire · ${STAGES[currentStageIndex].name}`;
-    document.getElementById("overlay-title").style.color = "#f59e0b";
-    document.getElementById("overlay-sub").innerText = `Draft orienté (${archLabels[arch] || "Shinobi"}) : choisis 1 technique ou passe pour +5 PV.`;
-
+    const draftCount = RoguelikeMode.getCardDraftCount();
     const fullPool = [...REWARD_OPTIONS, ...(typeof ARC4_REWARDS !== "undefined" ? ARC4_REWARDS : [])];
-    const archMatches = fullPool.filter(c => RoguelikeMode.isCardInArchetype(c, arch)).sort(() => 0.5 - Math.random());
-    const others = fullPool.filter(c => !archMatches.includes(c)).sort(() => 0.5 - Math.random());
-    const options = [...archMatches.slice(0, 1), ...others.slice(0, 2)].sort(() => 0.5 - Math.random());
 
-    options.forEach(reward => {
-      const el = document.createElement("div");
-      el.className = `card card-${reward.type}`;
-      el.style.transform = "scale(1.05)";
-      el.innerHTML = `<div class="card-top"><span class="card-title">${reward.name}</span><span class="card-cost">${reward.cost}</span></div><div class="card-art"><img class="card-img-el" alt="${reward.name}"><span class="card-art-placeholder" style="display:none;">${reward.icon || "🎴"}</span></div><div class="card-desc">${reward.desc}</div><div class="card-tag">${reward.type}</div>`;
-      resolveImgSrc(el.querySelector(".card-img-el"), reward.img, reward.icon);
-      el.onclick = () => {
-        state.deck.push({ ...reward });
+    const renderDraftChoices = () => {
+      picker.innerHTML = "";
+      document.getElementById("overlay-title").innerText = `Victoire · ${STAGES[currentStageIndex].name}`;
+      document.getElementById("overlay-title").style.color = "#f59e0b";
+      document.getElementById("overlay-sub").innerText =
+        `Draft (${archLabels[arch] || "Shinobi"} · Chance ${RoguelikeMode.luck}) : choisis 1 technique parmi ${draftCount} ou passe (+5 PV).`;
+
+      const options = [];
+      const usedIds = new Set();
+      for (let i = 0; i < draftCount; i++) {
+        const card = RoguelikeMode.rollCardFromPool(fullPool, i === 0 ? arch : null);
+        if (!usedIds.has(card.id)) {
+          usedIds.add(card.id);
+          options.push(card);
+        } else {
+          const fallback = fullPool.find(c => !usedIds.has(c.id)) || card;
+          usedIds.add(fallback.id);
+          options.push({ ...fallback });
+        }
+      }
+
+      options.forEach(reward => {
+        const rMeta = RARITY_META[reward.rarity || "uncommon"] || RARITY_META.uncommon;
+        const el = document.createElement("div");
+        el.className = `card card-${reward.type}`;
+        el.style.transform = "scale(1.04)";
+        el.style.borderColor = rMeta.color;
+        el.innerHTML = `<div class="card-top"><span class="card-title">${reward.name}</span><span class="card-cost">${reward.cost}</span></div><div class="card-art"><img class="card-img-el" alt="${reward.name}"><span class="card-art-placeholder" style="display:none;">${reward.icon || "🎴"}</span></div><div class="card-desc">${reward.desc}</div><div class="card-footer-info"><span class="card-tag">${reward.type}</span><span class="badge-tag" style="color:${rMeta.color};border-color:${rMeta.color};">${rMeta.label}</span></div>`;
+        resolveImgSrc(el.querySelector(".card-img-el"), reward.img, reward.icon);
+        el.onclick = () => {
+          state.deck.push({ ...reward });
+          overlay.style.display = "none";
+          RoguelikeMode.onNodeCleared();
+        };
+        picker.appendChild(el);
+      });
+
+      if (RoguelikeMode.rerollsRemaining > 0) {
+        const rerollBtn = document.createElement("button");
+        rerollBtn.className = "menu-btn";
+        rerollBtn.style.padding = "10px 18px";
+        rerollBtn.style.borderColor = "#38bdf8";
+        rerollBtn.textContent = `🎲 Relancer le tirage (${RoguelikeMode.rerollsRemaining})`;
+        rerollBtn.onclick = () => {
+          RoguelikeMode.rerollsRemaining -= 1;
+          renderDraftChoices();
+        };
+        picker.appendChild(rerollBtn);
+      }
+
+      const skipBtn = document.createElement("button");
+      skipBtn.className = "menu-btn";
+      skipBtn.style.padding = "10px 20px";
+      skipBtn.textContent = "Passer (+5 PV / +15 pts)";
+      skipBtn.onclick = () => {
+        state.player.hp = Math.min(state.player.maxHp, state.player.hp + 5);
+        RoguelikeMode.runScore += 15;
+        if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", "+5 PV", "heal");
         overlay.style.display = "none";
         RoguelikeMode.onNodeCleared();
       };
-      picker.appendChild(el);
-    });
-
-    const skipBtn = document.createElement("button");
-    skipBtn.className = "menu-btn";
-    skipBtn.style.padding = "10px 20px";
-    skipBtn.textContent = "Passer (+5 PV / +15 pts)";
-    skipBtn.onclick = () => {
-      state.player.hp = Math.min(state.player.maxHp, state.player.hp + 5);
-      RoguelikeMode.runScore += 15;
-      if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", "+5 PV", "heal");
-      overlay.style.display = "none";
-      RoguelikeMode.onNodeCleared();
+      picker.appendChild(skipBtn);
     };
-    picker.appendChild(skipBtn);
+
+    renderDraftChoices();
     return;
   }
   _baseHandleVictoryForRL();
@@ -735,7 +1115,6 @@ handleStageVictory = function() {
 const _baseTakeRestForRL = takeRest;
 takeRest = function() {
   if (RoguelikeMode.active) {
-    // Rang 2+ (Tokubetsu Jōnin) : soin au campement réduit à 18 PV
     const heal = RoguelikeMode.selectedRank >= 2 ? 18 : cfg.restHealAmount;
     state.player.hp = Math.min(state.player.maxHp, state.player.hp + heal);
     AudioEngine.play("kyubi");
