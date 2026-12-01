@@ -30,7 +30,7 @@ const GAME_CONFIG = {
 const CARDS_POOL = [
   // --- Cartes de départ ---
   {
-    id: "poing",
+    id: "poing", rarity: "common", affinity: "tempo",
     name: "Coup de Poing",
     cost: 0,
     dmg: 5,
@@ -42,7 +42,7 @@ const CARDS_POOL = [
     icon: "👊"
   },
   {
-    id: "kawarimi",
+    id: "kawarimi", rarity: "common", affinity: "tempo",
     name: "Kawarimi",
     cost: 1,
     dmg: 0,
@@ -54,7 +54,7 @@ const CARDS_POOL = [
     icon: "🪵"
   },
   {
-    id: "kage_bunshin",
+    id: "kage_bunshin", rarity: "common", affinity: "clones",
     name: "Kage Bunshin",
     cost: 2,
     dmg: 0,
@@ -66,7 +66,7 @@ const CARDS_POOL = [
     icon: "👥"
   },
   {
-    id: "rendan",
+    id: "rendan", rarity: "common", affinity: "clones",
     name: "Naruto Rendan",
     cost: 1,
     dmg: 8,
@@ -78,7 +78,7 @@ const CARDS_POOL = [
     icon: "🌪️"
   },
   {
-    id: "kyubi",
+    id: "kyubi", rarity: "common", affinity: "kyubi",
     name: "Chakra de Kyûbi",
     cost: 1,
     dmg: 14,
@@ -93,7 +93,7 @@ const CARDS_POOL = [
 
   // --- Techniques avancées ---
   {
-    id: "feinte_kunai",
+    id: "feinte_kunai", rarity: "uncommon", affinity: "tempo",
     name: "Feinte au Kunai",
     cost: 1,
     dmg: 6,
@@ -104,7 +104,7 @@ const CARDS_POOL = [
     icon: "🗡️"
   },
   {
-    id: "tornade_konoha",
+    id: "tornade_konoha", rarity: "uncommon", affinity: "tempo",
     name: "Tornade de Konoha",
     cost: 1,
     dmg: 8,
@@ -115,7 +115,7 @@ const CARDS_POOL = [
     icon: "🌪️"
   },
   {
-    id: "bouclier_clone",
+    id: "bouclier_clone", rarity: "uncommon", affinity: "clones",
     name: "Clone Bouclier",
     cost: 0,
     cloneCost: 1,
@@ -126,7 +126,7 @@ const CARDS_POOL = [
     icon: "🛡️"
   },
   {
-    id: "clone_explosif",
+    id: "clone_explosif", rarity: "rare", affinity: "clones",
     name: "Clone Piégé",
     cost: 1,
     cloneCost: 1,
@@ -138,7 +138,7 @@ const CARDS_POOL = [
     icon: "💥"
   },
   {
-    id: "mook_mudra",
+    id: "mook_mudra", rarity: "uncommon", affinity: "tempo",
     name: "Concentration Mudrâ",
     cost: 1,
     retain: true,
@@ -149,7 +149,7 @@ const CARDS_POOL = [
     icon: "🧘"
   },
   {
-    id: "pilule_militaire",
+    id: "pilule_militaire", rarity: "uncommon", affinity: "tempo",
     name: "Pilule Militaire",
     cost: 0,
     exhaust: true,
@@ -161,7 +161,7 @@ const CARDS_POOL = [
     icon: "💊"
   },
   {
-    id: "parchemin_scelle",
+    id: "parchemin_scelle", rarity: "rare", affinity: "tempo",
     name: "Parchemin Explosif",
     cost: 1,
     exhaust: true,
@@ -173,7 +173,7 @@ const CARDS_POOL = [
     icon: "📜"
   },
   {
-    id: "fuma",
+    id: "fuma", rarity: "uncommon", affinity: "clones",
     name: "Shuriken Fûma",
     cost: 2,
     dmg: 10,
@@ -186,7 +186,7 @@ const CARDS_POOL = [
     icon: "⚔️"
   },
   {
-    id: "volonte",
+    id: "volonte", rarity: "rare", affinity: "kyubi",
     name: "Volonté du Feu",
     cost: 1,
     dmg: 0,
@@ -199,7 +199,7 @@ const CARDS_POOL = [
     icon: "🔥"
   },
   {
-    id: "assaut",
+    id: "assaut", rarity: "rare", affinity: "clones",
     name: "Assaut Massif",
     cost: 2,
     dmg: 8,
@@ -210,7 +210,7 @@ const CARDS_POOL = [
     icon: "👥"
   },
   {
-    id: "combo_2000",
+    id: "combo_2000", rarity: "epic", affinity: "tempo",
     name: "2000 Poings de Naruto",
     cost: 2,
     dmg: 18,
@@ -222,7 +222,7 @@ const CARDS_POOL = [
 
   // --- NOUVELLES CARTES DE SYNERGIE (GAMEPLAY PUR) ---
   {
-    id: "rasengan_tourbillon",
+    id: "rasengan_tourbillon", rarity: "rare", affinity: "tempo",
     name: "Orbe Tourbillonnant",
     cost: 2,
     dmg: 12,
@@ -233,7 +233,7 @@ const CARDS_POOL = [
     icon: "🌀"
   },
   {
-    id: "transfert_ombre",
+    id: "transfert_ombre", rarity: "rare", affinity: "clones",
     name: "Transfert d'Expérience",
     cost: 0,
     sacrificeAllClones: true,
@@ -243,7 +243,7 @@ const CARDS_POOL = [
     icon: "🔄"
   },
   {
-    id: "dissipation_chakra",
+    id: "dissipation_chakra", rarity: "uncommon", affinity: "konoha",
     name: "Kai ! Dissipation",
     cost: 0,
     purgeHandCurses: true,
@@ -254,7 +254,7 @@ const CARDS_POOL = [
     icon: "✨"
   },
   {
-    id: "permutation_reactive",
+    id: "permutation_reactive", rarity: "uncommon", affinity: "tempo",
     name: "Permutation Réactive",
     cost: 1,
     shield: 5,
@@ -265,7 +265,7 @@ const CARDS_POOL = [
     icon: "🪵"
   },
   {
-    id: "manteau_renard",
+    id: "manteau_renard", rarity: "rare", affinity: "kyubi",
     name: "Manteau du Démon",
     cost: 1,
     dmg: 10,
@@ -309,29 +309,121 @@ const CURSE_POOL = {
 const REWARD_OPTIONS = CARDS_POOL.slice(5);
 
 // ==========================================
-// 4. RELIQUES
+// 4. RELIQUES (POOL ÉTENDU + MÉTADONNÉES RARETÉ / AFFINITÉ)
 // ==========================================
 const RELICS_POOL = [
   {
     id: "bandeau",
     name: "Bandeau Protecteur de Konoha",
+    rarity: "common",
+    affinity: "konoha",
+    icon: "🛡️",
     desc: "Débute chaque combat avec 5 de Bouclier automatique.",
     onCombatStart: (state) => { state.player.shield += 5; }
   },
   {
     id: "rouleau",
     name: "Rouleau du Premier Hokage",
+    rarity: "rare",
+    affinity: "konoha",
+    icon: "📜",
     desc: "Naruto gagne +1 point de Chakra maximum pour tout le run.",
     apply: (state) => { state.player.maxChakra += 1; state.player.chakra += 1; }
   },
   {
     id: "gourde",
     name: "Poche de Shurikens Lestée",
+    rarity: "uncommon",
+    affinity: "clones",
+    icon: "🗡️",
     desc: "Chaque fois que Naruto subit des dégâts, ses clones infligent +2 dégâts supplémentaires.",
     onDamage: (state) => {
-      if (state.player.clones > 0) {
+      if (state.player.clones > 0 && state.enemy) {
         state.enemy.hp = Math.max(0, state.enemy.hp - 2);
       }
+    }
+  },
+  {
+    id: "relic_bandeau_raye",
+    name: "Bandeau Rayé d'Itachi",
+    rarity: "rare",
+    affinity: "clones",
+    img: "relic_bandeau_raye.png",
+    icon: "👥",
+    desc: "Débute chaque combat avec +1 Clone actif et +1 dégât par clone en fin de tour.",
+    onCombatStart: (state) => {
+      state.player.clones += 1;
+      if (typeof renderClones === "function") renderClones();
+    }
+  },
+  {
+    id: "relic_fumigene",
+    name: "Fumigène Tactique",
+    rarity: "uncommon",
+    affinity: "clones",
+    img: "relic_fumigene.png",
+    icon: "💨",
+    desc: "La 1re fois par combat qu'un clone est consommé ou dissipé : pioche 1 carte et gagne +4 Bouclier.",
+    onCombatStart: (state) => {
+      state._smokeBombUsed = false;
+    },
+    onCloneLost: (state) => {
+      if (state._smokeBombUsed) return;
+      state._smokeBombUsed = true;
+      state.player.shield += 4;
+      if (typeof drawCards === "function") drawCards(1);
+      if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", "Fumigène : +1 Carte · +4 🛡️", "shield");
+    }
+  },
+  {
+    id: "relic_parchemin_elements",
+    name: "Parchemin des Cinq Éléments",
+    rarity: "rare",
+    affinity: "tempo",
+    img: "relic_parchemin_elements.png",
+    icon: "⚡",
+    desc: "Le Triple Signe inflige 12 dégâts (au lieu de 7) et rend +3 PV.",
+    onTripleSign: (state) => {
+      state.player.hp = Math.min(state.player.maxHp, state.player.hp + 3);
+      if (typeof dealDamageToEnemy === "function") dealDamageToEnemy(5);
+      if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", "+3 PV (Parchemin)", "heal");
+    }
+  },
+  {
+    id: "relic_clochette",
+    name: "Clochette de Concentration",
+    rarity: "uncommon",
+    affinity: "tempo",
+    img: "relic_clochette.png",
+    icon: "🔔",
+    desc: "Chaque carte gardée en main par Rétention coûte 1 Chakra de moins au tour suivant.",
+    onCardRetained: (card) => {
+      if (card && card.cost > 0) {
+        card.cost = Math.max(0, card.cost - 1);
+      }
+    }
+  },
+  {
+    id: "relic_griffe_kyubi",
+    name: "Griffe du Renard à Neuf Queues",
+    rarity: "epic",
+    affinity: "kyubi",
+    img: "relic_griffe_kyubi.png",
+    icon: "🦊",
+    desc: "Tant que tes PV sont <= 50%, toutes tes attaques infligent +3 dégâts supplémentaires.",
+    lowHpAttackBonus: 3
+  },
+  {
+    id: "relic_ramen",
+    name: "Bol de Ramen Ichiraku",
+    rarity: "common",
+    affinity: "konoha",
+    img: "relic_ramen.png",
+    icon: "🍜",
+    desc: "Récupère +6 PV à la fin de chaque combat d'Élite ou de Boss.",
+    onEliteOrBossVictory: (state) => {
+      state.player.hp = Math.min(state.player.maxHp, state.player.hp + 6);
+      if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", "+6 PV (Ichiraku)", "heal");
     }
   }
 ];

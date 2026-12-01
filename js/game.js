@@ -49,6 +49,9 @@ function imagePath(originalPath) {
   if (filename.startsWith("card_")) {
     return `assets/cards/${filename.replace(/\.png$/, ".webp")}`;
   }
+  if (filename.startsWith("relic_")) {
+    return `assets/relics/${filename}`;
+  }
   return originalPath.includes('/') ? originalPath : `assets/characters/${filename}`;
 }
 
@@ -126,6 +129,7 @@ function preloadAllAssets() {
     "assets/backgrounds/bg_valley.jpg", "assets/backgrounds/bg_camp.jpg",
     "assets/backgrounds/bg_ruins.jpg", "assets/backgrounds/bg_cavern.jpg",
     ...CARDS_POOL.map(card => card.img),
+    ...(typeof RELICS_POOL !== "undefined" ? RELICS_POOL.map(r => r.img).filter(Boolean) : []),
     ...STAGES.flatMap(stage => stage.members ? stage.members.map(enemy => enemy.sprite) : [stage.sprite])
   ];
   const paths = [...new Set(names.map(imagePath).filter(Boolean))];
@@ -703,9 +707,7 @@ function loadStage(index) {
   state.player.nextAttackFree = false;
   renderClones();
 
-  if (activeRelic && activeRelic.onCombatStart) {
-    activeRelic.onCombatStart(state);
-  }
+  triggerRelicHook("onCombatStart", state);
 
   if (typeof Forest !== "undefined" && Forest.prepare) {
     Forest.prepare(stage);
@@ -830,7 +832,7 @@ function hitPlayer(amt) {
     state.player.hp = Math.max(0, state.player.hp - directHpDmg);
     spawnFloatingText("naruto-box", `-${directHpDmg}`, "damage");
     EventBus.emit("combat:hit", { targetBoxId: "naruto-box", amount: directHpDmg });
-    if (activeRelic && activeRelic.onDamage) activeRelic.onDamage(state);
+    triggerRelicHook("onDamage", state);
   }
   checkPlayerDeath();
 }
@@ -899,12 +901,14 @@ function playCard(idx) {
     state.player.clones -= card.cloneCost;
     renderClones();
     spawnVFX("smoke", "naruto-box");
+    triggerRelicHook("onCloneLost", state);
   }
 
   if (card.sacrificeAllClones) {
     const sacrificed = state.player.clones;
     state.player.clones = 0;
     renderClones();
+    if (sacrificed > 0) triggerRelicHook("onCloneLost", state);
     spawnVFX("smoke", "naruto-box");
     state.player.chakra += sacrificed;
     JuiceFX.popStat("chakra-display");
@@ -941,7 +945,7 @@ function playCard(idx) {
     triggerShake("naruto-box");
     spawnFloatingText("naruto-box", `-${card.selfDmg}`, "damage");
     EventBus.emit("combat:hit", { targetBoxId: "naruto-box", amount: card.selfDmg });
-    if (activeRelic && activeRelic.onDamage) activeRelic.onDamage(state);
+    triggerRelicHook("onDamage", state);
     if (checkPlayerDeath()) return;
   }
 
@@ -1023,7 +1027,7 @@ function playCard(idx) {
     document.getElementById("log").innerText = "Volonté du Feu éveillée !";
   }
 
-  let bonusDmg = (state.player.willOfFire && state.player.hp <= (state.player.maxHp / 2)) ? cfg.willOfFireBonus : 0;
+  let bonusDmg = ((state.player.willOfFire && state.player.hp <= (state.player.maxHp / 2)) ? cfg.willOfFireBonus : 0) + getRelicLowHpAttackBonus();
   let baseCardDmg = card.dmg || 0;
   if (card.lowHpDouble && state.player.hp <= (state.player.maxHp / 2)) {
     baseCardDmg *= 2;
@@ -1092,7 +1096,7 @@ function endTurn() {
   busy = true;
 
   if (state.player.clones > 0) {
-    const cDmg = state.player.clones * cfg.cloneDamagePerClone;
+    const cDmg = state.player.clones * (cfg.cloneDamagePerClone + getRelicCloneEndTurnBonus());
     dealDamageToEnemy(cDmg);
     AudioEngine.play("hit", { pitchMult: 1.08 });
     document.getElementById("log").innerText = `Les clones frappent pour ${cDmg} dégâts !`;
@@ -1112,6 +1116,7 @@ function endTurn() {
       if (c.channelBonus !== undefined) {
         c.channelBonus = (c.channelBonus || 0) + 1;
       }
+      triggerRelicHook("onCardRetained", c);
       retainedHand.push(c);
     } else {
       state.discard.push(c);
@@ -1203,8 +1208,10 @@ function endTurn() {
     }
 
     if (move.clearClones) {
+      const hadClones = state.player.clones > 0;
       state.player.clones = 0;
       renderClones();
+      if (hadClones) triggerRelicHook("onCloneLost", state);
       spawnVFX("smoke", "naruto-box");
       AudioEngine.play("clone");
       document.getElementById("log").innerText = "Grande Cataracte ! Tous tes clones sont balayés !";
@@ -1222,6 +1229,102 @@ function endTurn() {
   }, Math.max(totalAnimTime, 120));
 }
 
+
+function getOwnedRelicsList() {
+  if (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && RoguelikeMode.ownedRelicIds && RoguelikeMode.ownedRelicIds.size > 0) {
+    return (typeof RELICS_POOL !== "undefined" ? RELICS_POOL : []).filter(r => RoguelikeMode.ownedRelicIds.has(r.id));
+  }
+  return activeRelic ? [activeRelic] : [];
+}
+
+function triggerRelicHook(hookName, arg1, arg2) {
+  for (const relic of getOwnedRelicsList()) {
+    if (relic && typeof relic[hookName] === "function") {
+      relic[hookName](arg1, arg2);
+    }
+  }
+}
+
+function getRelicLowHpAttackBonus() {
+  if (!state || !state.player || state.player.hp > Math.floor(state.player.maxHp / 2)) return 0;
+  return getOwnedRelicsList().reduce((sum, r) => sum + (r.lowHpAttackBonus || 0), 0);
+}
+
+function getRelicCloneEndTurnBonus() {
+  return getOwnedRelicsList().some(r => r.id === "relic_bandeau_raye") ? 1 : 0;
+}
+
+function computeCardPreviewStats(card) {
+  const baseDmg = card.dmg || 0;
+  const baseShield = card.shield || 0;
+  let effectiveDmg = baseDmg;
+  let effectiveShield = baseShield;
+  let effectiveCost = card.cost;
+
+  if ((card.type === "attaque" || card.type === "taijutsu") && state.player.nextAttackFree) {
+    effectiveCost = 0;
+  }
+  if (card.cloneDiscount && state.player.clones >= 1 && effectiveCost >= card.cloneDiscount) {
+    effectiveCost -= card.cloneDiscount;
+  }
+
+  if (baseDmg > 0) {
+    if (card.lowHpDouble && state.player.hp <= Math.floor(state.player.maxHp / 2)) {
+      effectiveDmg *= 2;
+    }
+    if (card.scaleCardsPlayed) {
+      effectiveDmg += state.player.cardsPlayedThisTurn * (cfg.rasenganPerCardBonus || 3);
+    }
+    if (card.finisher && state.player.cardsPlayedThisTurn >= cfg.finisherMinCards) {
+      effectiveDmg += cfg.finisherBonusDmg;
+    }
+    if (card.id === "rendan") {
+      effectiveDmg += state.player.clones * (cfg.rendanCloneBonus || 4);
+    }
+    if (card.fumaBonus && state.player.clones >= (cfg.fumaCloneThreshold || 2)) {
+      effectiveDmg = cfg.fumaBonusDmg || 22;
+    }
+    if (state.player.willOfFire && state.player.hp <= Math.floor(state.player.maxHp / 2)) {
+      effectiveDmg += cfg.willOfFireBonus || 4;
+    }
+    effectiveDmg += getRelicLowHpAttackBonus();
+  }
+
+  if (baseShield > 0 || (card.finisher && state.player.cardsPlayedThisTurn >= cfg.finisherMinCards)) {
+    const comboShieldBonus = card.scaleShieldCardsPlayed
+      ? state.player.cardsPlayedThisTurn * (cfg.kawarimiEchoShieldPerCard || 3)
+      : 0;
+    const finisherShield = (card.finisher && state.player.cardsPlayedThisTurn >= cfg.finisherMinCards)
+      ? (cfg.finisherBonusShield || 5)
+      : 0;
+    const reduction = baseShield > 0 ? (state.player.resonance || 0) : 0;
+    effectiveShield = Math.max(0, baseShield + comboShieldBonus + finisherShield - reduction);
+  }
+
+  return { baseDmg, effectiveDmg, baseShield, effectiveShield, effectiveCost };
+}
+
+function formatDynamicCardDesc(card, stats) {
+  let desc = card.desc || "";
+  if (stats.baseDmg > 0 && stats.effectiveDmg !== stats.baseDmg) {
+    const cls = stats.effectiveDmg > stats.baseDmg ? "stat-buffed" : "stat-nerfed";
+    const arrow = stats.effectiveDmg > stats.baseDmg ? "▲" : "▼";
+    desc = desc.replace(
+      new RegExp(`\\b${stats.baseDmg}(\\s*dégâts)`, "i"),
+      `<span class="${cls}">${stats.effectiveDmg}${arrow}$1</span>`
+    );
+  }
+  if (stats.baseShield > 0 && stats.effectiveShield !== stats.baseShield) {
+    const cls = stats.effectiveShield > stats.baseShield ? "stat-buffed" : "stat-nerfed";
+    const arrow = stats.effectiveShield > stats.baseShield ? "▲" : "▼";
+    desc = desc.replace(
+      new RegExp(`(\\+?)${stats.baseShield}(\\s*(?:de\\s+)?Bouclier)`, "i"),
+      `$1<span class="${cls}">${stats.effectiveShield}${arrow}$2</span>`
+    );
+  }
+  return desc;
+}
+
 // ==========================================
 // 8. INTERFACE & CARTES
 // ==========================================
@@ -1236,10 +1339,9 @@ function renderHand() {
     el.className = `card card-${card.type} ${card.isCurse ? 'card-curse' : ''}`;
     el.onclick = () => playCard(i);
 
-    let displayCost = card.cost;
-    if ((card.type === "attaque" || card.type === "taijutsu") && state.player.nextAttackFree) {
-      displayCost = 0;
-    }
+    const preview = computeCardPreviewStats(card);
+    const displayCost = preview.effectiveCost;
+    const dynamicDesc = formatDynamicCardDesc(card, preview);
 
     let extraBadge = "";
     if (card.opening) extraBadge = `<span class="badge-tag">Ouverture</span>`;
@@ -1253,16 +1355,26 @@ function renderHand() {
     if (card.lowHpDouble) extraBadge = `<span class="badge-tag">Rage &le;50%</span>`;
     if (card.isCurse) extraBadge = `<span class="badge-tag badge-curse">Fléau</span>`;
 
+    let statPill = "";
+    if (preview.baseDmg > 0 && preview.effectiveDmg !== preview.baseDmg) {
+      const isUp = preview.effectiveDmg > preview.baseDmg;
+      statPill = `<span class="card-live-pill ${isUp ? 'pill-buffed' : 'pill-nerfed'}">${preview.effectiveDmg} DMG</span>`;
+    } else if (preview.baseShield > 0 && preview.effectiveShield !== preview.baseShield) {
+      const isUp = preview.effectiveShield > preview.baseShield;
+      statPill = `<span class="card-live-pill ${isUp ? 'pill-buffed' : 'pill-nerfed'}">${preview.effectiveShield} 🛡️</span>`;
+    }
+
     el.innerHTML = `
       <div class="card-top">
         <span class="card-title">${card.name}</span>
-        <span class="card-cost" style="${displayCost === 0 && card.cost > 0 ? 'color:#3fb950;' : ''}">${displayCost}</span>
+        <span class="card-cost" style="${displayCost < card.cost ? 'color:#3fb950;' : ''}">${displayCost}</span>
       </div>
       <div class="card-art">
         <img class="card-img-el" alt="${card.name}">
         <span class="card-art-placeholder" style="display:none;">${card.icon || "🎴"}</span>
+        ${statPill}
       </div>
-      <div class="card-desc">${card.desc}</div>
+      <div class="card-desc">${dynamicDesc}</div>
       <div class="card-footer-info">
         <span class="card-tag">${card.type}</span>
         ${extraBadge}
@@ -1289,7 +1401,15 @@ function updateUI() {
   const activePattern = (stage.hasPhase2 && state.enemy.inPhase2) ? stage.phase2Pattern : stage.pattern;
   const nextMove = activePattern[(state.enemy.turnCount - 1) % activePattern.length];
   const intentEl = document.getElementById("enemy-intent");
-  if (intentEl) intentEl.innerText = `Prépare : ${nextMove.intent}`;
+  if (intentEl) {
+    const incomingRaw = nextMove.multiHit ? (nextMove.multiHit * (nextMove.hitDmg || 0)) : (nextMove.dmg || 0);
+    if (incomingRaw > 0) {
+      const netHpLoss = Math.max(0, incomingRaw - (state.player.shield || 0));
+      intentEl.innerHTML = `Prépare : ${nextMove.intent} <span class="intent-net-tag ${netHpLoss === 0 ? 'net-blocked' : 'net-danger'}">(${netHpLoss === 0 ? 'Bloqué' : `-${netHpLoss} PV nets`})</span>`;
+    } else {
+      intentEl.innerText = `Prépare : ${nextMove.intent}`;
+    }
+  }
 
   if (typeof Forest !== "undefined" && Forest.render) Forest.render();
   updateCounters();

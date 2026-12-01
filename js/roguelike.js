@@ -310,7 +310,8 @@ const RoguelikeMode = {
         const card = document.createElement("button");
         card.type = "button";
         card.className = "rl-choice-card" + (this.selectedStarterRelicId === relic.id ? " selected" : "");
-        card.innerHTML = `<span class="rl-choice-title">🏺 ${relic.name}</span><span class="rl-choice-desc">${relic.desc}</span>`;
+        const iconHtml = relic.img ? `<img src="assets/relics/${relic.img}" class="relic-inline-icon" alt="${relic.name}">` : `<span>${relic.icon || "🏺"}</span>`;
+        card.innerHTML = `<span class="rl-choice-title" style="display:flex;align-items:center;gap:8px;">${iconHtml}<span>${relic.name}</span></span><span class="rl-choice-desc">${relic.desc}</span>`;
         card.onclick = () => {
           this.selectedStarterRelicId = relic.id;
           renderChoices();
@@ -573,6 +574,9 @@ const RoguelikeMode = {
     this.completedIds.add(node.id);
     this.runScore += node.type === "boss" ? 150 : node.type === "elite" ? 80 : 40;
 
+    if ((node.type === "elite" || node.type === "boss") && typeof triggerRelicHook === "function") {
+      triggerRelicHook("onEliteOrBossVictory", state);
+    }
     if (node.type === "elite") {
       this.elitesDefeated++;
       const unowned = (typeof RELICS_POOL !== "undefined" ? RELICS_POOL : []).filter(r => !this.ownedRelicIds.has(r.id));
@@ -608,9 +612,11 @@ const RoguelikeMode = {
       el.className = "card";
       el.style.borderColor = "#38bdf8";
       el.style.transform = "scale(1.04)";
+      const rIcon = relic.img ? `<img src="assets/relics/${relic.img}" class="relic-card-art" alt="${relic.name}">` : `<span style="font-size:34px;">${relic.icon || "🏺"}</span>`;
       el.innerHTML = `
         <div class="card-top"><span class="card-title" style="color:#38bdf8">${relic.name}</span></div>
-        <div class="card-desc" style="color:#f0f6fc; margin:10px 0;">${relic.desc}</div>
+        <div class="card-art" style="display:flex;align-items:center;justify-content:center;">${rIcon}</div>
+        <div class="card-desc" style="color:#f0f6fc; margin:6px 0;">${relic.desc}</div>
         <div class="card-tag">Relique Élite</div>
       `;
       el.onclick = () => {

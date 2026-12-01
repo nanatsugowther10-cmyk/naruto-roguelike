@@ -43,6 +43,7 @@ const JutsuFlow = {
         Forest.ensureTarget();
         dealDamageToEnemy(7);
       }
+      if (typeof triggerRelicHook === "function") triggerRelicHook("onTripleSign", state);
       if (typeof AudioEngine !== "undefined" && AudioEngine.play) AudioEngine.play("break");
       if (typeof EventBus !== "undefined" && EventBus.emit) EventBus.emit("combat:break");
       if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", "TRIPLE SIGNE !", "heal");

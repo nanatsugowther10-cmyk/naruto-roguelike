@@ -5,7 +5,7 @@
 // 1. Nouvelles cartes de récompense de l'Arc 4
 const ARC4_REWARDS = [
   {
-    id: "rasengan_parfait",
+    id: "rasengan_parfait", rarity: "epic", affinity: "clones",
     name: "Rasengan Parfait",
     cost: 2,
     dmg: 20,
@@ -17,7 +17,7 @@ const ARC4_REWARDS = [
     desc: "20 dégâts (perce le bouclier). Coûte 1 Chakra si tu as au moins 1 Clone actif."
   },
   {
-    id: "invocation_gamakichi",
+    id: "invocation_gamakichi", rarity: "rare", affinity: "clones",
     name: "Invocation : Gamakichi",
     cost: 1,
     clones: 2,
@@ -28,7 +28,7 @@ const ARC4_REWARDS = [
     desc: "Invoque 2 Clones et octroie +6 Bouclier."
   },
   {
-    id: "determination_hokage",
+    id: "determination_hokage", rarity: "rare", affinity: "kyubi",
     name: "Détermination du Hokage",
     cost: 0,
     exhaust: true,
@@ -110,7 +110,7 @@ const ARC4_STAGES = [
     secondPattern: [
       { intent: "Ailes Maudites · 18 dégâts et dissipe les clones", dmg: 18, clearClones: true },
       { intent: "Carapace Sombre · 16 bouclier", shield: 16 },
-      { intent: "Chidori Noir · 30 dégâts ; inflige 20 dégâts ce tour pour interrompre", dmg: 30, interrupt: 20 }
+      { intent: "Chidori Noir · 30 dégâts ; inflige 24 dégâts ce tour pour interrompre", dmg: 30, interrupt: 24 }
     ]
   }
 ];

@@ -1440,3 +1440,80 @@ body.bg-cavern {
   line-height: 1.4;
   color: #94a3b8;
 }
+
+
+/* ==========================================
+   PRÉVISUALISATION DYNAMIQUE DES CARTES & RELIQUES
+   ========================================== */
+.stat-buffed {
+  color: #4ade80;
+  font-weight: 800;
+  text-shadow: 0 0 8px rgba(74, 222, 128, 0.35);
+}
+
+.stat-nerfed {
+  color: #f87171;
+  font-weight: 800;
+  text-shadow: 0 0 8px rgba(248, 113, 113, 0.35);
+}
+
+.card-art {
+  position: relative;
+}
+
+.card-live-pill {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+}
+
+.card-live-pill.pill-buffed {
+  background: rgba(20, 83, 45, 0.92);
+  color: #4ade80;
+  border: 1px solid #4ade80;
+}
+
+.card-live-pill.pill-nerfed {
+  background: rgba(127, 29, 29, 0.92);
+  color: #f87171;
+  border: 1px solid #f87171;
+}
+
+.intent-net-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.intent-net-tag.net-blocked {
+  background: rgba(20, 83, 45, 0.75);
+  color: #4ade80;
+  border: 1px solid rgba(74, 222, 128, 0.45);
+}
+
+.intent-net-tag.net-danger {
+  background: rgba(127, 29, 29, 0.75);
+  color: #fca5a5;
+  border: 1px solid rgba(248, 113, 113, 0.45);
+}
+
+.relic-inline-icon {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.relic-card-art {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+}
