@@ -4,6 +4,7 @@
 const STORY_EVENTS_POOL = [
   {
     id: "ichiraku_stand",
+    img: "event_ichiraku.webp",
     arc: "Pays des Vagues · Halte imprévue",
     icon: "🍜",
     title: "Marchand Ambulant d'Ichiraku",
@@ -46,6 +47,7 @@ const STORY_EVENTS_POOL = [
   },
   {
     id: "rouleau_interdit",
+    img: "event_rouleau_interdit.webp",
     arc: "Forêt de la Mort · Cachette Ninja",
     icon: "📜",
     title: "Parchemin Scellé Abandonné",
@@ -89,6 +91,7 @@ const STORY_EVENTS_POOL = [
   },
   {
     id: "conseil_kakashi",
+    img: "event_conseil_kakashi.webp",
     arc: "Examen Chūnin · Vestiaires de l'Arène",
     icon: "⚡",
     title: "Briefing Tactique de Kakashi",
