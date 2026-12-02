@@ -877,7 +877,7 @@ function checkPlayerDeath() {
     overlay.style.display = "flex";
     document.getElementById("overlay-title").innerText = "DÉFAITE...";
     document.getElementById("overlay-title").style.color = "#ef4444";
-    document.getElementById("overlay-sub").innerText = "Naruto est tombé au combat. La mission a échoué.";
+    document.getElementById("overlay-sub").innerText = "Ton shinobi est tombé au combat. La mission a échoué.";
     const picker = document.getElementById("rewards-picker");
     picker.innerHTML = `<button id="end-turn-btn" style="padding:12px 28px; font-size:15px; background:#b91c1c;" onclick="location.reload()">Retourner au Menu</button>`;
     return true;
@@ -1253,7 +1253,7 @@ function endTurn() {
     spawnVFX("water_dragon");
     AudioEngine.play("water_dragon");
     JuiceFX.addTrauma(0.7);
-    document.getElementById("log").innerText = "🌊 SUIRYŪDAN NO JUTSU ! Le Dragon Aqueux percute violemment Naruto !";
+    document.getElementById("log").innerText = "🌊 SUIRYŪDAN NO JUTSU ! Le Dragon Aqueux percute violemment ton shinobi !";
 
     TimerManager.set(() => {
       if (!isGameOver) hitPlayer(state.enemy.channelSpellDmg || 28);

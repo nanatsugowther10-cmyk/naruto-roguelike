@@ -2388,3 +2388,18 @@ body.bg-cavern {
   opacity: 0.5;
   cursor: default;
 }
+
+
+/* ==========================================
+   TAILLE IMPOSANTE POUR LES BOSS SOLO (ARC 3 & ARC 4 : NEJI, OROCHIMARU, KISAME, ITACHI, KABUTO, SASUKE)
+   ========================================== */
+#forest-targets .forest-target:only-of-type {
+  max-width: 340px !important;
+  min-width: 240px !important;
+  padding: 14px 18px !important;
+}
+
+#forest-targets .forest-target:only-of-type .enemy-art-frame,
+#forest-targets .forest-target:only-of-type .enemy-portrait {
+  height: 245px !important;
+}

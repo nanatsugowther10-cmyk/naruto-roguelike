@@ -86,7 +86,7 @@ const CARDS_POOL = [
     clones: 0,
     selfDmg: 4,
     type: "kyubi",
-    desc: "14 dégâts brutaux, mais Naruto perd 4 PV.",
+    desc: "14 dégâts brutaux, mais tu perds 4 PV.",
     img: "card_kyubi.png",
     icon: "🦊"
   },
@@ -763,7 +763,7 @@ const RELICS_POOL = [
     affinity: "konoha",
     img: "relic_rouleau.png",
     icon: "📜",
-    desc: "Naruto gagne +1 point de Chakra maximum pour tout le run.",
+    desc: "Tu gagnes +1 point de Chakra maximum pour tout le run.",
     apply: (state) => { state.player.maxChakra += 1; state.player.chakra += 1; }
   },
   {
@@ -773,7 +773,7 @@ const RELICS_POOL = [
     affinity: "clones",
     img: "relic_gourde.png",
     icon: "🗡️",
-    desc: "Chaque fois que Naruto subit des dégâts, ses clones infligent +2 dégâts supplémentaires.",
+    desc: "Chaque fois que tu subis des dégâts, tes clones infligent +2 dégâts supplémentaires.",
     onDamage: (state) => {
       if (state.player.clones > 0 && state.enemy) {
         state.enemy.hp = Math.max(0, state.enemy.hp - 2);
