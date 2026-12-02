@@ -446,12 +446,20 @@ const SummonAllySystem = {
       videoEl.src = ally.videoSrc;
       videoEl.onloadeddata = () => {
         if (!this.isPlayingBanner) return;
+        if (this._bannerTimer) {
+          clearTimeout(this._bannerTimer);
+          this._bannerTimer = null;
+        }
         phEl.style.display = "none";
         videoEl.style.display = "block";
+        videoEl.playbackRate = 1.65;
         videoEl.play().catch(() => {
           videoEl.style.display = "none";
           phEl.style.display = "flex";
         });
+        this._bannerTimer = setTimeout(() => {
+          this.stopBanner(true);
+        }, 8000);
       };
       videoEl.onended = () => this.stopBanner(true);
       videoEl.onerror = () => {
