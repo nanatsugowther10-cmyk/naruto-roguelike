@@ -314,8 +314,8 @@ const RoguelikeMode = {
     mission:   { img: "assets/map/node_event.png",    icon: "📜", label: "Bureau Hokage", color: "#38bdf8" },
     fuja_hoin: { img: "assets/map/node_fuja_hoin.png",icon: "🔯", label: "Fūja Hōin", color: "#c084fc" },
     fuinjutsu: { img: "assets/map/node_fuinjutsu.png",icon: "🖋️", label: "Atelier Sceaux", color: "#f97316" },
-    fusion:    { img: "assets/map/node_fuinjutsu.png",icon: "⚗️", label: "Fusion Jutsu", color: "#ec4899" },
-    abyss:     { img: "assets/map/node_fuja_hoin.png",icon: "🌑", label: "Autel Abysse", color: "#f43f5e" },
+    fusion:    { img: "assets/map/node_fusion.png",icon: "⚗️", label: "Fusion Jutsu", color: "#ec4899" },
+    abyss:     { img: "assets/map/node_abyss.png",icon: "🌑", label: "Autel Abysse", color: "#f43f5e" },
     event:     { img: "assets/map/node_event.png",    icon: "📜", label: "Événement", color: "#38bdf8" },
     rest:      { img: "assets/map/node_rest.png",     icon: "🔥", label: "Campement", color: "#22c55e" },
     boss:      { img: "assets/map/node_boss.png",     icon: "👑", label: "Boss", color: "#a855f7" }

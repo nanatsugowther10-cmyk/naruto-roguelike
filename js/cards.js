@@ -309,7 +309,7 @@ const CARDS_POOL = [
     drawBonus: 1,
     type: "taijutsu",
     desc: "+5 Bouclier et pioche 1 carte.",
-    img: "card_poing.png",
+    img: "card_lee_lest.png",
     icon: "🏋️"
   },
   {
@@ -320,7 +320,7 @@ const CARDS_POOL = [
     finisher: true,
     type: "taijutsu",
     desc: "9 dégâts Taijutsu. [Finisher] Si >= 2 cartes jouées avant : +8 dégâts et +5 Bouclier.",
-    img: "card_poing.png",
+    img: "card_lee_ouragan.png",
     icon: "🌪️"
   },
   {
@@ -330,7 +330,7 @@ const CARDS_POOL = [
     dmg: 13,
     type: "taijutsu",
     desc: "13 dégâts de Taijutsu fulgurants.",
-    img: "card_2000poings.png",
+    img: "card_lee_lotus_recto.png",
     icon: "🪷"
   },
   {
@@ -342,7 +342,7 @@ const CARDS_POOL = [
     taijutsuBuff: 3,
     type: "buff",
     desc: "[Éphémère] Perds 4 PV. Toutes tes cartes Taijutsu infligent +3 dégâts ce combat.",
-    img: "card_volonte.png",
+    img: "card_lee_porte_vie.png",
     icon: "🔥"
   },
   {
@@ -354,7 +354,7 @@ const CARDS_POOL = [
     piercing: true,
     type: "taijutsu",
     desc: "Perds 4 PV. 24 dégâts Taijutsu directs perçant le bouclier.",
-    img: "card_2000poings.png",
+    img: "card_lee_lotus_verso.png",
     icon: "💥"
   },
 
@@ -366,7 +366,7 @@ const CARDS_POOL = [
     dmg: 10,
     type: "objet",
     desc: "Projette une volée de lames : 10 dégâts.",
-    img: "card_fuma.png",
+    img: "card_tenten_parchemin_kunai.png",
     icon: "📜"
   },
   {
@@ -377,7 +377,7 @@ const CARDS_POOL = [
     drawBonus: 1,
     type: "objet",
     desc: "+7 Bouclier et pioche 1 carte.",
-    img: "card_kawarimi.png",
+    img: "card_tenten_arsenal.png",
     icon: "🎒"
   },
   {
@@ -388,7 +388,7 @@ const CARDS_POOL = [
     scaleCardsPlayed: true,
     type: "objet",
     desc: "7 dégâts + 3 dégâts par carte déjà jouée ce tour.",
-    img: "card_fuma.png",
+    img: "card_tenten_chaine_shuriken.png",
     icon: "⚙️"
   },
   {
@@ -399,7 +399,7 @@ const CARDS_POOL = [
     exhaust: true,
     type: "objet",
     desc: "[Éphémère] Déluge d'armes ninja : 19 dégâts.",
-    img: "card_2000poings.png",
+    img: "card_tenten_barrage.png",
     icon: "🗡️"
   },
   {
@@ -410,7 +410,7 @@ const CARDS_POOL = [
     shield: 10,
     type: "objet",
     desc: "16 dégâts et +10 Bouclier grâce à la rotation d'armes.",
-    img: "card_assaut.png",
+    img: "card_tenten_dragon_lames.png",
     icon: "🐉"
   },
 
@@ -423,7 +423,7 @@ const CARDS_POOL = [
     clearMist: true,
     type: "attaque",
     desc: "10 dégâts de feu et dissipe le brouillard ennemi.",
-    img: "card_kyubi.png",
+    img: "card_sasuke_katon.png",
     icon: "🔥"
   },
   {
@@ -434,7 +434,7 @@ const CARDS_POOL = [
     drawBonus: 1,
     type: "chakra",
     desc: "+6 Bouclier et pioche 1 carte.",
-    img: "card_volonte.png",
+    img: "card_sasuke_sharingan.png",
     icon: "👁️"
   },
   {
@@ -445,7 +445,7 @@ const CARDS_POOL = [
     opening: true,
     type: "taijutsu",
     desc: "8 dégâts. [Ouverture] Si jouée en 1er ce tour : la prochaine attaque coûte 0 Chakra.",
-    img: "card_rendan.png",
+    img: "card_sasuke_lions.png",
     icon: "🦁"
   },
   {
@@ -456,7 +456,7 @@ const CARDS_POOL = [
     piercing: true,
     type: "attaque",
     desc: "20 dégâts foudroyants perçant le bouclier ennemi.",
-    img: "card_chakra_rouge.png",
+    img: "card_sasuke_chidori.png",
     icon: "⚡"
   },
   {
@@ -467,7 +467,7 @@ const CARDS_POOL = [
     scaleCardsPlayed: true,
     type: "attaque",
     desc: "14 dégâts + 3 dégâts par carte déjà jouée ce tour.",
-    img: "card_kyubi.png",
+    img: "card_sasuke_flamme_dragon.png",
     icon: "🐲"
   },
 
@@ -480,7 +480,7 @@ const CARDS_POOL = [
     openingDraw: 1,
     type: "taijutsu",
     desc: "4 dégâts. [Ouverture] Si jouée en 1er ce tour : pioche 1 carte.",
-    img: "card_poing.png",
+    img: "card_lee_balayage.png",
     icon: "👟"
   },
   {
@@ -491,7 +491,7 @@ const CARDS_POOL = [
     finisherShield: 4,
     type: "defense",
     desc: "+8 Bouclier (+4 Bouclier supplémentaires si >= 2 cartes jouées avant).",
-    img: "card_kawarimi.png",
+    img: "card_lee_garde_fer.png",
     icon: "🛡️"
   },
   {
@@ -502,7 +502,7 @@ const CARDS_POOL = [
     scaleCardsPlayed: true,
     type: "taijutsu",
     desc: "6 dégâts + 3 dégâts par carte déjà jouée ce tour.",
-    img: "card_rendan.png",
+    img: "card_lee_enchainement.png",
     icon: "⚡"
   },
   {
@@ -515,7 +515,7 @@ const CARDS_POOL = [
     exhaust: true,
     type: "chakra",
     desc: "[Éphémère] Perds 5 PV : gagne +2 Chakra et pioche 1 carte.",
-    img: "card_chakra_rouge.png",
+    img: "card_lee_porte_douleur.png",
     icon: "💢"
   },
   {
@@ -526,7 +526,7 @@ const CARDS_POOL = [
     scaleTaijutsuPlayed: 4,
     type: "taijutsu",
     desc: "16 dégâts + 4 dégâts par carte Taijutsu jouée ce tour.",
-    img: "card_2000poings.png",
+    img: "card_lee_paon_matinal.png",
     icon: "🦚"
   },
 
@@ -539,7 +539,7 @@ const CARDS_POOL = [
     piercing: true,
     type: "objet",
     desc: "4 dégâts directs perçant le bouclier.",
-    img: "card_senbon.png",
+    img: "card_tenten_senbons.png",
     icon: "🪡"
   },
   {
@@ -551,7 +551,7 @@ const CARDS_POOL = [
     channelBonus: 0,
     type: "defense",
     desc: "+8 Bouclier. [Rétention] Gagne +2 Bouclier par tour conservé en main.",
-    img: "card_kawarimi.png",
+    img: "card_tenten_dome_boucliers.png",
     icon: "🔰"
   },
   {
@@ -563,7 +563,7 @@ const CARDS_POOL = [
     drawBonus: 1,
     type: "objet",
     desc: "+7 Bouclier, dissipe le brouillard ennemi et pioche 1 carte.",
-    img: "card_feinte_kunai.png",
+    img: "card_tenten_fumigene.png",
     icon: "💨"
   },
   {
@@ -574,7 +574,7 @@ const CARDS_POOL = [
     exhaust: true,
     type: "chakra",
     desc: "[Éphémère] Ajoute en main 2 cartes Objet aléatoires avec -1 coût.",
-    img: "card_parchemin_scelle.png",
+    img: "card_tenten_artillerie.png",
     icon: "📦"
   },
   {
@@ -585,7 +585,7 @@ const CARDS_POOL = [
     objectSynergyShield: 8,
     type: "objet",
     desc: "22 dégâts (+8 Bouclier si tu as déjà joué un Objet ce tour).",
-    img: "card_assaut.png",
+    img: "card_tenten_six_chemins.png",
     icon: "🏺"
   },
 
@@ -598,7 +598,7 @@ const CARDS_POOL = [
     openingShield: 3,
     type: "attaque",
     desc: "4 dégâts. [Ouverture] Si jouée en 1er ce tour : +3 Bouclier.",
-    img: "card_fuma.png",
+    img: "card_sasuke_shuriken_furtif.png",
     icon: "✴️"
   },
   {
@@ -609,7 +609,7 @@ const CARDS_POOL = [
     clutchShieldBonus: 5,
     type: "defense",
     desc: "+8 Bouclier (+13 au total si tes PV sont <= 75%).",
-    img: "card_kawarimi.png",
+    img: "card_sasuke_garde_uchiwa.png",
     icon: "🪭"
   },
   {
@@ -620,7 +620,7 @@ const CARDS_POOL = [
     shieldBreakerBonus: 4,
     type: "attaque",
     desc: "11 dégâts (+4 dégâts si l'ennemi possède du Bouclier).",
-    img: "card_kyubi.png",
+    img: "card_sasuke_balsamine.png",
     icon: "🔥"
   },
   {
@@ -633,7 +633,7 @@ const CARDS_POOL = [
     exhaust: true,
     type: "chakra",
     desc: "[Rétention · Éphémère] +6 Bouclier et rend +2 Chakra à l'utilisation.",
-    img: "card_volonte.png",
+    img: "card_sasuke_anticipation.png",
     icon: "👁️"
   },
   {
@@ -645,7 +645,7 @@ const CARDS_POOL = [
     piercing: true,
     type: "attaque",
     desc: "15 dégâts perçant le bouclier et +12 Bouclier électrique.",
-    img: "card_chakra_rouge.png",
+    img: "card_sasuke_chidori_nagashi.png",
     icon: "🌩️"
   }
 ];
