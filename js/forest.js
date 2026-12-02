@@ -202,6 +202,10 @@ const Forest = {
     busy = true;
     // Each clone makes a separate strike: useful for removing illusion doubles.
     for (let i = 0; i < state.player.clones && this.alive().length; i++) { this.ensureTarget(); dealDamageToEnemy(3); }
+    if (state.player.clones > 0 && typeof SummonAllySystem !== "undefined" && SummonAllySystem.getActiveDuoSynergy && SummonAllySystem.getActiveDuoSynergy()?.id === "duo_naruto_gamakichi") {
+      state.player.shield += state.player.clones;
+      spawnFloatingText("naruto-box", `Duo Crapauds : +${state.player.clones} 🛡️`, "shield");
+    }
     if (!this.alive().length) { busy = false; this.completed = true; handleStageVictory(); return; }
     const retained = [];
     for (const c of state.hand) {

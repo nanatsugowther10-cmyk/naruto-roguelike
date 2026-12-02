@@ -179,14 +179,21 @@ const EventEngine = {
       `;
       btn.onclick = () => {
         if (!this.active) return;
-        this.active = false;
-        modal.style.display = "none";
-        ch.apply();
-        updateUI();
-        saveGame();
-        const cb = this.pendingCallback;
-        this.pendingCallback = null;
-        if (cb) cb();
+        const finishEvent = () => {
+          this.active = false;
+          modal.style.display = "none";
+          updateUI();
+          saveGame();
+          const cb = this.pendingCallback;
+          this.pendingCallback = null;
+          if (cb) cb();
+        };
+        if (ch.deferClose) {
+          ch.apply(finishEvent);
+        } else {
+          ch.apply();
+          finishEvent();
+        }
       };
       choicesBox.appendChild(btn);
     });

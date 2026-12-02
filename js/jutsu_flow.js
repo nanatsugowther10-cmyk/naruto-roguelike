@@ -173,7 +173,8 @@ const JutsuFlow = {
     } else if (hero.id === "sasuke") {
       const lastDmg = (state.enemy && state.enemy.lastAttackDmg) ? state.enemy.lastAttackDmg : 8;
       state.player.chakra -= cost;
-      this.abilityCooldown = 3;
+      const hasKakashiDuo = typeof SummonAllySystem !== "undefined" && SummonAllySystem.getActiveDuoSynergy && SummonAllySystem.getActiveDuoSynergy()?.id === "duo_sasuke_kakashi";
+      this.abilityCooldown = hasKakashiDuo ? 2 : 3;
       const copiedCard = {
         id: "sharingan_copy",
         owner: "sasuke",
@@ -183,6 +184,7 @@ const JutsuFlow = {
         exhaust: true,
         temporary: true,
         type: "attaque",
+        img: "card_copie_sharingan.png",
         icon: "👁️",
         desc: `[Sharingan] Copie la dernière attaque ennemie : inflige ${lastDmg} dégâts. Éphémère.`
       };

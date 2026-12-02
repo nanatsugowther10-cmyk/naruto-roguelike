@@ -142,41 +142,57 @@ const ROGUELIKE_EXCLUSIVE_EVENTS = [
       {
         title: "Recruter Gamakichi (CD 2t : +2 Clones & +4 Bouclier)",
         sub: "Assigne Gamakichi comme allié de soutien actif.",
-        apply() {
-          if (typeof SummonAllySystem !== "undefined") SummonAllySystem.setAlly("gamakichi");
-          RoguelikeMode.selectedAllyId = "gamakichi";
-          AudioEngine.play("clone");
-          spawnFloatingText("naruto-box", "Soutien : Gamakichi", "heal");
+        deferClose: true,
+        apply(done) {
+          if (typeof SummonAllySystem !== "undefined" && SummonAllySystem.recruitWithConfirm) {
+            SummonAllySystem.recruitWithConfirm("gamakichi", () => {
+              AudioEngine.play("clone");
+              spawnFloatingText("naruto-box", "Soutien : Gamakichi", "heal");
+              if (done) done();
+            });
+          } else if (done) done();
         }
       },
       {
         title: "Recruter Shikamaru (CD 3t : +10 Bouclier, +1 Carte, 6 DMG)",
         sub: "Assigne Shikamaru Nara comme allié de soutien actif.",
-        apply() {
-          if (typeof SummonAllySystem !== "undefined") SummonAllySystem.setAlly("shikamaru");
-          RoguelikeMode.selectedAllyId = "shikamaru";
-          AudioEngine.play("block");
-          spawnFloatingText("naruto-box", "Soutien : Shikamaru", "heal");
+        deferClose: true,
+        apply(done) {
+          if (typeof SummonAllySystem !== "undefined" && SummonAllySystem.recruitWithConfirm) {
+            SummonAllySystem.recruitWithConfirm("shikamaru", () => {
+              AudioEngine.play("block");
+              spawnFloatingText("naruto-box", "Soutien : Shikamaru", "heal");
+              if (done) done();
+            });
+          } else if (done) done();
         }
       },
       {
         title: "Recruter Sakura (CD 3t : +8 PV, dissipe 1 Fléau, 8 DMG)",
         sub: "Assigne Sakura Haruno comme allié de soutien actif.",
-        apply() {
-          if (typeof SummonAllySystem !== "undefined") SummonAllySystem.setAlly("sakura");
-          RoguelikeMode.selectedAllyId = "sakura";
-          AudioEngine.play("kyubi");
-          spawnFloatingText("naruto-box", "Soutien : Sakura", "heal");
+        deferClose: true,
+        apply(done) {
+          if (typeof SummonAllySystem !== "undefined" && SummonAllySystem.recruitWithConfirm) {
+            SummonAllySystem.recruitWithConfirm("sakura", () => {
+              AudioEngine.play("kyubi");
+              spawnFloatingText("naruto-box", "Soutien : Sakura", "heal");
+              if (done) done();
+            });
+          } else if (done) done();
         }
       },
       {
         title: "Recruter Kakashi (CD 4t : 16 DMG perçants & +1 Chakra)",
         sub: "Assigne Kakashi Hatake comme allié de soutien actif.",
-        apply() {
-          if (typeof SummonAllySystem !== "undefined") SummonAllySystem.setAlly("kakashi");
-          RoguelikeMode.selectedAllyId = "kakashi";
-          AudioEngine.play("break");
-          spawnFloatingText("naruto-box", "Soutien : Kakashi", "heal");
+        deferClose: true,
+        apply(done) {
+          if (typeof SummonAllySystem !== "undefined" && SummonAllySystem.recruitWithConfirm) {
+            SummonAllySystem.recruitWithConfirm("kakashi", () => {
+              AudioEngine.play("break");
+              spawnFloatingText("naruto-box", "Soutien : Kakashi", "heal");
+              if (done) done();
+            });
+          } else if (done) done();
         }
       }
     ]
@@ -291,7 +307,7 @@ const RoguelikeMode = {
   maxRelicSlots: 2,
   rerollsRemaining: 0,
   selectedHeroId: "naruto",
-  selectedAllyId: "gamakichi",
+  selectedAllyId: null,
   selectedModifierId: "standard",
   selectedStarterRelicId: "bandeau",
   selectedRank: 0,
@@ -698,10 +714,7 @@ const RoguelikeMode = {
           <div class="rl-setup-label">2. Relique de départ</div>
           <div class="rl-setup-grid" id="rl-starter-relics"></div>
         </div>
-        <div class="rl-setup-section">
-          <div class="rl-setup-label">3. Soutien Tactique / Invocation Active (1 Slot Allié)</div>
-          <div class="rl-setup-grid" id="rl-starter-allies"></div>
-        </div>
+        
         <div class="rl-setup-section">
           <div class="rl-setup-label">4. Modificateur de Run</div>
           <div class="rl-setup-grid" id="rl-run-modifiers"></div>
@@ -895,8 +908,12 @@ const RoguelikeMode = {
     const narutoImg = document.getElementById("naruto-img");
     if (narutoImg) resolveImgSrc(narutoImg, hero && hero.sprite ? hero.sprite : "naruto.png");
 
+    this.selectedAllyId = null;
     if (typeof SummonAllySystem !== "undefined") {
-      SummonAllySystem.setAlly(this.selectedAllyId || "gamakichi");
+      SummonAllySystem.setAlly(null, false);
+    }
+    if (typeof TacticalScrollsBag !== "undefined") {
+      TacticalScrollsBag.reset();
     }
 
     this.generateMap();
@@ -1175,6 +1192,13 @@ const RoguelikeMode = {
     }
     if (this.evolvedRelicIds && this.evolvedRelicIds.has("griffe_kyubi")) {
       state.player.hp = Math.min(state.player.maxHp, state.player.hp + 3);
+    }
+    if (typeof SummonAllySystem !== "undefined" && SummonAllySystem.getActiveDuoSynergy && SummonAllySystem.getActiveDuoSynergy()?.id === "duo_lee_sakura") {
+      state.player.hp = Math.min(state.player.maxHp, state.player.hp + 4);
+    }
+    if (typeof TacticalScrollsBag !== "undefined" && TacticalScrollsBag.hasFreeSlot() && typeof TACTICAL_SCROLLS_POOL !== "undefined" && Math.random() < 0.35) {
+      const drop = TACTICAL_SCROLLS_POOL[Math.floor(Math.random() * TACTICAL_SCROLLS_POOL.length)];
+      TacticalScrollsBag.addScroll(drop.id);
     }
     // Gains de Ryō selon la difficulté du combat
     const ryoGain = node.type === "boss" ? 50 : node.type === "elite" ? 30 : 15;
@@ -1723,6 +1747,7 @@ const RoguelikeMode = {
 
       modal.innerHTML = `<div class="modal-box roguelike-map-box" style="max-width:860px;width:100%;">
         <div class="event-badge">Art des Sceaux Uzumaki · Gravure sur Technique</div>
+        <div class="event-art-wrap" style="display:flex;max-height:175px;margin-bottom:10px;"><img src="assets/events/fuinjutsu_workshop.webp" class="event-art-img" style="height:175px;" alt="Atelier" onerror="this.parentElement.style.display='none'"></div>
         <h2>🖋️ Atelier de Fūinjutsu</h2>
         <p>Choisis un Sceau d'encre puis sélectionne une technique compatible de ton deck pour le graver (1 sceau max par carte).</p>
         <div class="rl-setup-section">
@@ -1980,6 +2005,50 @@ const RoguelikeMode = {
         purgeBox.appendChild(purifyBtn);
       }
 
+      if (typeof TACTICAL_SCROLLS_POOL !== "undefined" && typeof TacticalScrollsBag !== "undefined") {
+        const scrollOffer = TACTICAL_SCROLLS_POOL[Math.floor(Math.random() * TACTICAL_SCROLLS_POOL.length)];
+        const canBuyScroll = TacticalScrollsBag.hasFreeSlot() && this.ryo >= scrollOffer.price;
+        const scrollBtn = document.createElement("button");
+        scrollBtn.type = "button";
+        scrollBtn.className = "rl-choice-card";
+        scrollBtn.disabled = !canBuyScroll;
+        if (!canBuyScroll) scrollBtn.style.opacity = "0.52";
+        scrollBtn.innerHTML = `<span class="rl-choice-title">${scrollOffer.icon} ${scrollOffer.name} (${scrollOffer.price} Ryō)</span><span class="rl-choice-desc">${TacticalScrollsBag.hasFreeSlot() ? scrollOffer.desc : "Sacoche pleine (2/2 objets max)."}</span>`;
+        if (canBuyScroll) {
+          scrollBtn.onclick = () => {
+            if (TacticalScrollsBag.addScroll(scrollOffer.id)) {
+              this.ryo -= scrollOffer.price;
+              this.updateRelicsHud();
+              renderShop();
+            }
+          };
+        }
+        purgeBox.appendChild(scrollBtn);
+      }
+
+      if (typeof SUMMON_ALLIES_POOL !== "undefined" && typeof SummonAllySystem !== "undefined") {
+        const availableAllies = SUMMON_ALLIES_POOL.filter(a => a.id !== SummonAllySystem.activeAllyId && (typeof ShinobiMetaXP === "undefined" || ShinobiMetaXP.isAllyUnlocked(a.id)));
+        if (availableAllies.length > 0) {
+          const offeredAlly = availableAllies[0];
+          const allyPrice = 60;
+          const allyBtn = document.createElement("button");
+          allyBtn.type = "button";
+          allyBtn.className = "rl-choice-card";
+          allyBtn.disabled = this.ryo < allyPrice;
+          if (this.ryo < allyPrice) allyBtn.style.opacity = "0.52";
+          allyBtn.innerHTML = `<span class="rl-choice-title">🤝 Recruter ${offeredAlly.name} (${allyPrice} Ryō)</span><span class="rl-choice-desc">${offeredAlly.desc}</span>`;
+          allyBtn.onclick = () => {
+            if (this.ryo < allyPrice) return;
+            SummonAllySystem.recruitWithConfirm(offeredAlly.id, () => {
+              this.ryo -= allyPrice;
+              this.updateRelicsHud();
+              renderShop();
+            });
+          };
+          purgeBox.appendChild(allyBtn);
+        }
+      }
+
       modal.querySelector("#rl-shop-leave-btn").onclick = () => {
         modal.style.display = "none";
         this.completedIds.add(node.id);
@@ -2153,13 +2222,24 @@ const RoguelikeMode = {
   },
 
   abandonRun() {
+    const wasActive = this.active;
     this.active = false;
+    const mainMenu = document.getElementById("main-menu");
+    if (mainMenu) {
+      mainMenu.style.display = "flex";
+      mainMenu.style.zIndex = "999";
+    }
+    if (typeof MenuController !== "undefined" && MenuController.backToRoot) {
+      MenuController.backToRoot();
+    }
     this.closeMapModal();
     const setupModal = document.getElementById("roguelike-setup-modal");
     if (setupModal) setupModal.style.display = "none";
     const merchantModal = document.getElementById("roguelike-merchant-modal");
     if (merchantModal) merchantModal.style.display = "none";
-    location.reload();
+    if (wasActive) {
+      location.reload();
+    }
   }
 };
 

@@ -1,3 +1,177 @@
+
+const DUO_SYNERGIES = [
+  {
+    id: "duo_naruto_gamakichi",
+    heroId: "naruto",
+    allyId: "gamakichi",
+    name: "Lien des Crapauds (Naruto × Gamakichi)",
+    shortLabel: "🐸 Lien des Crapauds",
+    desc: "+1 Bouclier par Clone actif à la fin de chaque tour."
+  },
+  {
+    id: "duo_sasuke_kakashi",
+    heroId: "sasuke",
+    allyId: "kakashi",
+    name: "Héritage du Sharingan (Sasuke × Kakashi)",
+    shortLabel: "⚡ Héritage Sharingan",
+    desc: "Recharge d'Anticipation Sharingan réduite à 2 tours et +2 dégâts sur tes cartes Attaque."
+  },
+  {
+    id: "duo_lee_sakura",
+    heroId: "lee",
+    allyId: "sakura",
+    name: "Soutien de la Jeunesse (Lee × Sakura)",
+    shortLabel: "🌸 Soutien Jeunesse",
+    desc: "+4 PV soignés automatiquement après chaque victoire de combat."
+  },
+  {
+    id: "duo_tenten_shikamaru",
+    heroId: "tenten",
+    allyId: "shikamaru",
+    name: "Stratégie & Arsenal (Tenten × Shikamaru)",
+    shortLabel: "🦌 Stratégie Arsenal",
+    desc: "La 1re carte Objet jouée chaque tour octroie +4 Bouclier."
+  }
+];
+
+// ==========================================
+// OBJETS CONSOMMABLES À USAGE UNIQUE (PARCHEMINS TACTIQUES — INSPIRÉ DES POTIONS STS)
+// ==========================================
+const TACTICAL_SCROLLS_POOL = [
+  {
+    id: "scroll_elixir_soldat",
+    name: "Pilule du Soldat Concentrée",
+    icon: "💊",
+    price: 35,
+    desc: "[Usage unique · 0 Chakra] Restaure +2 Chakra immédiatement ce tour et pioche 1 carte.",
+    use() {
+      state.player.chakra += 2;
+      if (typeof drawCards === "function") drawCards(1);
+      if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", "+2 Chakra · +1 Carte", "heal");
+    }
+  },
+  {
+    id: "scroll_invocation_gamabunta",
+    name: "Parchemin : Écrasement de Gamabunta",
+    icon: "🐸",
+    price: 45,
+    desc: "[Usage unique · 0 Chakra] Soutien temporaire : inflige 20 dégâts perçants à la cible.",
+    use() {
+      if (typeof Forest !== "undefined" && Forest.active && Forest.active()) Forest.ensureTarget();
+      if (typeof dealDamageToEnemy === "function") dealDamageToEnemy(20, true);
+      if (typeof spawnFloatingText === "function") spawnFloatingText("enemy-box", "Gamabunta : 20 DMG !", "damage");
+    }
+  },
+  {
+    id: "scroll_baume_tsunade",
+    name: "Onguent Médical de Tsunade",
+    icon: "🧪",
+    price: 40,
+    desc: "[Usage unique · 0 Chakra] Soigne +15 PV et dissipe tous les Fléaux de ta main.",
+    use() {
+      state.player.hp = Math.min(state.player.maxHp, state.player.hp + 15);
+      state.hand = state.hand.filter(c => !c.isCurse);
+      if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", "+15 PV · Purifié", "heal");
+    }
+  },
+  {
+    id: "scroll_sceau_fer",
+    name: "Parchemin d'Armure de Sable",
+    icon: "🏜️",
+    price: 35,
+    desc: "[Usage unique · 0 Chakra] Octroie +16 Bouclier instantanément.",
+    use() {
+      state.player.shield += 16;
+      if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", "+16 🛡️", "shield");
+    }
+  },
+  {
+    id: "scroll_kage_bunshin_massif",
+    name: "Rouleau Interdit : Multiclonage",
+    icon: "📜",
+    price: 40,
+    desc: "[Usage unique · 0 Chakra] Invoque immédiatement +3 Clones actifs.",
+    use() {
+      state.player.clones += 3;
+      if (typeof renderClones === "function") renderClones();
+      if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", "+3 Clones", "heal");
+    }
+  }
+];
+
+const TacticalScrollsBag = {
+  maxSlots: 2,
+  slots: [null, null],
+
+  reset() {
+    this.slots = [null, null];
+    this.render();
+  },
+
+  addScroll(scrollId) {
+    const item = TACTICAL_SCROLLS_POOL.find(s => s.id === scrollId);
+    if (!item) return false;
+    const emptyIdx = this.slots.findIndex(s => s === null);
+    if (emptyIdx === -1) return false;
+    this.slots[emptyIdx] = { ...item };
+    this.render();
+    return true;
+  },
+
+  hasFreeSlot() {
+    return this.slots.some(s => s === null);
+  },
+
+  useSlot(idx) {
+    if (typeof isGameOver !== "undefined" && isGameOver) return;
+    if (typeof busy !== "undefined" && busy) return;
+    if (typeof storyPhase !== "undefined" && storyPhase !== "combat") return;
+    const item = this.slots[idx];
+    if (!item) return;
+
+    this.slots[idx] = null;
+    if (typeof AudioEngine !== "undefined" && AudioEngine.play) AudioEngine.play("kyubi");
+    if (typeof JuiceFX !== "undefined" && JuiceFX.addTrauma) JuiceFX.addTrauma(0.3);
+    item.use();
+    const logEl = document.getElementById("log");
+    if (logEl) logEl.innerText = `${item.icon} Objet utilisé : ${item.name} !`;
+    this.render();
+    if (typeof renderHand === "function") renderHand();
+    if (typeof updateUI === "function") updateUI();
+    if (typeof Forest !== "undefined" && Forest.active && Forest.active() && Forest.afterCard) {
+      Forest.afterCard();
+    } else if (state.enemy && state.enemy.hp <= 0 && typeof handleStageVictory === "function") {
+      handleStageVictory();
+    }
+  },
+
+  render() {
+    const topCenter = document.getElementById("top-bar-center");
+    if (!topCenter) return;
+    let bar = document.getElementById("tactical-scrolls-bar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "tactical-scrolls-bar";
+      topCenter.appendChild(bar);
+    }
+    const isRL = typeof RoguelikeMode !== "undefined" && RoguelikeMode.active;
+    bar.style.display = isRL ? "inline-flex" : "none";
+    if (!isRL) return;
+
+    const inCombat = typeof storyPhase !== "undefined" && storyPhase === "combat" && !isGameOver && !busy;
+    bar.innerHTML = this.slots.map((item, i) => {
+      if (!item) {
+        return `<span class="tactical-scroll-slot empty" title="Emplacement d'objet unique vide (2 max)">📜 Vide</span>`;
+      }
+      return `<button type="button" class="tactical-scroll-slot filled" data-slot="${i}" ${inCombat ? "" : "disabled"} title="${item.name} : ${item.desc}">${item.icon} ${item.name.split(" ")[0]}</button>`;
+    }).join("");
+
+    bar.querySelectorAll(".tactical-scroll-slot.filled").forEach(btn => {
+      btn.onclick = () => this.useSlot(Number(btn.dataset.slot));
+    });
+  }
+};
+
 // ==========================================
 // SLOT D'INVOCATION / SOUTIEN TACTIQUE (BANDEAU VIDÉO + FALLBACK SPRITE)
 // ==========================================
@@ -24,10 +198,92 @@ const SummonAllySystem = {
     } catch (_) {}
   },
 
-  setAlly(allyId) {
+  getActiveDuoSynergy() {
+    if (!this.activeAllyId) return null;
+    const heroId = (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && RoguelikeMode.selectedHeroId)
+      ? RoguelikeMode.selectedHeroId
+      : "naruto";
+    return DUO_SYNERGIES.find(d => d.heroId === heroId && d.allyId === this.activeAllyId) || null;
+  },
+
+  showDuoDiscoveryBanner(duo) {
+    if (!duo) return;
+    if (typeof AudioEngine !== "undefined" && AudioEngine.play) AudioEngine.play("break");
+    let toast = document.getElementById("duo-discovery-toast");
+    if (!toast) {
+      toast = document.createElement("div");
+      toast.id = "duo-discovery-toast";
+      document.body.appendChild(toast);
+    }
+    toast.innerHTML = `
+      <div class="duo-toast-badge">✨ SYNERGIE DUO SECRÈTE ACTIVÉE !</div>
+      <div class="duo-toast-title">${duo.name}</div>
+      <div class="duo-toast-desc">${duo.desc}</div>
+    `;
+    toast.classList.add("visible");
+    clearTimeout(this._duoToastTimer);
+    this._duoToastTimer = setTimeout(() => {
+      toast.classList.remove("visible");
+    }, 5500);
+  },
+
+  setAlly(allyId, notifyDuo = true) {
+    const prevId = this.activeAllyId;
     this.activeAllyId = allyId || null;
     this.cooldownRemaining = 0;
     this.renderSlot();
+    if (notifyDuo && this.activeAllyId && this.activeAllyId !== prevId) {
+      const duo = this.getActiveDuoSynergy();
+      if (duo) this.showDuoDiscoveryBanner(duo);
+    }
+  },
+
+  recruitWithConfirm(newAllyId, onConfirmed) {
+    const newAlly = (typeof SUMMON_ALLIES_POOL !== "undefined" ? SUMMON_ALLIES_POOL : []).find(a => a.id === newAllyId);
+    if (!newAlly) return;
+    const curAlly = this.getActiveAlly();
+
+    const applyRecruit = () => {
+      this.setAlly(newAllyId, true);
+      if (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active) {
+        RoguelikeMode.selectedAllyId = newAllyId;
+      }
+      if (typeof onConfirmed === "function") onConfirmed(newAlly);
+    };
+
+    if (!curAlly || curAlly.id === newAllyId) {
+      applyRecruit();
+      return;
+    }
+
+    let modal = document.getElementById("ally-replace-confirm-modal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "ally-replace-confirm-modal";
+      document.body.appendChild(modal);
+    }
+
+    modal.innerHTML = `<div class="modal-box roguelike-map-box" style="max-width:520px;width:100%;border-color:#f59e0b;">
+      <div class="event-badge" style="color:#fbbf24;border-color:rgba(251,191,36,0.45);">⚠️ Emplacement de Soutien Occupé</div>
+      <h2>Remplacer ton compagnon actif ?</h2>
+      <p style="line-height:1.55;">
+        Tu es déjà accompagné par <strong>${curAlly.icon} ${curAlly.name}</strong>.<br>
+        Si tu recrutes <strong>${newAlly.icon} ${newAlly.name}</strong>, tu vas <strong>perdre ${curAlly.name}</strong> (ainsi que son bonus de Duo éventuel) pour le reste du run.
+      </p>
+      <div class="rl-map-footer" style="gap:10px;margin-top:16px;">
+        <button type="button" class="menu-btn menu-btn-back" id="ally-replace-cancel">Garder ${curAlly.name}</button>
+        <button type="button" class="menu-btn primary-btn" style="padding:10px 20px;" id="ally-replace-ok">Remplacer par ${newAlly.name}</button>
+      </div>
+    </div>`;
+
+    modal.querySelector("#ally-replace-cancel").onclick = () => {
+      modal.style.display = "none";
+    };
+    modal.querySelector("#ally-replace-ok").onclick = () => {
+      modal.style.display = "none";
+      applyRecruit();
+    };
+    modal.style.display = "flex";
   },
 
   getActiveAlly() {
@@ -87,6 +343,7 @@ const SummonAllySystem = {
       <button type="button" class="ally-trigger-btn" id="ally-trigger-btn" title="${ally.desc}" ${(!ready || locked) ? "disabled" : ""}>
         ${ready ? `⚡ ${ally.name.split(" ")[0]}` : `⏳ ${this.cooldownRemaining}t`}
       </button>
+      ${this.getActiveDuoSynergy() ? `<div class="ally-duo-badge" title="${this.getActiveDuoSynergy().name} : ${this.getActiveDuoSynergy().desc}">${this.getActiveDuoSynergy().shortLabel}</div>` : ""}
     `;
 
     const imgEl = slot.querySelector("#ally-slot-img");

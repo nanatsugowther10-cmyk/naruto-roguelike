@@ -1102,6 +1102,19 @@ function playCard(idx) {
     state.player.shield += card.objectSynergyShield;
     spawnFloatingText("naruto-box", `Synergie : +${card.objectSynergyShield} 🛡️`, "shield");
   }
+  if (card.type === "objet" && (state.player.objectsPlayedThisTurn || 0) === 0 && typeof SummonAllySystem !== "undefined" && SummonAllySystem.getActiveDuoSynergy) {
+    const duo = SummonAllySystem.getActiveDuoSynergy();
+    if (duo && duo.id === "duo_tenten_shikamaru") {
+      state.player.shield += 4;
+      spawnFloatingText("naruto-box", "Duo Arsenal : +4 🛡️", "shield");
+    }
+  }
+  if (card.type === "attaque" && typeof SummonAllySystem !== "undefined" && SummonAllySystem.getActiveDuoSynergy) {
+    const duo = SummonAllySystem.getActiveDuoSynergy();
+    if (duo && duo.id === "duo_sasuke_kakashi") {
+      bonusDmg += 2;
+    }
+  }
   if (card.spawnDiscountedObjects) {
     const objPool = (typeof CARDS_POOL !== "undefined" ? CARDS_POOL : []).filter(c => c.type === "objet" && !c.isCurse);
     for (let k = 0; k < card.spawnDiscountedObjects; k++) {
@@ -1185,6 +1198,10 @@ function endTurn() {
   if (state.player.clones > 0) {
     const cDmg = state.player.clones * (cfg.cloneDamagePerClone + getRelicCloneEndTurnBonus());
     dealDamageToEnemy(cDmg);
+    if (typeof SummonAllySystem !== "undefined" && SummonAllySystem.getActiveDuoSynergy && SummonAllySystem.getActiveDuoSynergy()?.id === "duo_naruto_gamakichi") {
+      state.player.shield += state.player.clones;
+      spawnFloatingText("naruto-box", `Duo Crapauds : +${state.player.clones} 🛡️`, "shield");
+    }
     AudioEngine.play("hit", { pitchMult: 1.08 });
     document.getElementById("log").innerText = `Les clones frappent pour ${cDmg} dégâts !`;
   }

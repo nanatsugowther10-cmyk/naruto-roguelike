@@ -97,6 +97,7 @@ const ARC4_STAGES = [
   },
   {
     name: "Sasuke Uchiwa (Vallée de la Fin)",
+    sprite: "sasuke_sceau_maudit.png",
     icon: "⚡",
     round: "Duel Final · Vallée de la Fin",
     maxHp: 165,

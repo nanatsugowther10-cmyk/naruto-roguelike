@@ -2280,3 +2280,111 @@ body.bg-cavern {
   padding: 16px;
   overflow-y: auto;
 }
+
+
+/* ==========================================
+   SYNERGIE DUO SECRÈTE, ALERTE REMPLACEMENT COMPAGNON & PARCHEMINS CONSOMMABLES
+   ========================================== */
+.ally-duo-badge {
+  margin-top: 2px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.28), rgba(234, 179, 8, 0.14));
+  border: 1px solid #f59e0b;
+  color: #fde047;
+  font-size: 9.5px;
+  font-weight: 800;
+  text-align: center;
+  white-space: nowrap;
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.3);
+}
+
+#duo-discovery-toast {
+  position: fixed;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-16px);
+  z-index: 9500;
+  background: linear-gradient(135deg, #1e1b4b 0%, #0f172a 100%);
+  border: 2px solid #f59e0b;
+  border-radius: 12px;
+  padding: 12px 22px;
+  text-align: center;
+  box-shadow: 0 0 28px rgba(245, 158, 11, 0.45), 0 12px 30px rgba(0, 0, 0, 0.85);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  max-width: 480px;
+  width: calc(100% - 32px);
+}
+
+#duo-discovery-toast.visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.duo-toast-badge {
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  color: #fbbf24;
+  text-transform: uppercase;
+  margin-bottom: 3px;
+}
+
+.duo-toast-title {
+  font-size: 15px;
+  font-weight: 900;
+  color: #fff;
+  margin-bottom: 3px;
+}
+
+.duo-toast-desc {
+  font-size: 12px;
+  color: #fde68a;
+}
+
+#ally-replace-confirm-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9600;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(4, 7, 12, 0.92);
+  padding: 16px;
+}
+
+#tactical-scrolls-bar {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  margin-left: 8px;
+}
+
+.tactical-scroll-slot {
+  padding: 3px 9px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 800;
+  border: 1px solid #334155;
+  background: #0f172a;
+  color: #64748b;
+}
+
+.tactical-scroll-slot.filled {
+  border-color: #38bdf8;
+  background: rgba(14, 165, 233, 0.18);
+  color: #e0f2fe;
+  cursor: pointer;
+}
+
+.tactical-scroll-slot.filled:hover:not(:disabled) {
+  background: rgba(14, 165, 233, 0.34);
+  transform: translateY(-1px);
+}
+
+.tactical-scroll-slot.filled:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
