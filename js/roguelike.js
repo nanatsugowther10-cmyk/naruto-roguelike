@@ -492,7 +492,7 @@ const RoguelikeMode = {
     this.completedIds.clear();
     this.floor = 0;
 
-    // 8 rangées avec "hasard arrangé" (topologie embranchée non-linéaire + garde-fous de rythme)
+    // 8 rangées avec "hasard arrangé" (topologie embranchée non-linéaire + garde-fous stricts)
     const totalRows = 8;
     const rowWidths = [
       1,                                     // Rangée 0 : Combat d'ouverture unique
@@ -505,9 +505,30 @@ const RoguelikeMode = {
       1                                      // Rangée 7 : Boss Final
     ];
 
-    let merchantCount = 0;
-    let restCount = 0;
-    let eliteCount = 0;
+    // Plafonds stricts par run (seul "combat" est illimité et autorisé sur des rangées consécutives)
+    const maxPerRun = {
+      mission: 2,
+      fuinjutsu: 2,
+      fuja_hoin: 2,
+      fusion: 1,
+      abyss: 1,
+      event: 2,
+      merchant: 2,
+      rest: 2,
+      elite: 3
+    };
+    const typeCounts = {
+      combat: 0,
+      mission: 0,
+      fuinjutsu: 0,
+      fuja_hoin: 0,
+      fusion: 0,
+      abyss: 0,
+      event: 0,
+      merchant: 0,
+      rest: 0,
+      elite: 0
+    };
 
     for (let r = 0; r < totalRows; r++) {
       const width = rowWidths[r];
@@ -516,50 +537,56 @@ const RoguelikeMode = {
       const prevTypes = new Set(prevRow.map(n => n.type));
       const usedInThisRow = new Set();
 
+      // Interdit toute répétition sur 2 rangées consécutives hors "combat" + applique les plafonds par run
+      const buildForbidden = () => {
+        const forb = new Set(usedInThisRow);
+        prevTypes.forEach(t => {
+          if (t !== "combat") forb.add(t);
+        });
+        Object.keys(maxPerRun).forEach(t => {
+          if ((typeCounts[t] || 0) >= maxPerRun[t]) forb.add(t);
+        });
+        return forb;
+      };
+
       for (let c = 0; c < width; c++) {
         let type = "combat";
+        const forbidden = buildForbidden();
 
         if (r === 0) {
           type = "combat";
         } else if (r === totalRows - 1) {
           type = "boss";
         } else if (r === 1) {
-          // Rangée 1 : jamais de Marchand ni d'Élite trop tôt (le joueur accumule d'abord Ryō et cartes)
-          const w1 = { combat: 52, mission: 26, event: 22 };
-          type = this.pickWeightedNodeType(w1, usedInThisRow);
+          // Rangée 1 : jamais de Marchand ni d'Élite trop tôt
+          const w1 = { combat: 56, mission: 22, event: 22 };
+          type = this.pickWeightedNodeType(w1, forbidden);
         } else if (r === totalRows - 2) {
-          // Rangée 6 (juste avant le Boss) : préparation garantie (Campement / Marchand / Atelier Sceaux)
-          const wPrep = { rest: 45, merchant: 30, fuinjutsu: 25 };
-          if (c === 0 && restCount === 0) {
+          // Rangée 6 (juste avant le Boss) : préparation garantie sans répéter la rangée 5
+          const wPrep = { rest: 42, merchant: 30, fuinjutsu: 20, combat: 8 };
+          if (c === 0 && typeCounts.rest === 0 && !forbidden.has("rest")) {
             type = "rest";
           } else {
-            type = this.pickWeightedNodeType(wPrep, usedInThisRow);
+            type = this.pickWeightedNodeType(wPrep, forbidden);
           }
         } else {
-          // Rangées 2 à 5 : cœur procédural avec contraintes anti-frustration
-          const forbidden = new Set(usedInThisRow);
-          // Pas deux rangées de suite avec Marchand, Campement ou Élite
-          if (prevTypes.has("merchant")) forbidden.add("merchant");
-          if (prevTypes.has("rest")) forbidden.add("rest");
-          if (prevTypes.has("elite") || eliteCount >= 3) forbidden.add("elite");
-
+          // Rangées 2 à 5 : cœur procédural diversifié
           const weights = {
-            combat: 28,
-            mission: 16,
-            fuinjutsu: 14,
-            fuja_hoin: 12,
+            combat: 32,
+            mission: 14,
+            fuinjutsu: 13,
+            fuja_hoin: 11,
             fusion: 12,
             abyss: 12,
             event: 12,
-            elite: r >= 2 ? 15 : 0,
-            merchant: r >= 3 ? 15 : 0,
-            rest: r >= 3 ? 14 : 0
+            elite: r >= 2 ? 14 : 0,
+            merchant: r >= 3 ? 14 : 0,
+            rest: r >= 3 ? 13 : 0
           };
 
-          // Garanties de rythme : au moins 1 Marchand et 1 Campement d'ici la rangée 4-5
-          if (r === 4 && merchantCount === 0 && !forbidden.has("merchant") && c === width - 1) {
+          if (r === 4 && typeCounts.merchant === 0 && !forbidden.has("merchant") && c === width - 1) {
             type = "merchant";
-          } else if (r === 4 && restCount === 0 && !forbidden.has("rest") && c === width - 1) {
+          } else if (r === 4 && typeCounts.rest === 0 && !forbidden.has("rest") && c === width - 1) {
             type = "rest";
           } else {
             type = this.pickWeightedNodeType(weights, forbidden);
@@ -567,9 +594,7 @@ const RoguelikeMode = {
         }
 
         usedInThisRow.add(type);
-        if (type === "merchant") merchantCount++;
-        if (type === "rest") restCount++;
-        if (type === "elite") eliteCount++;
+        if (typeCounts[type] !== undefined) typeCounts[type]++;
 
         const props = this.buildStageNodeProps(type, r);
         rowNodes.push({
@@ -595,25 +620,23 @@ const RoguelikeMode = {
 
       currRow.forEach((node, idx) => {
         if (nCurr === 1) {
-          // Départ : ouvre vers toutes les branches de la rangée 1
           nextRow.forEach((t, ti) => {
             node.next.push(t.id);
             incomingCount[ti]++;
           });
         } else if (nNext === 1) {
-          // Convergence finale vers le Boss
           node.next.push(nextRow[0].id);
           incomingCount[0]++;
         } else {
-          // Projection proportionnelle de colonne + 1 bifurcation aléatoire adjacente
-          const ratio = (idx / Math.max(1, nCurr - 1)) * (nNext - 1);
-          const primary = Math.round(ratio);
+          const mapped = (idx / (nCurr - 1)) * (nNext - 1);
+          const primary = Math.round(mapped);
           const targets = new Set([primary]);
 
           if (Math.random() < 0.65) {
-            const dir = Math.random() < 0.5 ? -1 : 1;
-            const alt = Math.min(nNext - 1, Math.max(0, primary + dir));
-            targets.add(alt);
+            const neighbor = mapped >= primary
+              ? Math.min(nNext - 1, primary + 1)
+              : Math.max(0, primary - 1);
+            targets.add(neighbor);
           }
 
           [...targets].sort((a, b) => a - b).forEach(ti => {
@@ -623,19 +646,20 @@ const RoguelikeMode = {
         }
       });
 
-      // Garantit qu'aucun nœud de la rangée suivante n'est orphelin
+      // Garantit que chaque nœud de la rangée suivante est atteignable depuis au moins un parent
       for (let ti = 0; ti < nNext; ti++) {
         if (incomingCount[ti] === 0) {
-          const parentIdx = Math.min(nCurr - 1, Math.max(0, Math.round((ti / Math.max(1, nNext - 1)) * (nCurr - 1))));
+          const parentIdx = Math.min(nCurr - 1, Math.round((ti / Math.max(1, nNext - 1)) * (nCurr - 1)));
           const targetId = nextRow[ti].id;
           if (!currRow[parentIdx].next.includes(targetId)) {
             currRow[parentIdx].next.push(targetId);
           }
+          incomingCount[ti]++;
         }
       }
     }
 
-    this.currentNodeId = null;
+    this.currentNodeId = "r0_n0";
   },
 
   startRun() {
@@ -1142,6 +1166,9 @@ const RoguelikeMode = {
     if (typeof hasAffinitySeal === "function" && hasAffinitySeal("kyubi") && state.player.hp <= Math.floor(state.player.maxHp / 2)) {
       state.player.hp = Math.min(state.player.maxHp, state.player.hp + 2);
     }
+    if (this.evolvedRelicIds && this.evolvedRelicIds.has("griffe_kyubi")) {
+      state.player.hp = Math.min(state.player.maxHp, state.player.hp + 3);
+    }
     // Gains de Ryō selon la difficulté du combat
     const ryoGain = node.type === "boss" ? 50 : node.type === "elite" ? 30 : 15;
     this.addRyo(ryoGain);
@@ -1260,11 +1287,217 @@ const RoguelikeMode = {
         state.player.willOfFire = true;
       }
     });
+    if (typeof RELIC_EVOLUTIONS !== "undefined" && this.evolvedRelicIds) {
+      this.evolvedRelicIds.forEach(rid => {
+        const evo = RELIC_EVOLUTIONS[rid];
+        if (evo && evo.onCombatStartEvolved) evo.onCombatStartEvolved(state);
+      });
+    }
+    if (this.abyssPacts && this.abyssPacts.has("elite_shield") && this.pendingNode && (this.pendingNode.type === "elite" || this.pendingNode.type === "boss")) {
+      state.enemy.shield += 12;
+    }
   },
 
   onCombatMetric(key, val) {
     if (!this.combatStats) this.combatStats = { clonesSummoned: 0 };
     this.combatStats[key] = (this.combatStats[key] || 0) + val;
+  },
+
+  recordRelicProgress(metric, amount = 1) {
+    if (!this.active || typeof RELIC_EVOLUTIONS === "undefined") return;
+    this.ownedRelicIds.forEach(rid => {
+      if (this.evolvedRelicIds.has(rid)) return;
+      const evo = RELIC_EVOLUTIONS[rid];
+      if (!evo || evo.metric !== metric) return;
+      this.relicProgress[rid] = (this.relicProgress[rid] || 0) + amount;
+      if (this.relicProgress[rid] >= evo.target) {
+        this.evolvedRelicIds.add(rid);
+        if (typeof spawnFloatingText === "function") {
+          spawnFloatingText("naruto-box", `✨ ÉVEIL : ${evo.evolvedName}`, "heal");
+        }
+        if (typeof AudioEngine !== "undefined" && AudioEngine.play) AudioEngine.play("break");
+        this.updateRelicsHud();
+      }
+    });
+  },
+
+  getEvolvedRelicAttackBonus() {
+    let bonus = 0;
+    if (this.evolvedRelicIds && this.evolvedRelicIds.has("griffe_kyubi")) bonus += 4;
+    return bonus;
+  },
+
+  triggerSoulChain(eventType) {
+    if (!this.active || !this.soulChains || this.soulChains.size === 0) return;
+    if (this.soulChains.has(eventType) && state.enemy && state.enemy.hp > 0) {
+      if (typeof Forest !== "undefined" && Forest.active && Forest.active()) Forest.ensureTarget();
+      if (typeof dealDamageToEnemy === "function") {
+        dealDamageToEnemy(6, false);
+        if (typeof spawnFloatingText === "function") spawnFloatingText("enemy-box", "Chaîne d'Âme : 6 DMG", "heal");
+      }
+    }
+  },
+
+  openFusionModal(node) {
+    document.body.className = node.bg || "bg-waterfalls";
+    let modal = document.getElementById("roguelike-event-special-modal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "roguelike-event-special-modal";
+      modal.style.cssText = "position:fixed;inset:0;z-index:215;display:flex;align-items:center;justify-content:center;background:#070a10;padding:16px;overflow-y:auto;";
+      document.body.appendChild(modal);
+    }
+
+    const candidates = state.deck.map((c, idx) => ({ c, idx })).filter(x => !x.c.isCurse && !x.c.isFused);
+    let selectedIndices = [];
+
+    const renderFusion = () => {
+      modal.innerHTML = `<div class="modal-box roguelike-map-box" style="max-width:860px;width:100%;">
+        <div class="event-badge">Alchimie Shinobi · Ninjutsu Kōgō</div>
+        <h2>⚗️ Fusion de Techniques</h2>
+        <p>Sélectionne <strong>2 cartes</strong> de ton deck pour les fusionner en 1 seule technique hybride (coût = max des deux).</p>
+        <div class="shop-cards-grid" id="rl-fusion-grid" style="max-height:360px;overflow-y:auto;"></div>
+        <div class="rl-map-footer" style="gap:10px;margin-top:14px;">
+          <button type="button" class="menu-btn menu-btn-back" id="rl-fusion-leave">Quitter sans fusionner (+15 Ryō)</button>
+          <button type="button" class="menu-btn primary-btn" style="padding:11px 24px;" id="rl-fusion-confirm" ${selectedIndices.length === 2 ? "" : "disabled"}>Fusionner les 2 techniques →</button>
+        </div>
+      </div>`;
+
+      const grid = modal.querySelector("#rl-fusion-grid");
+      candidates.forEach(({ c, idx }) => {
+        const isSel = selectedIndices.includes(idx);
+        const el = document.createElement("div");
+        el.className = `card card-${c.type}` + (isSel ? " card-upgraded" : "");
+        el.style.cursor = "pointer";
+        if (isSel) el.style.outline = "3px solid #ec4899";
+        el.innerHTML = `
+          <div class="card-top"><span class="card-title">${c.name}</span><span class="card-cost">${c.cost}</span></div>
+          <div class="card-desc">${c.desc}</div>
+          <div class="card-footer-info"><span class="card-tag">${isSel ? "✔ Choisie" : c.type}</span></div>
+        `;
+        el.onclick = () => {
+          if (isSel) {
+            selectedIndices = selectedIndices.filter(i => i !== idx);
+          } else if (selectedIndices.length < 2) {
+            selectedIndices.push(idx);
+          }
+          renderFusion();
+        };
+        grid.appendChild(el);
+      });
+
+      modal.querySelector("#rl-fusion-confirm").onclick = () => {
+        if (selectedIndices.length !== 2) return;
+        const [i1, i2] = [...selectedIndices].sort((a, b) => b - a);
+        const cA = state.deck[selectedIndices[0]];
+        const cB = state.deck[selectedIndices[1]];
+        const fused = {
+          id: `fused_${cA.id}_${cB.id}`,
+          owner: cA.owner || "neutral",
+          rarity: "epic",
+          affinity: cA.affinity || "tempo",
+          name: `${cA.name.split(" ")[0]} × ${cB.name.split(" ")[0]}`,
+          cost: Math.max(cA.cost || 0, cB.cost || 0),
+          dmg: (cA.dmg || 0) + (cB.dmg || 0),
+          shield: (cA.shield || 0) + (cB.shield || 0),
+          clones: (cA.clones || 0) + (cB.clones || 0),
+          drawBonus: (cA.drawBonus || 0) + (cB.drawBonus || 0),
+          chakraGain: (cA.chakraGain || 0) + (cB.chakraGain || 0),
+          piercing: !!(cA.piercing || cB.piercing),
+          clearMist: !!(cA.clearMist || cB.clearMist),
+          isFused: true,
+          upgraded: true,
+          type: cA.type,
+          img: cA.img,
+          icon: "⚗️",
+          desc: `[Fusion] ${cA.desc} + ${cB.desc}`
+        };
+        state.deck.splice(i1, 1);
+        state.deck.splice(i2, 1);
+        state.deck.push(fused);
+        if (typeof AudioEngine !== "undefined" && AudioEngine.play) AudioEngine.play("break");
+        modal.style.display = "none";
+        this.completedIds.add(node.id);
+        this.runScore += 35;
+        this.openMapModal();
+      };
+
+      modal.querySelector("#rl-fusion-leave").onclick = () => {
+        this.addRyo(15);
+        modal.style.display = "none";
+        this.completedIds.add(node.id);
+        this.openMapModal();
+      };
+    };
+
+    renderFusion();
+    modal.style.display = "flex";
+  },
+
+  openAbyssShrineModal(node) {
+    document.body.className = node.bg || "bg-cavern";
+    let modal = document.getElementById("roguelike-event-special-modal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "roguelike-event-special-modal";
+      modal.style.cssText = "position:fixed;inset:0;z-index:215;display:flex;align-items:center;justify-content:center;background:#070a10;padding:16px;overflow-y:auto;";
+      document.body.appendChild(modal);
+    }
+
+    modal.innerHTML = `<div class="modal-box roguelike-map-box" style="max-width:780px;width:100%;">
+      <div class="event-badge">Sanctuaire Interdit · Résonance &amp; Abysses</div>
+      <h2>🌑 Autel des Abysses Shinobi</h2>
+      <p>Scelle une bénédiction de Résonance en Chaîne ou accepte un Pacte des Abysses (purifiable contre 75 Ryō chez le Marchand).</p>
+      <div class="rl-setup-grid" style="grid-template-columns:1fr;gap:10px;margin:14px 0;">
+        <button type="button" class="rl-choice-card" id="ab-chain-triple">
+          <span class="rl-choice-title">⚡ Chaîne d'Âme : Triple Signe (6 DMG automatiques)</span>
+          <span class="rl-choice-desc">Chaque fois que tu déclenches un Triple Signe, une salve de kunais inflige 6 dégâts supplémentaires.</span>
+        </button>
+        <button type="button" class="rl-choice-card" id="ab-chain-ally">
+          <span class="rl-choice-title">🤝 Chaîne d'Âme : Soutien &amp; Sacrifice (6 DMG automatiques)</span>
+          <span class="rl-choice-desc">Chaque activation de ton Allié de soutien ou sacrifice de Clone déclenche 6 dégâts réflexes.</span>
+        </button>
+        <button type="button" class="rl-choice-card" id="ab-pact-chakra">
+          <span class="rl-choice-title">🩸 Pacte des Abysses : +1 Chakra Max Permanent (Contrepartie : Élites +12 Bouclier)</span>
+          <span class="rl-choice-desc">Gagne immédiatement +1 Chakra maximum, mais les ennemis Élites et Boss débutent avec +12 Bouclier tant que le pacte n'est pas purifié.</span>
+        </button>
+      </div>
+      <div class="rl-map-footer">
+        <button type="button" class="menu-btn menu-btn-back" id="ab-leave">Quitter l'autel</button>
+      </div>
+    </div>`;
+
+    modal.querySelector("#ab-chain-triple").onclick = () => {
+      this.soulChains.add("triple_sign");
+      modal.style.display = "none";
+      this.completedIds.add(node.id);
+      this.runScore += 25;
+      this.openMapModal();
+    };
+    modal.querySelector("#ab-chain-ally").onclick = () => {
+      this.soulChains.add("ally_summon");
+      this.soulChains.add("clone_sacrifice");
+      modal.style.display = "none";
+      this.completedIds.add(node.id);
+      this.runScore += 25;
+      this.openMapModal();
+    };
+    modal.querySelector("#ab-pact-chakra").onclick = () => {
+      state.player.maxChakra += 1;
+      state.player.chakra += 1;
+      this.abyssPacts.add("elite_shield");
+      modal.style.display = "none";
+      this.completedIds.add(node.id);
+      this.runScore += 35;
+      this.openMapModal();
+    };
+    modal.querySelector("#ab-leave").onclick = () => {
+      modal.style.display = "none";
+      this.completedIds.add(node.id);
+      this.openMapModal();
+    };
+
+    modal.style.display = "flex";
   },
 
   openHokageOfficeModal(node) {
@@ -2050,6 +2283,15 @@ checkPlayerDeath = function() {
     RoguelikeMode.evaluateMissionAndBuffsOnCombatEnd();
     if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", "Épreuve Échouée (1 PV)", "miss");
     RoguelikeMode.openMapModal();
+    return true;
+  }
+  if (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && !RoguelikeMode.trialMode && state.player.hp <= 0 && !isGameOver) {
+    isGameOver = true;
+    TimerManager.clearAll();
+    state.player.hp = 0;
+    clearSave();
+    updateUI();
+    RoguelikeMode.showRunSummary(false);
     return true;
   }
   return _baseCheckPlayerDeathForRL();
