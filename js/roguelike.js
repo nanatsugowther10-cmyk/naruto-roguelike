@@ -1118,6 +1118,440 @@ const RoguelikeMode = {
     this.applyRankAndModifierScaling(node);
   },
 
+  // ── Méthodes restaurées depuis le commit c8b5b6a (perdues lors de l'upload bd82684) ──
+  onNodeCleared() {
+    if (!this.active || !this.pendingNode) return;
+    const node = this.pendingNode;
+    this.pendingNode = null;
+    this.completedIds.add(node.id);
+    this.evaluateMissionAndBuffsOnCombatEnd();
+
+    if (this.trialMode) {
+      this.trialMode = false;
+      this.runScore += 60;
+      const unowned = (typeof RELICS_POOL !== "undefined" ? RELICS_POOL : []).filter(r => !this.ownedRelicIds.has(r.id));
+      if (unowned.length > 0 && this.ownedRelicIds.size < this.maxRelicSlots) {
+        this.openEliteRelicReward(unowned);
+        return;
+      }
+      this.openMapModal();
+      return;
+    }
+    this.runScore += node.type === "boss" ? 150 : node.type === "elite" ? 80 : 40;
+
+    if (typeof hasAffinitySeal === "function" && hasAffinitySeal("kyubi") && state.player.hp <= Math.floor(state.player.maxHp / 2)) {
+      state.player.hp = Math.min(state.player.maxHp, state.player.hp + 2);
+    }
+    // Gains de Ryō selon la difficulté du combat
+    const ryoGain = node.type === "boss" ? 50 : node.type === "elite" ? 30 : 15;
+    this.addRyo(ryoGain);
+    this.updateRelicsHud();
+
+    if ((node.type === "elite" || node.type === "boss") && typeof triggerRelicHook === "function") {
+      triggerRelicHook("onEliteOrBossVictory", state);
+    }
+
+    if (node.type === "elite") {
+      this.elitesDefeated++;
+      // Paliers uniques bornés (ne se cumulent plus au-delà de 3 Élites sur les runs longs) :
+      // 1 Élite -> 4 choix max | 2 Élites -> +1 slot Relique (plafonné à 3) | 3 Élites -> +1 Relance & +10 Chance (1 seule fois)
+      if (this.elitesDefeated === 2) {
+        this.maxRelicSlots = Math.min(3, this.maxRelicSlots + 1);
+      } else if (this.elitesDefeated === 3) {
+        this.rerollsRemaining += 1;
+        this.addLuck(10);
+      }
+      this.updateRelicsHud();
+
+      const unowned = (typeof RELICS_POOL !== "undefined" ? RELICS_POOL : []).filter(r => !this.ownedRelicIds.has(r.id));
+      if (unowned.length > 0 && this.ownedRelicIds.size < this.maxRelicSlots) {
+        this.openEliteRelicReward(unowned);
+        return;
+      }
+    }
+
+    if (node.type === "boss") {
+      this.showRunSummary(true);
+      return;
+    }
+
+    this.openMapModal();
+  },
+
+  applyRankAndModifierScaling(node) {
+    const mod = ROGUELIKE_MODIFIERS.find(m => m.id === this.selectedModifierId) || ROGUELIKE_MODIFIERS[0];
+    let hpMult = mod ? mod.enemyHpMult : 1.0;
+    if (this.selectedRank >= 1 && (node.type === "elite" || node.type === "boss")) {
+      hpMult *= 1.15;
+    }
+
+    if (hpMult > 1 && state.enemy) {
+      state.enemy.maxHp = Math.round(state.enemy.maxHp * hpMult);
+      state.enemy.hp = state.enemy.maxHp;
+      if (typeof Forest !== "undefined" && Forest.enemies) {
+        Forest.enemies.forEach(e => {
+          e.maxHp = Math.round(e.maxHp * hpMult);
+          e.hp = e.maxHp;
+        });
+      }
+    }
+
+    const stage = typeof STAGES !== "undefined" ? STAGES[currentStageIndex] : null;
+    if (stage) {
+      const tunePattern = (pat) => {
+        if (!Array.isArray(pat)) return;
+        pat.forEach(m => {
+          if (this.selectedRank >= 4 && typeof m.dmg === "number" && m.dmg > 0) {
+            m.dmg += 2;
+          }
+          if (this.selectedRank >= 5 && node.type === "boss") {
+            if (typeof m.breakThreshold === "number") m.breakThreshold = Math.max(10, m.breakThreshold - 4);
+            if (typeof m.interrupt === "number") m.interrupt = Math.max(10, m.interrupt - 4);
+          }
+        });
+      };
+      tunePattern(stage.pattern);
+      tunePattern(stage.phase2Pattern);
+      tunePattern(stage.secondPattern);
+    }
+
+    if (typeof updateUI === "function") updateUI();
+  },
+
+  evaluateMissionAndBuffsOnCombatEnd() {
+    // Décrémente les buffs temporaires
+    if (this.tempBuffs.length > 0) {
+      this.tempBuffs.forEach(b => { b.combatsLeft -= 1; });
+      this.tempBuffs = this.tempBuffs.filter(b => b.combatsLeft > 0);
+    }
+
+    if (!this.activeMission) return;
+    const m = this.activeMission;
+    const turns = state.enemy ? state.enemy.turnCount : 99;
+    let passed = false;
+
+    if (m.type === "max_turns") passed = turns <= m.target;
+    else if (m.type === "end_shield") passed = (state.player.shield || 0) >= m.target;
+    else if (m.type === "clones_summoned") passed = (this.combatStats.clonesSummoned || 0) >= m.target;
+    else if (m.type === "min_hp_pct") passed = state.player.hp >= Math.ceil(state.player.maxHp * m.target);
+
+    if (passed) {
+      if (m.buff) this.tempBuffs.push({ ...m.buff });
+      if (m.permanent) m.permanent();
+      this.runScore += 45;
+      if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", "Mission Hokage Réussie !", "heal");
+    } else {
+      if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", "Mission Hokage Échouée", "miss");
+    }
+    this.activeMission = null;
+    this.updateRelicsHud();
+  },
+
+  onCombatStartHooks() {
+    this.combatStats = { clonesSummoned: 0 };
+    // Applique les buffs temporaires gagnés via les Missions du Hokage
+    this.tempBuffs.forEach(b => {
+      if (b.id === "b_chakra_t1") {
+        state.player.chakra += 1;
+      } else if (b.id === "b_start_clones") {
+        state.player.clones += 2;
+        if (typeof renderClones === "function") renderClones();
+      } else if (b.id === "b_atk_plus4") {
+        state.player.willOfFire = true;
+      }
+    });
+  },
+
+  onCombatMetric(key, val) {
+    if (!this.combatStats) this.combatStats = { clonesSummoned: 0 };
+    this.combatStats[key] = (this.combatStats[key] || 0) + val;
+  },
+
+  openHokageOfficeModal(node) {
+    document.body.className = node.bg || "bg-exam";
+    let modal = document.getElementById("roguelike-event-special-modal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "roguelike-event-special-modal";
+      modal.style.cssText = "position:fixed;inset:0;z-index:215;display:flex;align-items:center;justify-content:center;background:rgba(4,7,12,0.88);padding:16px;overflow-y:auto;";
+      document.body.appendChild(modal);
+    }
+
+    // Tire 3 missions selon la Chance & la progression
+    const available = [...HOKAGE_MISSIONS_POOL].sort(() => 0.5 - Math.random()).slice(0, 3);
+    const skipAnim = this.getSkipScrollAnim();
+    const unrolled = [skipAnim, skipAnim, skipAnim];
+    let selectedIdx = 0;
+
+    const renderOffice = () => {
+      modal.innerHTML = `<div class="modal-box roguelike-map-box" style="max-width:840px;width:100%;">
+        <div class="event-badge">Tour du Hokage · Ordres de Mission (Chance ${this.luck})</div>
+        <h2>🏯 Bureau du Hokage</h2>
+        <div class="hokage-desk-scene">
+          <div class="hokage-portrait-badge">👒 Hokage : « Choisis l'ordre de mission qui correspond à ton style, Naruto. »</div>
+          <div class="hokage-scrolls-row" id="hokage-scrolls-row"></div>
+        </div>
+        <div class="rl-map-footer" style="gap:10px;margin-top:14px;">
+          <button type="button" class="menu-btn menu-btn-back" id="hokage-decline-btn">Refuser toute mission (+10 Ryō)</button>
+          <button type="button" class="menu-btn primary-btn" style="padding:11px 24px;" id="hokage-accept-btn" ${unrolled[selectedIdx] ? "" : "disabled"}>Signer la Mission sélectionnée →</button>
+        </div>
+      </div>`;
+
+      const row = modal.querySelector("#hokage-scrolls-row");
+      available.forEach((m, idx) => {
+        const isOpen = unrolled[idx];
+        const isSel = selectedIdx === idx;
+        const card = document.createElement("div");
+        card.className = `hokage-scroll-card ${isOpen ? "unrolled" : "rolled"} ${isSel && isOpen ? "selected" : ""}`;
+        if (!isOpen) {
+          card.innerHTML = `
+            <div class="scroll-cylinder">
+              <span class="scroll-rank-seal" style="background:${m.rankColor};">Rang ${m.rank}</span>
+              <span class="scroll-prompt">📜 Cliquer pour dérouler</span>
+            </div>
+          `;
+          card.onclick = () => {
+            unrolled[idx] = true;
+            selectedIdx = idx;
+            if (typeof AudioEngine !== "undefined" && AudioEngine.play) AudioEngine.play("block");
+            renderOffice();
+          };
+        } else {
+          card.innerHTML = `
+            <div class="scroll-sheet">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="scroll-rank-pill" style="color:${m.rankColor};border-color:${m.rankColor};">Mission Rang ${m.rank}</span>
+                <span style="font-size:11px;color:#fde047;">${isSel ? "✔ Sélectionnée" : "Cliquer pour choisir"}</span>
+              </div>
+              <h4 style="margin:6px 0 4px;color:#f8fafc;">${m.title}</h4>
+              <p style="font-size:12px;color:#cbd5e1;margin:0 0 8px;">🎯 ${m.objectiveText}</p>
+              <div class="scroll-reward-box">🎁 ${m.rewardText}</div>
+            </div>
+          `;
+          card.onclick = () => {
+            selectedIdx = idx;
+            renderOffice();
+          };
+        }
+        row.appendChild(card);
+      });
+
+      modal.querySelector("#hokage-decline-btn").onclick = () => {
+        this.addRyo(10);
+        modal.style.display = "none";
+        this.completedIds.add(node.id);
+        this.runScore += 15;
+        this.openMapModal();
+      };
+
+      modal.querySelector("#hokage-accept-btn").onclick = () => {
+        if (!unrolled[selectedIdx]) return;
+        this.activeMission = { ...available[selectedIdx] };
+        if (typeof AudioEngine !== "undefined" && AudioEngine.play) AudioEngine.play("kyubi");
+        modal.style.display = "none";
+        this.completedIds.add(node.id);
+        this.runScore += 25;
+        this.openMapModal();
+      };
+    };
+
+    renderOffice();
+    modal.style.display = "flex";
+  },
+
+  openFujaHoinModal(node) {
+    document.body.className = node.bg || "bg-cavern";
+    let modal = document.getElementById("roguelike-event-special-modal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "roguelike-event-special-modal";
+      modal.style.cssText = "position:fixed;inset:0;z-index:215;display:flex;align-items:center;justify-content:center;background:rgba(4,7,12,0.88);padding:16px;overflow-y:auto;";
+      document.body.appendChild(modal);
+    }
+
+    // Calcul probabilité que le sacrifice aléatoire épargne les cartes améliorées (+) grâce à la Chance
+    const unupgradedPct = this.calcEventSuccessPct(50, 35);
+
+    modal.innerHTML = `<div class="modal-box roguelike-map-box" style="max-width:780px;width:100%;">
+      <div class="event-badge">Chambre Secrète de Konoha · Fūja Hōin</div>
+      <h2>🔯 Salle du Sceau d'Endiguement</h2>
+      <p>Les inscriptions tracées par Kakashi pulsent sur les murs. Chaque pacte ici exige une contrepartie immédiate.</p>
+      <div class="rl-setup-grid" style="grid-template-columns:1fr;gap:10px;margin:14px 0;">
+        <button type="button" class="rl-choice-card" id="fh-choice-curse">
+          <span class="rl-choice-title">🔯 Libérer le Sceau Maudit (Améliore 2 cartes + · Ajoute 1 Fléau Sceau Instable)</span>
+          <span class="rl-choice-desc">Renforce immédiatement 2 techniques de ton deck, mais insère un Fléau Sceau Instable (retirable chez le Marchand).</span>
+        </button>
+        <button type="button" class="rl-choice-card" id="fh-choice-sacrifice">
+          <span class="rl-choice-title">🩸 Offrande de Chakra (Sacrifie 1 carte au hasard → +15 Chance & +20 Ryō)</span>
+          <span class="rl-choice-desc">Sacrifie 1 carte aléatoire de ton deck (${unupgradedPct}% de chance d'épargner tes cartes améliorées + grâce à ta Chance).</span>
+        </button>
+        <button type="button" class="rl-choice-card" id="fh-choice-trial">
+          <span class="rl-choice-title">⚔️ Invocation d'Épreuve (Combat éclair risqué → Relique rare si victoire)</span>
+          <span class="rl-choice-desc">Affronte un gardien d'élite. Si tu perds, tu ne meurs pas mais tu perds l'événement et conserves les dégâts subis !</span>
+        </button>
+      </div>
+      <div class="rl-map-footer">
+        <button type="button" class="menu-btn menu-btn-back" id="fh-leave-btn">Quitter la salle sans toucher aux sceaux</button>
+      </div>
+    </div>`;
+
+    modal.querySelector("#fh-choice-curse").onclick = () => {
+      const upgradable = state.deck.filter(c => !c.isCurse && !c.upgraded);
+      upgradable.sort(() => 0.5 - Math.random()).slice(0, 2).forEach(c => {
+        if (["Coup de Poing", "Kawarimi", "Kage Bunshin"].includes(c.name) && typeof upgradeCard === "function") {
+          upgradeCard(c);
+        } else {
+          c.upgraded = true;
+          c.name = `${c.name}+`;
+          if (c.dmg) c.dmg += 3;
+          if (c.shield) c.shield += 3;
+        }
+      });
+      if (typeof CURSE_POOL !== "undefined" && CURSE_POOL.sceau_instable) {
+        state.deck.push({ ...CURSE_POOL.sceau_instable });
+      }
+      if (typeof AudioEngine !== "undefined" && AudioEngine.play) AudioEngine.play("kyubi");
+      modal.style.display = "none";
+      this.completedIds.add(node.id);
+      this.runScore += 30;
+      this.openMapModal();
+    };
+
+    modal.querySelector("#fh-choice-sacrifice").onclick = () => {
+      if (state.deck.length > 0) {
+        const unupgraded = state.deck.map((c, i) => ({ c, i })).filter(x => !x.c.upgraded);
+        const upgraded = state.deck.map((c, i) => ({ c, i })).filter(x => x.c.upgraded);
+        let chosenPool = state.deck.map((c, i) => ({ c, i }));
+        if (unupgraded.length > 0 && Math.random() * 100 < unupgradedPct) {
+          chosenPool = unupgraded;
+        } else if (upgraded.length > 0 && unupgraded.length === 0) {
+          chosenPool = upgraded;
+        }
+        const victim = chosenPool[Math.floor(Math.random() * chosenPool.length)];
+        state.deck.splice(victim.i, 1);
+      }
+      this.addLuck(15);
+      this.addRyo(20);
+      if (typeof AudioEngine !== "undefined" && AudioEngine.play) AudioEngine.play("clone");
+      modal.style.display = "none";
+      this.completedIds.add(node.id);
+      this.runScore += 25;
+      this.openMapModal();
+    };
+
+    modal.querySelector("#fh-choice-trial").onclick = () => {
+      modal.style.display = "none";
+      this.trialMode = true;
+      this.pendingNode = node;
+      storyPhase = "combat";
+      const prevSeen = EventEngine && EventEngine.seenEvents ? new Set(EventEngine.seenEvents) : null;
+      if (prevSeen && typeof STORY_EVENTS_POOL !== "undefined") {
+        STORY_EVENTS_POOL.forEach(e => EventEngine.seenEvents.add(e.id));
+      }
+      loadStage(2); // Gardien Haku en épreuve éclair
+      if (prevSeen) EventEngine.seenEvents = prevSeen;
+      document.body.className = "bg-cavern";
+    };
+
+    modal.querySelector("#fh-leave-btn").onclick = () => {
+      modal.style.display = "none";
+      this.completedIds.add(node.id);
+      this.openMapModal();
+    };
+
+    modal.style.display = "flex";
+  },
+
+  openFuinjutsuWorkshopModal(node) {
+    document.body.className = node.bg || "bg-waterfalls";
+    let modal = document.getElementById("roguelike-event-special-modal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "roguelike-event-special-modal";
+      modal.style.cssText = "position:fixed;inset:0;z-index:215;display:flex;align-items:center;justify-content:center;background:rgba(4,7,12,0.88);padding:16px;overflow-y:auto;";
+      document.body.appendChild(modal);
+    }
+
+    const allSeals = typeof FUINJUTSU_SEALS !== "undefined" ? FUINJUTSU_SEALS : [];
+    const offeredSeals = [...allSeals].sort(() => 0.5 - Math.random()).slice(0, 3);
+    let selectedSeal = offeredSeals[0] || null;
+
+    const renderWorkshop = () => {
+      const compatibleCards = selectedSeal
+        ? state.deck.map((c, idx) => ({ c, idx })).filter(x => selectedSeal.isCompatible(x.c))
+        : [];
+
+      modal.innerHTML = `<div class="modal-box roguelike-map-box" style="max-width:860px;width:100%;">
+        <div class="event-badge">Art des Sceaux Uzumaki · Gravure sur Technique</div>
+        <h2>🖋️ Atelier de Fūinjutsu</h2>
+        <p>Choisis un Sceau d'encre puis sélectionne une technique compatible de ton deck pour le graver (1 sceau max par carte).</p>
+        <div class="rl-setup-section">
+          <div class="rl-setup-label">1. Sceaux disponibles</div>
+          <div class="rl-setup-grid" id="fj-seals-grid"></div>
+        </div>
+        <div class="rl-setup-section">
+          <div class="rl-setup-label">2. Cartes compatibles dans ton deck (${compatibleCards.length})</div>
+          <div class="shop-cards-grid" id="fj-cards-grid"></div>
+        </div>
+        <div class="rl-map-footer" style="margin-top:12px;">
+          <button type="button" class="menu-btn menu-btn-back" id="fj-leave-btn">Quitter sans graver (+15 Ryō)</button>
+        </div>
+      </div>`;
+
+      const sealsBox = modal.querySelector("#fj-seals-grid");
+      offeredSeals.forEach(seal => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "rl-choice-card" + (selectedSeal && selectedSeal.id === seal.id ? " selected" : "");
+        btn.innerHTML = `<span class="rl-choice-title">${seal.icon} ${seal.name}</span><span class="rl-choice-desc">${seal.desc}</span>`;
+        btn.onclick = () => {
+          selectedSeal = seal;
+          renderWorkshop();
+        };
+        sealsBox.appendChild(btn);
+      });
+
+      const cardsBox = modal.querySelector("#fj-cards-grid");
+      if (compatibleCards.length === 0) {
+        cardsBox.innerHTML = `<p style="color:#94a3b8;font-size:12px;">Aucune carte compatible pour ce sceau dans ton deck.</p>`;
+      } else {
+        compatibleCards.forEach(({ c }) => {
+          const el = document.createElement("div");
+          el.className = `card card-${c.type}`;
+          el.style.cursor = "pointer";
+          const currentSealTxt = c.seal ? `<span class="seal-stamp-badge">Remplace : ${c.seal.name.split(" (")[0]}</span>` : "";
+          el.innerHTML = `
+            <div class="card-top"><span class="card-title">${c.name}</span><span class="card-cost">${c.cost}</span></div>
+            <div class="card-desc">${c.desc}</div>
+            <div class="card-footer-info"><span class="card-tag">${c.type}</span>${currentSealTxt}</div>
+          `;
+          el.onclick = () => {
+            c.seal = { id: selectedSeal.id, name: selectedSeal.name, icon: selectedSeal.icon, desc: selectedSeal.desc };
+            if (selectedSeal.id === "seal_hiraishin" && c.cost > 0) {
+              c.cost = Math.max(0, c.cost - 1);
+            }
+            if (typeof AudioEngine !== "undefined" && AudioEngine.play) AudioEngine.play("break");
+            modal.style.display = "none";
+            this.completedIds.add(node.id);
+            this.runScore += 30;
+            this.openMapModal();
+          };
+          cardsBox.appendChild(el);
+        });
+      }
+
+      modal.querySelector("#fj-leave-btn").onclick = () => {
+        this.addRyo(15);
+        modal.style.display = "none";
+        this.completedIds.add(node.id);
+        this.openMapModal();
+      };
+    };
+
+    renderWorkshop();
+    modal.style.display = "flex";
+  },
+
   openMerchantModal(node) {
     document.body.className = node.bg || "bg-exam";
     let modal = document.getElementById("roguelike-merchant-modal");

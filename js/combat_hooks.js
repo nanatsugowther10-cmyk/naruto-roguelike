@@ -91,6 +91,17 @@ if (_corePlayCard) {
       }
     }
 
+    // Les bonus déclenchés par les hooks ci-dessus (ex. Triple Signe) peuvent achever l'ennemi APRÈS le
+    // contrôle de victoire du moteur : on revérifie ici pour ne jamais laisser un ennemi à 0 PV sans victoire.
+    if (typeof isGameOver !== "undefined" && !isGameOver && typeof storyPhase !== "undefined" && storyPhase === "combat" && state.enemy) {
+      const forestOn = typeof Forest !== "undefined" && Forest.active && Forest.active();
+      if (forestOn) {
+        if (Forest.alive && !Forest.alive().length) Forest.afterCard();
+      } else if (state.enemy.hp <= 0) {
+        handleStageVictory();
+      }
+    }
+
     if (typeof SecondWind !== "undefined" && SecondWind.checkTrigger) {
       SecondWind.checkTrigger();
     }

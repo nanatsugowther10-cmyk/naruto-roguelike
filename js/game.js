@@ -1178,7 +1178,8 @@ function endTurn() {
     Forest.endTurn();
     return;
   }
-  if (isGameOver || busy || state.enemy.hp <= 0) return;
+  if (isGameOver || busy) return;
+  if (state.enemy.hp <= 0) { handleStageVictory(); return; } // filet de sécurité : ennemi déjà mort sans victoire
   busy = true;
 
   if (state.player.clones > 0) {
