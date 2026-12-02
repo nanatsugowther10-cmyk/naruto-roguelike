@@ -2238,3 +2238,45 @@ body.bg-cavern {
   font-size: 10.5px;
   white-space: nowrap;
 }
+
+
+/* ==========================================
+   FOND NEUTRE OPAQUE HORS COMBAT (ÉVÉNEMENTS & CAMPEMENT) + MENU DEV (ALT+S)
+   ========================================== */
+#event-modal,
+#rest-screen {
+  background: radial-gradient(circle at top, #131b2e 0%, #070a10 100%) !important;
+  backdrop-filter: none !important;
+}
+
+.event-art-wrap {
+  display: none;
+  width: 100%;
+  max-height: 190px;
+  margin: 0 auto 12px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1.5px solid rgba(56, 189, 248, 0.35);
+  background: #0b1120;
+  align-items: center;
+  justify-content: center;
+}
+
+.event-art-img {
+  width: 100%;
+  height: 190px;
+  object-fit: cover;
+  display: block;
+}
+
+#dev-console-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(4, 7, 12, 0.92);
+  padding: 16px;
+  overflow-y: auto;
+}

@@ -141,7 +141,28 @@ const EventEngine = {
     this.seenEvents.add(eventObj.id);
 
     document.getElementById("event-arc-badge").innerText = eventObj.arc;
-    document.getElementById("event-icon").innerText = eventObj.icon;
+    const iconEl = document.getElementById("event-icon");
+    iconEl.innerText = eventObj.icon || "📜";
+    let artWrap = document.getElementById("event-art-wrap");
+    if (!artWrap && iconEl && iconEl.parentElement) {
+      artWrap = document.createElement("div");
+      artWrap.id = "event-art-wrap";
+      artWrap.className = "event-art-wrap";
+      artWrap.innerHTML = `<img id="event-art-img" class="event-art-img" alt="">`;
+      iconEl.parentElement.insertBefore(artWrap, iconEl);
+    }
+    const artImg = document.getElementById("event-art-img");
+    if (artWrap && artImg && eventObj.img) {
+      const srcPath = eventObj.img.includes("/") ? eventObj.img : `assets/events/${eventObj.img}`;
+      artWrap.style.display = "flex";
+      iconEl.style.display = "none";
+      artImg.onload = () => { artWrap.style.display = "flex"; iconEl.style.display = "none"; };
+      artImg.onerror = () => { artWrap.style.display = "none"; iconEl.style.display = "block"; };
+      artImg.src = srcPath;
+    } else if (artWrap) {
+      artWrap.style.display = "none";
+      iconEl.style.display = "block";
+    }
     document.getElementById("event-title").innerText = eventObj.title;
     document.getElementById("event-desc").innerText = eventObj.desc;
 

@@ -986,6 +986,13 @@ const RoguelikeMode = {
     grid.insertBefore(svg, grid.firstChild);
   },
 
+  setBodyBgClass(bgClass) {
+    if (!document.body) return;
+    const toRemove = [...document.body.classList].filter(c => c.startsWith("bg-"));
+    toRemove.forEach(c => document.body.classList.remove(c));
+    if (bgClass) document.body.classList.add(bgClass);
+  },
+
   openMapModal() {
     if (!this.active) return;
     storyPhase = "roguelike_map";
@@ -1102,7 +1109,7 @@ const RoguelikeMode = {
     }
 
     if (node.type === "event" && typeof EventEngine !== "undefined") {
-      document.body.className = node.bg || "bg-cavern";
+      this.setBodyBgClass(node.bg || "bg-cavern");
       const pool = node.eventSource === "exclusive" ? ROGUELIKE_EXCLUSIVE_EVENTS : STORY_EVENTS_POOL;
       const baseEv = pool[node.eventIdx % pool.length];
       const hydratedEv = {
@@ -1138,7 +1145,7 @@ const RoguelikeMode = {
       EventEngine.seenEvents = prevSeen;
     }
 
-    if (node.bg) document.body.className = node.bg;
+    if (node.bg) this.setBodyBgClass(node.bg);
     this.applyRankAndModifierScaling(node);
   },
 
@@ -1339,7 +1346,7 @@ const RoguelikeMode = {
   },
 
   openFusionModal(node) {
-    document.body.className = node.bg || "bg-waterfalls";
+    this.setBodyBgClass(node.bg || "bg-waterfalls");
     let modal = document.getElementById("roguelike-event-special-modal");
     if (!modal) {
       modal = document.createElement("div");
@@ -1435,7 +1442,7 @@ const RoguelikeMode = {
   },
 
   openAbyssShrineModal(node) {
-    document.body.className = node.bg || "bg-cavern";
+    this.setBodyBgClass(node.bg || "bg-cavern");
     let modal = document.getElementById("roguelike-event-special-modal");
     if (!modal) {
       modal = document.createElement("div");
@@ -1501,7 +1508,7 @@ const RoguelikeMode = {
   },
 
   openHokageOfficeModal(node) {
-    document.body.className = node.bg || "bg-exam";
+    this.setBodyBgClass(node.bg || "bg-exam");
     let modal = document.getElementById("roguelike-event-special-modal");
     if (!modal) {
       modal = document.createElement("div");
@@ -1593,7 +1600,7 @@ const RoguelikeMode = {
   },
 
   openFujaHoinModal(node) {
-    document.body.className = node.bg || "bg-cavern";
+    this.setBodyBgClass(node.bg || "bg-cavern");
     let modal = document.getElementById("roguelike-event-special-modal");
     if (!modal) {
       modal = document.createElement("div");
@@ -1696,7 +1703,7 @@ const RoguelikeMode = {
   },
 
   openFuinjutsuWorkshopModal(node) {
-    document.body.className = node.bg || "bg-waterfalls";
+    this.setBodyBgClass(node.bg || "bg-waterfalls");
     let modal = document.getElementById("roguelike-event-special-modal");
     if (!modal) {
       modal = document.createElement("div");
@@ -1786,7 +1793,7 @@ const RoguelikeMode = {
   },
 
   openMerchantModal(node) {
-    document.body.className = node.bg || "bg-exam";
+    this.setBodyBgClass(node.bg || "bg-exam");
     let modal = document.getElementById("roguelike-merchant-modal");
     if (!modal) {
       modal = document.createElement("div");
