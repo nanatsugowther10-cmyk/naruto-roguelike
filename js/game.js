@@ -877,7 +877,7 @@ function checkPlayerDeath() {
     overlay.style.display = "flex";
     document.getElementById("overlay-title").innerText = "DÉFAITE...";
     document.getElementById("overlay-title").style.color = "#ef4444";
-    document.getElementById("overlay-sub").innerText = "Ton shinobi est tombé au combat. La mission a échoué.";
+    document.getElementById("overlay-sub").innerText = "Naruto est tombé au combat. La mission a échoué.";
     const picker = document.getElementById("rewards-picker");
     picker.innerHTML = `<button id="end-turn-btn" style="padding:12px 28px; font-size:15px; background:#b91c1c;" onclick="location.reload()">Retourner au Menu</button>`;
     return true;
@@ -1253,7 +1253,7 @@ function endTurn() {
     spawnVFX("water_dragon");
     AudioEngine.play("water_dragon");
     JuiceFX.addTrauma(0.7);
-    document.getElementById("log").innerText = "🌊 SUIRYŪDAN NO JUTSU ! Le Dragon Aqueux percute violemment ton shinobi !";
+    document.getElementById("log").innerText = "🌊 SUIRYŪDAN NO JUTSU ! Le Dragon Aqueux percute violemment Naruto !";
 
     TimerManager.set(() => {
       if (!isGameOver) hitPlayer(state.enemy.channelSpellDmg || 28);
@@ -2038,6 +2038,10 @@ function openSettingsModal() {
   if (unlockAllChk && typeof ShinobiMetaXP !== "undefined" && ShinobiMetaXP.isTestUnlockAll) {
     unlockAllChk.checked = ShinobiMetaXP.isTestUnlockAll();
   }
+  if (typeof KeybindsConfig !== "undefined" && KeybindsConfig.renderSettingsUI) {
+    KeybindsConfig.listeningAction = null;
+    KeybindsConfig.renderSettingsUI();
+  }
   document.getElementById("settings-modal").style.display = "flex";
 }
 
@@ -2045,6 +2049,7 @@ function closeSettingsModal(event) {
   if (event && event.target && event.target.id !== "settings-modal" && !event.target.classList.contains("inspector-close-btn") && event.target.tagName !== "BUTTON") {
     return;
   }
+  if (typeof KeybindsConfig !== "undefined") KeybindsConfig.listeningAction = null;
   document.getElementById("settings-modal").style.display = "none";
 }
 
@@ -2118,3 +2123,189 @@ window.onload = () => {
     if (btnContinue) btnContinue.style.display = "block";
   }
 };
+
+
+// ==========================================
+// RACCOURCIS CLAVIER PERSONNALISABLES & CONFORT UX
+// ==========================================
+const KeybindsConfig = {
+  STORAGE_KEY: "naruto_keybinds_v1",
+  defaults: {
+    endTurn: "Space",
+    allyAction: "KeyE",
+    heroAbility: "KeyF",
+    cardKeys: ["Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6", "Digit7", "Digit8", "Digit9"]
+  },
+  current: null,
+  listeningAction: null,
+
+  load() {
+    if (this.current) return this.current;
+    try {
+      const raw = localStorage.getItem(this.STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      this.current = {
+        endTurn: typeof parsed.endTurn === "string" && parsed.endTurn ? parsed.endTurn : this.defaults.endTurn,
+        allyAction: typeof parsed.allyAction === "string" && parsed.allyAction ? parsed.allyAction : this.defaults.allyAction,
+        heroAbility: typeof parsed.heroAbility === "string" && parsed.heroAbility ? parsed.heroAbility : this.defaults.heroAbility,
+        cardKeys: Array.isArray(parsed.cardKeys) && parsed.cardKeys.length === 9
+          ? parsed.cardKeys.map((k, i) => (typeof k === "string" && k ? k : this.defaults.cardKeys[i]))
+          : [...this.defaults.cardKeys]
+      };
+    } catch (_) {
+      this.current = {
+        endTurn: this.defaults.endTurn,
+        allyAction: this.defaults.allyAction,
+        heroAbility: this.defaults.heroAbility,
+        cardKeys: [...this.defaults.cardKeys]
+      };
+    }
+    return this.current;
+  },
+
+  save() {
+    try {
+      localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.load()));
+    } catch (_) {}
+  },
+
+  resetDefaults() {
+    this.listeningAction = null;
+    this.current = {
+      endTurn: this.defaults.endTurn,
+      allyAction: this.defaults.allyAction,
+      heroAbility: this.defaults.heroAbility,
+      cardKeys: [...this.defaults.cardKeys]
+    };
+    this.save();
+    this.renderSettingsUI();
+  },
+
+  formatCode(code) {
+    if (!code) return "—";
+    if (code === "Space") return "Espace";
+    if (code.startsWith("Digit")) return code.replace("Digit", "");
+    if (code.startsWith("Key")) return code.replace("Key", "");
+    if (code.startsWith("Numpad")) return "Pav." + code.replace("Numpad", "");
+    return code;
+  },
+
+  startListening(actionKey) {
+    this.listeningAction = actionKey;
+    this.renderSettingsUI();
+  },
+
+  assignCapturedKey(e) {
+    if (!this.listeningAction) return false;
+    e.preventDefault();
+    e.stopPropagation();
+    const code = e.code || e.key;
+    if (!code || code === "Escape") {
+      this.listeningAction = null;
+      this.renderSettingsUI();
+      return true;
+    }
+    const cfgMap = this.load();
+    if (this.listeningAction.startsWith("card_")) {
+      const idx = Number(this.listeningAction.split("_")[1]);
+      if (idx >= 0 && idx < 9) cfgMap.cardKeys[idx] = code;
+    } else {
+      cfgMap[this.listeningAction] = code;
+    }
+    this.listeningAction = null;
+    this.save();
+    this.renderSettingsUI();
+    return true;
+  },
+
+  renderSettingsUI() {
+    const container = document.getElementById("keybinds-settings-list");
+    if (!container) return;
+    const cfgMap = this.load();
+
+    const rows = [
+      { action: "endTurn", label: "Fin du tour", code: cfgMap.endTurn },
+      { action: "allyAction", label: "Activer Allié", code: cfgMap.allyAction },
+      { action: "heroAbility", label: "Actif / Chakra", code: cfgMap.heroAbility },
+      ...cfgMap.cardKeys.map((c, idx) => ({
+        action: `card_${idx}`,
+        label: `Carte slot ${idx + 1}`,
+        code: c
+      }))
+    ];
+
+    container.replaceChildren();
+    rows.forEach(r => {
+      const item = document.createElement("div");
+      item.className = "keybind-row";
+      const isListening = this.listeningAction === r.action;
+      item.innerHTML = `<span class="keybind-label">${r.label}</span>`;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "keybind-capture-btn" + (isListening ? " listening" : "");
+      btn.textContent = isListening ? "Appuie sur une touche..." : this.formatCode(r.code);
+      btn.onclick = () => this.startListening(r.action);
+      item.appendChild(btn);
+      container.appendChild(item);
+    });
+  }
+};
+
+document.addEventListener("keydown", (e) => {
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+
+  if (KeybindsConfig.listeningAction) {
+    KeybindsConfig.assignCapturedKey(e);
+    return;
+  }
+
+  const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : "";
+  if (tag === "input" || tag === "select" || tag === "textarea") return;
+
+  const settingsModal = document.getElementById("settings-modal");
+  if (settingsModal && settingsModal.style.display === "flex") {
+    if (e.code === "Escape") {
+      e.preventDefault();
+      closeSettingsModal();
+    }
+    return;
+  }
+
+  const mainMenu = document.getElementById("main-menu");
+  if (mainMenu && mainMenu.style.display !== "none") return;
+
+  if (typeof isGameOver !== "undefined" && isGameOver) return;
+  if (typeof busy !== "undefined" && busy) return;
+  if (typeof storyPhase === "undefined" || storyPhase !== "combat") return;
+
+  const map = KeybindsConfig.load();
+  const code = e.code;
+
+  if (code === map.endTurn) {
+    e.preventDefault();
+    if (typeof endTurn === "function") endTurn();
+    return;
+  }
+
+  if (code === map.allyAction) {
+    e.preventDefault();
+    if (typeof SummonAllySystem !== "undefined" && SummonAllySystem.triggerAlly) {
+      SummonAllySystem.triggerAlly();
+    }
+    return;
+  }
+
+  if (code === map.heroAbility) {
+    e.preventDefault();
+    if (typeof JutsuFlow !== "undefined" && JutsuFlow.channelRiskChakra) {
+      JutsuFlow.channelRiskChakra();
+    }
+    return;
+  }
+
+  const cardIdx = map.cardKeys.indexOf(code);
+  if (cardIdx !== -1 && state && Array.isArray(state.hand) && cardIdx < state.hand.length) {
+    e.preventDefault();
+    if (typeof playCard === "function") playCard(cardIdx);
+  }
+});

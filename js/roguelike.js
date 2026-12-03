@@ -134,7 +134,6 @@ const ROGUELIKE_MODIFIERS = [
 const ROGUELIKE_EXCLUSIVE_EVENTS = [
   {
     id: "rl_renfort_allie",
-    img: "event_renfort_allie.webp",
     arc: "Poste Avancé · Soutien Tactique",
     icon: "🤝",
     title: "Renfort d'Équipe de Konoha",
@@ -200,7 +199,6 @@ const ROGUELIKE_EXCLUSIVE_EVENTS = [
   },
   {
     id: "rl_pacte_kyubi",
-    img: "event_pacte_kyubi.webp",
     arc: "Sanctuaire Scellé · Événement Roguelike",
     icon: "🦊",
     title: "Autel du Sceau des Huit Trigrammes",
@@ -257,7 +255,6 @@ const ROGUELIKE_EXCLUSIVE_EVENTS = [
   },
   {
     id: "rl_entrainement_intensif",
-    img: "event_entrainement_intensif.webp",
     arc: "Caverne d'Entraînement · Événement Roguelike",
     icon: "⚡",
     title: "Entraînement Sous Haute Pression",
@@ -1349,7 +1346,7 @@ const RoguelikeMode = {
         if (typeof spawnFloatingText === "function") {
           spawnFloatingText("naruto-box", `✨ ÉVEIL : ${evo.evolvedName}`, "heal");
         }
-        if (typeof AudioEngine !== "undefined" && AudioEngine.play) AudioEngine.play("break");
+        if (typeof AudioEngine !== "undefined" && AudioEngine.play) { AudioEngine.play("break"); setTimeout(() => AudioEngine.play("kyubi"), 140); }
         this.updateRelicsHud();
       }
     });
@@ -1388,10 +1385,6 @@ const RoguelikeMode = {
     const renderFusion = () => {
       modal.innerHTML = `<div class="modal-box roguelike-map-box" style="max-width:860px;width:100%;">
         <div class="event-badge">Alchimie Shinobi · Ninjutsu Kōgō</div>
-        <div class="event-art-wrap" style="display:flex;max-height:175px;margin-bottom:10px;"><img src="assets/events/room_abyss_shrine.webp" class="event-art-img" style="height:175px;" alt="Autel des Abysses" onerror="this.parentElement.style.display='none'"></div>
-        <div class="event-art-wrap" style="display:flex;max-height:175px;margin-bottom:10px;"><img src="assets/events/room_fusion_jutsu.webp" class="event-art-img" style="height:175px;" alt="Fusion de Techniques" onerror="this.parentElement.style.display='none'"></div>
-        <div class="event-art-wrap" style="display:flex;max-height:175px;margin-bottom:10px;"><img src="assets/events/room_fuja_hoin.webp" class="event-art-img" style="height:175px;" alt="Sanctuaire Fūja Hōin" onerror="this.parentElement.style.display='none'"></div>
-        <div class="event-art-wrap" style="display:flex;max-height:175px;margin-bottom:10px;"><img src="assets/events/room_hokage_office.webp" class="event-art-img" style="height:175px;" alt="Bureau du Hokage" onerror="this.parentElement.style.display='none'"></div>
         <h2>⚗️ Fusion de Techniques</h2>
         <p>Sélectionne <strong>2 cartes</strong> de ton deck pour les fusionner en 1 seule technique hybride (coût = max des deux).</p>
         <div class="shop-cards-grid" id="rl-fusion-grid" style="max-height:360px;overflow-y:auto;"></div>
@@ -1521,6 +1514,7 @@ const RoguelikeMode = {
       this.openMapModal();
     };
     modal.querySelector("#ab-pact-chakra").onclick = () => {
+      if (typeof AudioEngine !== "undefined" && AudioEngine.play) AudioEngine.play("kyubi");
       state.player.maxChakra += 1;
       state.player.chakra += 1;
       this.abyssPacts.add("elite_shield");

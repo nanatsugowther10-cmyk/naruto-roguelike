@@ -214,7 +214,16 @@
           </select>
         </div>
       </div>
-      <p id="save-status" role="status" aria-live="polite"></p>
+              <hr class="setting-divider">
+        <div class="setting-group">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+            <label style="margin:0;">Touches &amp; Raccourcis (Combat)</label>
+            <button type="button" class="menu-btn" style="padding:4px 10px;font-size:11px;" onclick="KeybindsConfig.resetDefaults()">Réinitialiser</button>
+          </div>
+          <div id="keybinds-settings-list" class="keybinds-grid"></div>
+        </div>
+      </div>
+      <div class="settings-footer" style="flex-wrap:wrap;gap:8px;"><p id="save-status" role="status" aria-live="polite"></p>
       <div class="settings-footer" style="flex-wrap:wrap;gap:8px;">
         <button id="btn-save-game" class="menu-btn" onclick="saveFromOptions()">Sauvegarder</button>
         <button class="menu-btn" onclick="returnToMainMenu()">Retour au menu principal</button>

@@ -2391,15 +2391,59 @@ body.bg-cavern {
 
 
 /* ==========================================
-   TAILLE IMPOSANTE POUR LES BOSS SOLO (ARC 3 & ARC 4 : NEJI, OROCHIMARU, KISAME, ITACHI, KABUTO, SASUKE)
+   PERSONNALISATION DES TOUCHES & CONFORT UX
    ========================================== */
-#forest-targets .forest-target:only-of-type {
-  max-width: 340px !important;
-  min-width: 240px !important;
-  padding: 14px 18px !important;
+.keybinds-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 10px;
+  max-height: 195px;
+  overflow-y: auto;
+  padding-right: 4px;
 }
 
-#forest-targets .forest-target:only-of-type .enemy-art-frame,
-#forest-targets .forest-target:only-of-type .enemy-portrait {
-  height: 245px !important;
+.keybind-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid #334155;
+  font-size: 11.5px;
+}
+
+.keybind-label {
+  color: #e2e8f0;
+  font-weight: 600;
+}
+
+.keybind-capture-btn {
+  padding: 3px 9px;
+  border-radius: 6px;
+  border: 1px solid #38bdf8;
+  background: rgba(56, 189, 248, 0.14);
+  color: #7dd3fc;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  min-width: 66px;
+  text-align: center;
+}
+
+.keybind-capture-btn:hover {
+  background: rgba(56, 189, 248, 0.28);
+}
+
+.keybind-capture-btn.listening {
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.24);
+  color: #fde047;
+  animation: pulse-listen 0.8s infinite alternate;
+}
+
+@keyframes pulse-listen {
+  from { opacity: 0.75; }
+  to { opacity: 1; }
 }
