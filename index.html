@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Naruto · Shinobi Chronicles</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="ui-overhaul.css">
 </head>
 <body class="bg-port">
 
@@ -213,7 +214,6 @@
             <option value="large">Grande</option>
           </select>
         </div>
-      </div>
               <hr class="setting-divider">
         <div class="setting-group">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
@@ -223,7 +223,7 @@
           <div id="keybinds-settings-list" class="keybinds-grid"></div>
         </div>
       </div>
-      <div class="settings-footer" style="flex-wrap:wrap;gap:8px;"><p id="save-status" role="status" aria-live="polite"></p>
+      <p id="save-status" role="status" aria-live="polite"></p>
       <div class="settings-footer" style="flex-wrap:wrap;gap:8px;">
         <button id="btn-save-game" class="menu-btn" onclick="saveFromOptions()">Sauvegarder</button>
         <button class="menu-btn" onclick="returnToMainMenu()">Retour au menu principal</button>
@@ -339,5 +339,6 @@
   <script src="js/second_wind.js"></script>
   <script src="js/arc4.js"></script>
   <script src="js/combat_hooks.js"></script>
+  <script src="js/ui_overhaul.js"></script>
 </body>
 </html>

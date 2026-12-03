@@ -1,0 +1,90 @@
+/* ===== UI OVERHAUL v1 — chargé APRÈS style.css =====
+   --u = échelle 1 px de design (scène 1920×1080) → px réels, posée par js/ui_overhaul.js */
+:root {
+  --u: 1;
+  --ink: #080c15; --night: #111a2b; --gold: #e8b24a; --ember: #f08a24;
+  --chakra: #38a8ff; --blood: #d9453d; --paper: #efe3c6;
+  --f-title: "Palatino Linotype", "Book Antiqua", "Hiragino Mincho ProN", "Yu Mincho", Georgia, serif;
+}
+html, body { height: 100%; overflow: hidden; }
+body { min-height: 0; height: 100vh; }
+
+/* ---- Barre du haut ---- */
+#top-bar { height: calc(64px * var(--u)); padding: 0 calc(28px * var(--u)); border: 0;
+  background: linear-gradient(#05080ff0, #05080f00); }
+html.rl #node-map { display: none; }
+#top-bar .pile-btn { font-size: calc(15px * var(--u)); }
+#relics-bar { display: flex; align-items: center; gap: calc(8px * var(--u)); background: none; border: 0; padding: 0; box-shadow: none; }
+.rl-ico { width: calc(44px * var(--u)); height: calc(44px * var(--u)); object-fit: contain; padding: 3px;
+  border: 2px solid var(--gold); border-radius: 10px; background: #0a0f1acc; }
+#relics-bar b { color: var(--gold); font-size: calc(26px * var(--u)); }
+#relics-bar .chip { background: #0a0f1acc; border: 1px solid #ffffff30; border-radius: 99px;
+  padding: calc(4px * var(--u)) calc(14px * var(--u)); font-size: calc(18px * var(--u)); font-weight: 700; color: #ffe6a8; }
+
+/* ---- Titre d'étape flottant (ne pousse plus la mise en page) ---- */
+header { position: absolute; top: calc(70px * var(--u)); left: 50%; transform: translateX(-50%); z-index: 5;
+  text-align: center; pointer-events: none; padding: 0; text-shadow: 0 2px 8px #000; }
+#stage-title { font: 700 calc(26px * var(--u)) var(--f-title); color: var(--gold); letter-spacing: .04em; }
+#log { margin-top: calc(6px * var(--u)); font-size: calc(18px * var(--u)); color: var(--paper);
+  background: #05080fa0; border-radius: 99px; padding: calc(4px * var(--u)) calc(18px * var(--u)); display: inline-block; }
+
+/* ---- Arène ---- */
+#combat-zone { flex: 1; min-height: 0; padding: 0 calc(160px * var(--u)); }
+.fighter-box { width: calc(340px * var(--u)); }
+.sprite-container { width: calc(340px * var(--u)); height: calc(440px * var(--u)); }
+.status-panel { width: 100%; }
+.fighter-name { font: 700 calc(26px * var(--u)) var(--f-title); text-shadow: 0 2px 6px #000; }
+.hp-bar-bg { height: calc(22px * var(--u)); border-radius: 99px; background: #1b0d12; border: 2px solid #000c;
+  box-shadow: inset 0 2px 5px #000a; overflow: hidden; }
+.hp-bar-fill { border-radius: 99px; background: linear-gradient(#7af08a, #1f9a3a); }
+.enemy-hp-fill { background: linear-gradient(#ff8a7e, #b3241d); }
+.hp-text { font-size: calc(19px * var(--u)); font-weight: 800; margin-top: calc(4px * var(--u)); }
+.shield-text, .clones-text { font-size: calc(16px * var(--u)); font-weight: 700; }
+.intent-badge { font-size: calc(18px * var(--u)); padding: calc(8px * var(--u)) calc(18px * var(--u)); border-radius: 99px; }
+
+/* ---- Pied : main en éventail, orbe de chakra, fin de tour ---- */
+footer { position: relative; flex: none; height: calc(330px * var(--u)); padding: 0; border: 0;
+  background: linear-gradient(transparent, #05080fd9 40%); display: block; }
+#hand { position: absolute; left: 0; right: 0; bottom: 0; height: 100%; z-index: 20; padding: 0; gap: 0; min-height: 0;
+  display: flex; justify-content: center; align-items: flex-end; pointer-events: none; }
+#hand .card { pointer-events: auto; zoom: calc(var(--card-scale) * var(--u) * 1.5); margin: 0 -4px;
+  transform-origin: 50% 100%; transform: translateY(var(--fy, 0%)) rotate(var(--fr, 0deg));
+  transition: transform .16s ease-out, box-shadow .16s; box-shadow: 0 6px 14px #000a; }
+#hand .card:hover { transform: translateY(-34%) scale(1.32) rotate(0deg); z-index: 60; margin: 0 8px;
+  box-shadow: 0 0 26px #e8b24a88, 0 14px 28px #000c; }
+
+#chakra-display { position: absolute; left: calc(56px * var(--u)); bottom: calc(130px * var(--u)); z-index: 30;
+  width: calc(124px * var(--u)); height: calc(124px * var(--u)); border-radius: 50%; display: grid; place-items: center;
+  grid-auto-flow: column; align-content: center; justify-content: center; gap: 2px; font-size: 0; color: #fff;
+  background: radial-gradient(circle at 35% 28%, #a6e0ff, #1f78d6 55%, #0a2a63); border: 4px solid var(--gold);
+  box-shadow: 0 0 30px #38a8ff88, inset 0 -8px 16px #0a2a6399; }
+#chakra-display b { font: 800 calc(52px * var(--u)) var(--f-title); text-shadow: 0 3px 6px #0a1e4a; }
+#chakra-display small { font: 700 calc(24px * var(--u)) var(--f-title); opacity: .85; align-self: end; padding-bottom: calc(26px * var(--u)); }
+
+#force-chakra-btn { position: absolute; left: calc(56px * var(--u)); bottom: calc(84px * var(--u)); z-index: 30; margin: 0;
+  font-size: calc(15px * var(--u)); padding: calc(7px * var(--u)) calc(14px * var(--u)); border-radius: 99px; }
+#combo-style-badge, #tactical-hud-strip { position: absolute; left: 50%; transform: translateX(-50%); z-index: 25; margin: 0; white-space: nowrap; }
+#combo-style-badge { top: calc(4px * var(--u)); }
+#tactical-hud-strip { top: calc(36px * var(--u)); }
+
+#end-turn-btn { position: absolute; right: calc(56px * var(--u)); bottom: calc(100px * var(--u)); z-index: 30; margin: 0;
+  padding: calc(20px * var(--u)) calc(44px * var(--u)); font: 800 calc(26px * var(--u)) var(--f-title); letter-spacing: .05em;
+  color: #1a0d04; background: linear-gradient(#ffc766, #c2570f); border: 3px solid #ffe2a3; border-radius: calc(16px * var(--u));
+  box-shadow: 0 0 30px #f08a2477, 0 6px 0 #6b2e08; cursor: pointer; transition: filter .15s, transform .15s; }
+#end-turn-btn:hover { filter: brightness(1.12); transform: translateY(-2px); }
+#end-turn-btn:active { transform: translateY(3px); box-shadow: 0 0 20px #f08a2455, 0 2px 0 #6b2e08; }
+
+/* ---- Pioche / défausse : coins du bas (déplacées dans <body> par le JS) ---- */
+body > #deck-info { position: fixed; inset: auto 0 calc(24px * var(--u)) 0; z-index: 40; pointer-events: none; display: block; }
+body > #deck-info .pile-separator { display: none; }
+body > #deck-info .pile-btn { pointer-events: auto; position: absolute; bottom: 0; font-size: calc(19px * var(--u));
+  font-weight: 800; padding: calc(12px * var(--u)) calc(22px * var(--u)); border-radius: 12px; background: #0e182c; border: 2px solid #3a5280; }
+body > #deck-info #btn-inspect-draw { left: calc(56px * var(--u)); }
+body > #deck-info #btn-inspect-discard { right: calc(56px * var(--u)); }
+body > #deck-info .pile-btn:hover { border-color: var(--gold); }
+
+/* ---- Modale Options : corps scrollable, footer dans la boîte ---- */
+.settings-box { display: flex; flex-direction: column; max-height: 92vh; }
+.settings-body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 6px; }
+
+@media (prefers-reduced-motion: reduce) { #hand .card, #end-turn-btn { transition: none; } }
