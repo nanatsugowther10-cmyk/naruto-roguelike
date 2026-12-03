@@ -436,39 +436,54 @@ const SummonAllySystem = {
     if (phName) phName.innerText = `${ally.name} · ${ally.role}`;
     if (phSub) phSub.innerText = `Placeholder vidéo (${ally.videoSrc}) · Prêt pour ton rendu IA`;
 
-    // Affiche le placeholder par défaut et bascule sur la <video> uniquement si le fichier existe et charge
+    // Affiche le placeholder par défaut et bascule sur la <video> dès que les images sont prêtes
     videoEl.style.display = "none";
     phEl.style.display = "flex";
     videoEl.pause();
-    videoEl.removeAttribute("src");
+    videoEl.muted = true;
+    videoEl.defaultMuted = true;
+    videoEl.playsInline = true;
+    videoEl.preload = "auto";
+    videoEl.currentTime = 0;
+
+    banner.style.display = "flex";
 
     if (ally.videoSrc) {
-      videoEl.src = ally.videoSrc;
-      videoEl.onloadeddata = () => {
-        if (!this.isPlayingBanner) return;
+      let started = false;
+      const startVideoPlayback = () => {
+        if (!this.isPlayingBanner || started) return;
+        started = true;
         if (this._bannerTimer) {
           clearTimeout(this._bannerTimer);
           this._bannerTimer = null;
         }
         phEl.style.display = "none";
         videoEl.style.display = "block";
+        videoEl.muted = true;
         videoEl.playbackRate = 1.65;
-        videoEl.play().catch(() => {
-          videoEl.style.display = "none";
-          phEl.style.display = "flex";
-        });
+        const p = videoEl.play();
+        if (p && typeof p.catch === "function") {
+          p.catch(() => {
+            started = false;
+            videoEl.style.display = "none";
+            phEl.style.display = "flex";
+          });
+        }
         this._bannerTimer = setTimeout(() => {
           this.stopBanner(true);
-        }, 8000);
+        }, 9000);
       };
+
+      videoEl.onloadeddata = startVideoPlayback;
+      videoEl.oncanplay = startVideoPlayback;
       videoEl.onended = () => this.stopBanner(true);
       videoEl.onerror = () => {
         videoEl.style.display = "none";
         phEl.style.display = "flex";
       };
+      videoEl.src = ally.videoSrc;
+      videoEl.load();
     }
-
-    banner.style.display = "flex";
     banner.onclick = () => this.stopBanner(true);
 
     this._keyHandler = (e) => {

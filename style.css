@@ -2447,3 +2447,21 @@ body.bg-cavern {
   from { opacity: 0.75; }
   to { opacity: 1; }
 }
+
+
+/* ==========================================
+   AGRANDISSEMENT DU BANDEAU VIDÉO D'INVOCATION (CUT-IN CINÉMATIQUE)
+   ========================================== */
+#summon-video-banner {
+  height: clamp(300px, 46vh, 430px) !important;
+  border-top: 3px solid #38bdf8 !important;
+  border-bottom: 3px solid #38bdf8 !important;
+  box-shadow: 0 0 50px rgba(0, 0, 0, 0.92), 0 0 32px rgba(56, 189, 248, 0.45) !important;
+}
+
+#summon-banner-video {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: center center !important;
+}
