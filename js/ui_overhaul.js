@@ -1,34 +1,166 @@
-/* UI OVERHAUL v1 — aucune logique de jeu modifiée, uniquement de la présentation. */
+/* UI OVERHAUL v2 — Présentation Slay the Spire 2, tooltips riches, badges de touches & sécurité HUD */
 try {
   const $ = id => document.getElementById(id);
   const root = document.documentElement;
+  const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-  // 1 unité de design = 1 px d'une scène 1920×1080, mise à l'échelle de la fenêtre
-  const fit = () => root.style.setProperty("--u", Math.min(innerWidth / 1920, innerHeight / 1080).toFixed(4));
-  addEventListener("resize", fit); fit();
+  // 1. Échelle adaptative 1920×1080 avec plancher lisible sur écrans compacts
+  const fit = () => {
+    const scale = Math.max(0.56, Math.min(innerWidth / 1920, innerHeight / 1080));
+    root.style.setProperty("--u", scale.toFixed(4));
+  };
+  addEventListener("resize", fit);
+  fit();
 
-  // Marqueur « run roguelike » (le body voit sa classe réécrite par le jeu, on utilise <html>)
-  setInterval(() => root.classList.toggle("rl", typeof RoguelikeMode !== "undefined" && !!RoguelikeMode.active), 400);
+  // 2. Synchronisation d'état Roguelike & visibilité des piles Pioche/Défausse hors combat
+  const syncScreenState = () => {
+    const isRL = typeof RoguelikeMode !== "undefined" && !!RoguelikeMode.active;
+    root.classList.toggle("rl", isRL);
+    const menu = $("main-menu");
+    const menuOpen = menu && menu.style.display !== "none";
+    const inCombat = typeof storyPhase !== "undefined" && storyPhase === "combat" && !menuOpen;
+    document.body.classList.toggle("ui-hide-piles", !inCombat);
+  };
+  setInterval(syncScreenState, 300);
+  syncScreenState();
 
-  // Pioche / défausse déplacées dans les coins du bas
+  // 3. Déplacement de Pioche / Défausse dans les coins inférieurs
   if ($("deck-info")) document.body.appendChild($("deck-info"));
 
-  // Main en éventail
+  // 4. Regroupement propre des barres de PV et pilules Bouclier / Clones (style StS2)
+  const upgradeFighterPanels = () => {
+    [
+      { panelSel: "#naruto-box .status-panel", barId: "player-hp-bar", txtId: "player-hp-txt", shieldId: "player-shield", clonesId: "player-clones-txt" },
+      { panelSel: "#enemy-box .status-panel", barId: "enemy-hp-bar", txtId: "enemy-hp-txt", shieldId: "enemy-shield", clonesId: null }
+    ].forEach(cfg => {
+      const panel = document.querySelector(cfg.panelSel);
+      const bar = $(cfg.barId);
+      const txt = $(cfg.txtId);
+      const shield = $(cfg.shieldId);
+      const clones = cfg.clonesId ? $(cfg.clonesId) : null;
+      if (!panel || !bar || !txt) return;
+
+      const barBg = bar.parentElement;
+      if (barBg && !barBg.parentElement.classList.contains("hp-bar-wrap")) {
+        const wrap = document.createElement("div");
+        wrap.className = "hp-bar-wrap";
+        barBg.parentNode.insertBefore(wrap, barBg);
+        wrap.appendChild(barBg);
+        wrap.appendChild(txt);
+      }
+
+      if (shield && !shield.parentElement.classList.contains("status-pills-row")) {
+        const row = document.createElement("div");
+        row.className = "status-pills-row";
+        shield.parentNode.insertBefore(row, shield);
+        row.appendChild(shield);
+        if (clones) row.appendChild(clones);
+      }
+    });
+  };
+  upgradeFighterPanels();
+
+  // 5. Raccourcis clavier lisibles sur cartes & boutons d'action
+  const getKeyLabel = (action, idx = 0) => {
+    if (typeof KeybindsConfig === "undefined" || !KeybindsConfig.load) {
+      if (action === "endTurn") return "ESPACE";
+      if (action === "allyAction") return "E";
+      if (action === "heroAbility") return "F";
+      if (action === "card") return String(idx + 1);
+      return "";
+    }
+    const cfg = KeybindsConfig.load();
+    if (action === "endTurn") return KeybindsConfig.formatCode(cfg.endTurn).toUpperCase();
+    if (action === "allyAction") return KeybindsConfig.formatCode(cfg.allyAction).toUpperCase();
+    if (action === "heroAbility") return KeybindsConfig.formatCode(cfg.heroAbility).toUpperCase();
+    if (action === "card") return KeybindsConfig.formatCode(cfg.cardKeys[idx] || "").toUpperCase();
+    return "";
+  };
+
+  const syncActionKeyHints = () => {
+    const endBtn = $("end-turn-btn");
+    if (endBtn && !endBtn.querySelector(".kb-btn-chip")) {
+      const chip = document.createElement("span");
+      chip.className = "kb-btn-chip";
+      chip.dataset.kbRole = "endTurn";
+      endBtn.appendChild(chip);
+    }
+    const endChip = endBtn ? endBtn.querySelector(".kb-btn-chip") : null;
+    if (endChip) endChip.textContent = getKeyLabel("endTurn");
+
+    const forceBtn = $("force-chakra-btn");
+    if (forceBtn && !forceBtn.querySelector(".kb-btn-chip")) {
+      const chip = document.createElement("span");
+      chip.className = "kb-btn-chip";
+      chip.dataset.kbRole = "heroAbility";
+      forceBtn.appendChild(chip);
+    }
+    const forceChip = forceBtn ? forceBtn.querySelector(".kb-btn-chip") : null;
+    if (forceChip) forceChip.textContent = getKeyLabel("heroAbility");
+
+    const allyBtn = $("ally-trigger-btn");
+    if (allyBtn && !allyBtn.querySelector(".kb-btn-chip")) {
+      const chip = document.createElement("span");
+      chip.className = "kb-btn-chip";
+      chip.dataset.kbRole = "allyAction";
+      allyBtn.appendChild(chip);
+    }
+    const allyChip = allyBtn ? allyBtn.querySelector(".kb-btn-chip") : null;
+    if (allyChip) allyChip.textContent = getKeyLabel("allyAction");
+  };
+
+  // 6. Main en éventail + état jouable/injouable + badge touche (1..9)
   const hand = $("hand");
   if (hand) {
-    const fan = () => {
-      const cards = [...hand.querySelectorAll(".card")], n = cards.length;
+    const refreshHandVisuals = () => {
+      const cards = [...hand.querySelectorAll(".card")];
+      const n = cards.length;
+      const curChakra = typeof state !== "undefined" && state.player ? (state.player.chakra || 0) : 0;
+      const curClones = typeof state !== "undefined" && state.player ? (state.player.clones || 0) : 0;
+
       cards.forEach((c, i) => {
         const d = i - (n - 1) / 2;
-        c.style.setProperty("--fr", (d * 3.5).toFixed(2) + "deg");
-        c.style.setProperty("--fy", (d * d * 1.6).toFixed(2) + "%");
+        c.style.setProperty("--fr", (d * 3.1).toFixed(2) + "deg");
+        c.style.setProperty("--fy", (d * d * 1.45).toFixed(2) + "%");
+
+        const handCard = typeof state !== "undefined" && Array.isArray(state.hand) ? state.hand[i] : null;
+        const costEl = c.querySelector(".card-cost");
+        const displayedCost = costEl ? Number(costEl.textContent.trim()) : (handCard ? handCard.cost : 0);
+        const cloneReq = handCard && handCard.cloneCost ? handCard.cloneCost : 0;
+        const needAnyClone = !!(handCard && handCard.sacrificeAllClones);
+        const canAfford = !Number.isNaN(displayedCost)
+          && curChakra >= displayedCost
+          && curClones >= cloneReq
+          && (!needAnyClone || curClones > 0);
+
+        c.classList.toggle("card-playable", canAfford);
+        c.classList.toggle("card-unplayable", !canAfford);
+
+        let badge = c.querySelector(".kb-hint-badge");
+        if (!badge && i < 9) {
+          badge = document.createElement("span");
+          badge.className = "kb-hint-badge";
+          c.appendChild(badge);
+        }
+        if (badge) {
+          badge.textContent = getKeyLabel("card", i);
+        }
       });
     };
-    new MutationObserver(fan).observe(hand, { childList: true });
-    fan();
+    new MutationObserver(refreshHandVisuals).observe(hand, { childList: true });
+    refreshHandVisuals();
+
+    const chakraEl = $("chakra-display");
+    if (chakraEl) {
+      new MutationObserver(refreshHandVisuals).observe(chakraEl, { childList: true, characterData: true, subtree: true });
+    }
+    const clonesEl = $("player-clones-txt");
+    if (clonesEl) {
+      new MutationObserver(refreshHandVisuals).observe(clonesEl, { childList: true, characterData: true, subtree: true });
+    }
   }
 
-  // Orbe de chakra : « Chakra : 3 / 3 » → 3 /3
+  // 7. Orbe de chakra : « Chakra : 3 / 3 » → 3 /3
   const chakra = $("chakra-display");
   if (chakra) {
     const orb = () => {
@@ -42,22 +174,86 @@ try {
     orb();
   }
 
-  // Reliques : icônes + Ryō + Chance (au lieu d'une ligne de texte)
+  // 8. Enrichissement de updateUI : intentions colorées StS2 + pilules Bouclier/Clones + raccourcis
+  if (typeof updateUI === "function") {
+    const _baseUpdateUI = updateUI;
+    updateUI = function () {
+      _baseUpdateUI.apply(this, arguments);
+
+      const pShield = $("player-shield");
+      if (pShield && typeof state !== "undefined" && state.player) {
+        const s = state.player.shield || 0;
+        pShield.textContent = `🛡️ ${s}`;
+        pShield.classList.toggle("has-shield", s > 0);
+      }
+
+      const pClones = $("player-clones-txt");
+      if (pClones && typeof state !== "undefined" && state.player) {
+        const cl = state.player.clones || 0;
+        pClones.textContent = `👥 ${cl} Clone${cl > 1 ? "s" : ""}`;
+        pClones.classList.toggle("has-clones", cl > 0);
+      }
+
+      const eShield = $("enemy-shield");
+      if (eShield && typeof state !== "undefined" && state.enemy) {
+        const es = state.enemy.shield || 0;
+        eShield.textContent = `🛡️ ${es}`;
+        eShield.classList.toggle("has-shield", es > 0);
+      }
+
+      const intentEl = $("enemy-intent");
+      if (intentEl) {
+        const rawTxt = intentEl.textContent || "";
+        intentEl.classList.remove("intent-attack", "intent-defend", "intent-buff", "intent-channel");
+        if (/canal|rupture|ultime|explosion/i.test(rawTxt)) {
+          intentEl.classList.add("intent-channel");
+        } else if (/dmg|attaque|frappe|chaîne|coup|assaut|rasengan|chidori|sable|orbe/i.test(rawTxt)) {
+          intentEl.classList.add("intent-attack");
+        } else if (/shield|défense|garde|repli|bouclier|mur/i.test(rawTxt)) {
+          intentEl.classList.add("intent-defend");
+        } else {
+          intentEl.classList.add("intent-buff");
+        }
+      }
+
+      syncActionKeyHints();
+    };
+  }
+
+  // 9. Reliques : correction des chemins d'images (r.img), étoile d'éveil & infobulle complète + Ryō + Chance
   if (typeof RoguelikeMode !== "undefined" && typeof RELICS_POOL !== "undefined") {
     const original = RoguelikeMode.updateRelicsHud;
     RoguelikeMode.updateRelicsHud = function () {
       original.call(this);
       const bar = $("relics-bar");
       if (!bar) return;
-      const esc = s => String(s).replace(/"/g, "&quot;");
-      bar.innerHTML = [...this.ownedRelicIds].map(id => {
+      const evolvedSet = this.evolvedRelicIds instanceof Set ? this.evolvedRelicIds : new Set();
+
+      const relicsHtml = [...this.ownedRelicIds].map(id => {
         const r = RELICS_POOL.find(x => x.id === id) || {};
-        return `<img class="rl-ico" src="assets/relics/relic_${id}.png" title="${esc(r.name || id)}" alt="">`;
-      }).join("") + `<span class="chip">💰 ${this.ryo}</span><span class="chip">🍀 ${this.luck}</span>`;
-      bar.querySelectorAll("img").forEach(img => {
-        img.onerror = () => { const b = document.createElement("b"); b.textContent = "◈"; b.title = img.title; img.replaceWith(b); };
+        const isEvo = evolvedSet.has(id);
+        const imgFile = r.img || (id.startsWith("relic_") ? `${id}.png` : `relic_${id}.png`);
+        const fullTitle = `${r.name || id}${isEvo ? " (Éveillée ⭐)" : ""}${r.desc ? " — " + r.desc : ""}`;
+        return `<span class="rl-relic-wrap ${isEvo ? "evolved" : ""}" title="${esc(fullTitle)}" data-fallback-icon="${esc(r.icon || "◈")}">
+          <img class="rl-ico" src="assets/relics/${esc(imgFile)}" alt="${esc(r.name || id)}">
+          ${isEvo ? '<span class="rl-evo-star">⭐</span>' : ""}
+        </span>`;
+      }).join("");
+
+      bar.innerHTML = `${relicsHtml}<span class="chip" title="Ryō disponibles pour le Marchand et la Forge">💰 ${this.ryo}</span><span class="chip" title="Chance : améliore la rareté des récompenses et événements">🍀 ${this.luck}</span>`;
+
+      bar.querySelectorAll(".rl-relic-wrap img").forEach(img => {
+        img.onerror = () => {
+          const wrap = img.closest(".rl-relic-wrap");
+          const b = document.createElement("b");
+          b.textContent = (wrap && wrap.dataset.fallbackIcon) || "◈";
+          b.title = wrap ? wrap.title : "";
+          img.replaceWith(b);
+        };
       });
     };
     RoguelikeMode.updateRelicsHud();
   }
-} catch (e) { console.warn("ui_overhaul:", e); }
+} catch (e) {
+  console.warn("ui_overhaul:", e);
+}

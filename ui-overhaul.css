@@ -1,90 +1,575 @@
-/* ===== UI OVERHAUL v1 — chargé APRÈS style.css =====
+/* ===== UI OVERHAUL v2 (Slay the Spire 2 Clarity & Ergonomics) — chargé APRÈS style.css =====
    --u = échelle 1 px de design (scène 1920×1080) → px réels, posée par js/ui_overhaul.js */
 :root {
   --u: 1;
-  --ink: #080c15; --night: #111a2b; --gold: #e8b24a; --ember: #f08a24;
-  --chakra: #38a8ff; --blood: #d9453d; --paper: #efe3c6;
+  --ink: #080c15;
+  --night: #111a2b;
+  --gold: #e8b24a;
+  --ember: #f08a24;
+  --chakra: #38a8ff;
+  --blood: #d9453d;
+  --paper: #efe3c6;
   --f-title: "Palatino Linotype", "Book Antiqua", "Hiragino Mincho ProN", "Yu Mincho", Georgia, serif;
 }
-html, body { height: 100%; overflow: hidden; }
-body { min-height: 0; height: 100vh; }
 
-/* ---- Barre du haut ---- */
-#top-bar { height: calc(64px * var(--u)); padding: 0 calc(28px * var(--u)); border: 0;
-  background: linear-gradient(#05080ff0, #05080f00); }
-html.rl #node-map { display: none; }
-#top-bar .pile-btn { font-size: calc(15px * var(--u)); }
-#relics-bar { display: flex; align-items: center; gap: calc(8px * var(--u)); background: none; border: 0; padding: 0; box-shadow: none; }
-.rl-ico { width: calc(44px * var(--u)); height: calc(44px * var(--u)); object-fit: contain; padding: 3px;
-  border: 2px solid var(--gold); border-radius: 10px; background: #0a0f1acc; }
-#relics-bar b { color: var(--gold); font-size: calc(26px * var(--u)); }
-#relics-bar .chip { background: #0a0f1acc; border: 1px solid #ffffff30; border-radius: 99px;
-  padding: calc(4px * var(--u)) calc(14px * var(--u)); font-size: calc(18px * var(--u)); font-weight: 700; color: #ffe6a8; }
+html, body {
+  height: 100%;
+  overflow: hidden;
+}
 
-/* ---- Titre d'étape flottant (ne pousse plus la mise en page) ---- */
-header { position: absolute; top: calc(70px * var(--u)); left: 50%; transform: translateX(-50%); z-index: 5;
-  text-align: center; pointer-events: none; padding: 0; text-shadow: 0 2px 8px #000; }
-#stage-title { font: 700 calc(26px * var(--u)) var(--f-title); color: var(--gold); letter-spacing: .04em; }
-#log { margin-top: calc(6px * var(--u)); font-size: calc(18px * var(--u)); color: var(--paper);
-  background: #05080fa0; border-radius: 99px; padding: calc(4px * var(--u)) calc(18px * var(--u)); display: inline-block; }
+body {
+  min-height: 0;
+  height: 100vh;
+}
 
-/* ---- Arène ---- */
-#combat-zone { flex: 1; min-height: 0; padding: 0 calc(160px * var(--u)); }
-.fighter-box { width: calc(340px * var(--u)); }
-.sprite-container { width: calc(340px * var(--u)); height: calc(440px * var(--u)); }
-.status-panel { width: 100%; }
-.fighter-name { font: 700 calc(26px * var(--u)) var(--f-title); text-shadow: 0 2px 6px #000; }
-.hp-bar-bg { height: calc(22px * var(--u)); border-radius: 99px; background: #1b0d12; border: 2px solid #000c;
-  box-shadow: inset 0 2px 5px #000a; overflow: hidden; }
-.hp-bar-fill { border-radius: 99px; background: linear-gradient(#7af08a, #1f9a3a); }
-.enemy-hp-fill { background: linear-gradient(#ff8a7e, #b3241d); }
-.hp-text { font-size: calc(19px * var(--u)); font-weight: 800; margin-top: calc(4px * var(--u)); }
-.shield-text, .clones-text { font-size: calc(16px * var(--u)); font-weight: 700; }
-.intent-badge { font-size: calc(18px * var(--u)); padding: calc(8px * var(--u)) calc(18px * var(--u)); border-radius: 99px; }
+/* ---- Barre du haut (Reliques, Ryō, Chance, Parchemins & Options) ---- */
+#top-bar {
+  height: calc(64px * var(--u));
+  padding: 0 calc(28px * var(--u));
+  border: 0;
+  background: linear-gradient(180deg, rgba(5, 8, 15, 0.94) 0%, rgba(5, 8, 15, 0) 100%);
+  z-index: 35;
+}
 
-/* ---- Pied : main en éventail, orbe de chakra, fin de tour ---- */
-footer { position: relative; flex: none; height: calc(330px * var(--u)); padding: 0; border: 0;
-  background: linear-gradient(transparent, #05080fd9 40%); display: block; }
-#hand { position: absolute; left: 0; right: 0; bottom: 0; height: 100%; z-index: 20; padding: 0; gap: 0; min-height: 0;
-  display: flex; justify-content: center; align-items: flex-end; pointer-events: none; }
-#hand .card { pointer-events: auto; zoom: calc(var(--card-scale) * var(--u) * 1.5); margin: 0 -4px;
-  transform-origin: 50% 100%; transform: translateY(var(--fy, 0%)) rotate(var(--fr, 0deg));
-  transition: transform .16s ease-out, box-shadow .16s; box-shadow: 0 6px 14px #000a; }
-#hand .card:hover { transform: translateY(-34%) scale(1.32) rotate(0deg); z-index: 60; margin: 0 8px;
-  box-shadow: 0 0 26px #e8b24a88, 0 14px 28px #000c; }
+html.rl #node-map {
+  display: none;
+}
 
-#chakra-display { position: absolute; left: calc(56px * var(--u)); bottom: calc(130px * var(--u)); z-index: 30;
-  width: calc(124px * var(--u)); height: calc(124px * var(--u)); border-radius: 50%; display: grid; place-items: center;
-  grid-auto-flow: column; align-content: center; justify-content: center; gap: 2px; font-size: 0; color: #fff;
-  background: radial-gradient(circle at 35% 28%, #a6e0ff, #1f78d6 55%, #0a2a63); border: 4px solid var(--gold);
-  box-shadow: 0 0 30px #38a8ff88, inset 0 -8px 16px #0a2a6399; }
-#chakra-display b { font: 800 calc(52px * var(--u)) var(--f-title); text-shadow: 0 3px 6px #0a1e4a; }
-#chakra-display small { font: 700 calc(24px * var(--u)) var(--f-title); opacity: .85; align-self: end; padding-bottom: calc(26px * var(--u)); }
+#top-bar .pile-btn {
+  font-size: calc(15px * var(--u));
+}
 
-#force-chakra-btn { position: absolute; left: calc(56px * var(--u)); bottom: calc(84px * var(--u)); z-index: 30; margin: 0;
-  font-size: calc(15px * var(--u)); padding: calc(7px * var(--u)) calc(14px * var(--u)); border-radius: 99px; }
-#combo-style-badge, #tactical-hud-strip { position: absolute; left: 50%; transform: translateX(-50%); z-index: 25; margin: 0; white-space: nowrap; }
-#combo-style-badge { top: calc(4px * var(--u)); }
-#tactical-hud-strip { top: calc(36px * var(--u)); }
+#top-bar-center {
+  display: flex;
+  align-items: center;
+  gap: calc(10px * var(--u));
+  flex-wrap: nowrap;
+}
 
-#end-turn-btn { position: absolute; right: calc(56px * var(--u)); bottom: calc(100px * var(--u)); z-index: 30; margin: 0;
-  padding: calc(20px * var(--u)) calc(44px * var(--u)); font: 800 calc(26px * var(--u)) var(--f-title); letter-spacing: .05em;
-  color: #1a0d04; background: linear-gradient(#ffc766, #c2570f); border: 3px solid #ffe2a3; border-radius: calc(16px * var(--u));
-  box-shadow: 0 0 30px #f08a2477, 0 6px 0 #6b2e08; cursor: pointer; transition: filter .15s, transform .15s; }
-#end-turn-btn:hover { filter: brightness(1.12); transform: translateY(-2px); }
-#end-turn-btn:active { transform: translateY(3px); box-shadow: 0 0 20px #f08a2455, 0 2px 0 #6b2e08; }
+#relics-bar {
+  display: flex;
+  align-items: center;
+  gap: calc(8px * var(--u));
+  background: none;
+  border: 0;
+  padding: 0;
+  box-shadow: none;
+}
 
-/* ---- Pioche / défausse : coins du bas (déplacées dans <body> par le JS) ---- */
-body > #deck-info { position: fixed; inset: auto 0 calc(24px * var(--u)) 0; z-index: 40; pointer-events: none; display: block; }
-body > #deck-info .pile-separator { display: none; }
-body > #deck-info .pile-btn { pointer-events: auto; position: absolute; bottom: 0; font-size: calc(19px * var(--u));
-  font-weight: 800; padding: calc(12px * var(--u)) calc(22px * var(--u)); border-radius: 12px; background: #0e182c; border: 2px solid #3a5280; }
-body > #deck-info #btn-inspect-draw { left: calc(56px * var(--u)); }
-body > #deck-info #btn-inspect-discard { right: calc(56px * var(--u)); }
-body > #deck-info .pile-btn:hover { border-color: var(--gold); }
+.rl-relic-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: help;
+}
+
+.rl-ico {
+  width: calc(44px * var(--u));
+  height: calc(44px * var(--u));
+  object-fit: contain;
+  padding: 3px;
+  border: 2px solid var(--gold);
+  border-radius: 10px;
+  background: rgba(10, 15, 26, 0.86);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.6);
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.rl-relic-wrap:hover .rl-ico {
+  transform: translateY(-2px) scale(1.1);
+  border-color: #fde047;
+  box-shadow: 0 0 14px rgba(232, 178, 74, 0.55);
+}
+
+.rl-relic-wrap.evolved .rl-ico {
+  border-color: #f59e0b;
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.65);
+}
+
+.rl-evo-star {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  font-size: calc(11px * var(--u));
+  line-height: 1;
+  background: #0f172a;
+  border: 1px solid #f59e0b;
+  border-radius: 99px;
+  padding: 1px 3px;
+  pointer-events: none;
+}
+
+#relics-bar b {
+  color: var(--gold);
+  font-size: calc(24px * var(--u));
+}
+
+#relics-bar .chip {
+  background: rgba(10, 15, 26, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 99px;
+  padding: calc(4px * var(--u)) calc(14px * var(--u));
+  font-size: calc(17px * var(--u));
+  font-weight: 800;
+  color: #ffe6a8;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+/* ---- Titre d'étape & Log narratif flottant ---- */
+header {
+  position: absolute;
+  top: calc(68px * var(--u));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 12;
+  text-align: center;
+  pointer-events: none;
+  padding: 0;
+  text-shadow: 0 2px 8px #000;
+  max-width: 72vw;
+}
+
+#stage-title {
+  font: 700 calc(25px * var(--u)) var(--f-title);
+  color: var(--gold);
+  letter-spacing: 0.04em;
+}
+
+#log {
+  margin-top: calc(6px * var(--u));
+  font-size: calc(17px * var(--u));
+  color: var(--paper);
+  background: rgba(5, 8, 15, 0.76);
+  border: 1px solid rgba(232, 178, 74, 0.22);
+  border-radius: 99px;
+  padding: calc(4px * var(--u)) calc(18px * var(--u));
+  display: inline-block;
+  backdrop-filter: blur(4px);
+}
+
+/* ---- Arène de Combat (Lisibilité Slay the Spire 2) ---- */
+#combat-zone {
+  flex: 1;
+  min-height: 0;
+  padding: 0 calc(150px * var(--u));
+}
+
+.fighter-box {
+  width: calc(350px * var(--u));
+}
+
+.sprite-container {
+  width: calc(350px * var(--u));
+  height: calc(430px * var(--u));
+}
+
+.status-panel {
+  width: 100%;
+  background: linear-gradient(180deg, rgba(8, 12, 21, 0.72) 0%, rgba(8, 12, 21, 0.88) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: calc(14px * var(--u));
+  padding: calc(8px * var(--u)) calc(14px * var(--u)) calc(10px * var(--u));
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(4px);
+}
+
+.fighter-name {
+  font: 700 calc(24px * var(--u)) var(--f-title);
+  text-shadow: 0 2px 6px #000;
+  margin-bottom: calc(6px * var(--u));
+}
+
+/* Barre de PV avec texte centré à l'intérieur (style StS2) */
+.hp-bar-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.hp-bar-bg {
+  height: calc(26px * var(--u));
+  border-radius: 99px;
+  background: #1b0d12;
+  border: 2px solid rgba(0, 0, 0, 0.85);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.75);
+  overflow: hidden;
+}
+
+.hp-bar-fill {
+  border-radius: 99px;
+  background: linear-gradient(180deg, #7af08a 0%, #1f9a3a 100%);
+}
+
+.enemy-hp-fill {
+  background: linear-gradient(180deg, #ff8a7e 0%, #b3241d 100%);
+}
+
+.hp-bar-wrap .hp-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  font-size: calc(16px * var(--u));
+  font-weight: 900;
+  color: #ffffff;
+  text-shadow: 0 1px 3px #000, 0 0 6px #000;
+  pointer-events: none;
+}
+
+/* Pilules Bouclier & Clones côte à côte */
+.status-pills-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(8px * var(--u));
+  margin-top: calc(7px * var(--u));
+  flex-wrap: wrap;
+}
+
+.status-pills-row .shield-text,
+.status-pills-row .clones-text {
+  margin: 0;
+  padding: calc(3px * var(--u)) calc(12px * var(--u));
+  border-radius: 99px;
+  font-size: calc(15px * var(--u));
+  font-weight: 800;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+}
+
+.status-pills-row .shield-text.has-shield {
+  border-color: #38bdf8;
+  color: #7dd3fc;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.25);
+}
+
+.status-pills-row .clones-text.has-clones {
+  border-color: #f59e0b;
+  color: #fde047;
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.25);
+}
+
+/* ---- Intentions Ennemies Catégorisées (StS2) ---- */
+.intent-badge {
+  font-size: calc(17px * var(--u));
+  font-weight: 800;
+  padding: calc(8px * var(--u)) calc(18px * var(--u));
+  border-radius: 99px;
+  margin-bottom: calc(8px * var(--u));
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(4px);
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.intent-badge.intent-attack {
+  background: rgba(185, 28, 28, 0.32);
+  border: 1.5px solid #ef4444;
+  color: #fecaca;
+}
+
+.intent-badge.intent-defend {
+  background: rgba(14, 116, 144, 0.34);
+  border: 1.5px solid #38bdf8;
+  color: #bae6fd;
+}
+
+.intent-badge.intent-buff {
+  background: rgba(109, 40, 217, 0.34);
+  border: 1.5px solid #c084fc;
+  color: #e9d5ff;
+}
+
+.intent-badge.intent-channel {
+  background: rgba(194, 65, 12, 0.42);
+  border: 1.5px solid #fb923c;
+  color: #ffedd5;
+  animation: intent-warn-pulse 1s infinite alternate;
+}
+
+@keyframes intent-warn-pulse {
+  from { box-shadow: 0 0 10px rgba(251, 146, 60, 0.35); }
+  to { box-shadow: 0 0 20px rgba(239, 68, 68, 0.7); }
+}
+
+/* ---- Pied d'écran : Main en éventail, Orbe de Chakra, Fin de tour ---- */
+footer {
+  position: relative;
+  flex: none;
+  height: calc(320px * var(--u));
+  padding: 0;
+  border: 0;
+  background: linear-gradient(transparent, rgba(5, 8, 15, 0.88) 42%);
+  display: block;
+}
+
+#hand {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(6px * var(--u));
+  height: 100%;
+  z-index: 20;
+  padding: 0;
+  gap: 0;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  pointer-events: none;
+}
+
+#hand .card {
+  position: relative;
+  pointer-events: auto;
+  zoom: calc(var(--card-scale) * var(--u) * 1.28);
+  margin: 0 -5px;
+  transform-origin: 50% 100%;
+  transform: translateY(var(--fy, 0%)) rotate(var(--fr, 0deg));
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease, opacity 0.16s ease, filter 0.16s ease;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.72);
+}
+
+/* Cartes jouables vs non jouables ce tour */
+#hand .card.card-playable {
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.42), 0 6px 14px rgba(0, 0, 0, 0.72);
+}
+
+#hand .card.card-unplayable {
+  opacity: 0.62;
+  filter: saturate(0.7);
+}
+
+#hand .card.card-unplayable .card-cost {
+  background: #450a0a !important;
+  color: #fca5a5 !important;
+  border-color: #ef4444 !important;
+}
+
+/* Élévation fluide au survol sans décalage de marge */
+#hand .card:hover {
+  transform: translateY(-24%) scale(1.16) rotate(0deg);
+  z-index: 60;
+  opacity: 1;
+  filter: saturate(1.08);
+  box-shadow: 0 0 26px rgba(232, 178, 74, 0.78), 0 14px 28px rgba(0, 0, 0, 0.85);
+}
+
+/* Badges de raccourcis clavier synchronisés */
+.kb-hint-badge {
+  position: absolute;
+  bottom: 4px;
+  right: 5px;
+  z-index: 8;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(2, 6, 23, 0.86);
+  border: 1px solid rgba(232, 178, 74, 0.55);
+  color: #fde68a;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  pointer-events: none;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+}
+
+.kb-btn-chip {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(2, 6, 23, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  color: #fef3c7;
+  font-size: 0.72em;
+  font-weight: 800;
+  vertical-align: middle;
+  pointer-events: none;
+}
+
+/* ---- Orbe de Chakra ---- */
+#chakra-display {
+  position: absolute;
+  left: calc(56px * var(--u));
+  bottom: calc(130px * var(--u));
+  z-index: 30;
+  width: calc(122px * var(--u));
+  height: calc(122px * var(--u));
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  grid-auto-flow: column;
+  align-content: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 0;
+  color: #fff;
+  background: radial-gradient(circle at 35% 28%, #a6e0ff, #1f78d6 55%, #0a2a63);
+  border: 4px solid var(--gold);
+  box-shadow: 0 0 30px rgba(56, 168, 255, 0.55), inset 0 -8px 16px rgba(10, 42, 99, 0.65);
+}
+
+#chakra-display b {
+  font: 800 calc(50px * var(--u)) var(--f-title);
+  text-shadow: 0 3px 6px #0a1e4a;
+}
+
+#chakra-display small {
+  font: 700 calc(23px * var(--u)) var(--f-title);
+  opacity: 0.85;
+  align-self: end;
+  padding-bottom: calc(25px * var(--u));
+}
+
+#force-chakra-btn {
+  position: absolute;
+  left: calc(56px * var(--u));
+  bottom: calc(84px * var(--u));
+  z-index: 30;
+  margin: 0;
+  font-size: calc(14px * var(--u));
+  padding: calc(7px * var(--u)) calc(14px * var(--u));
+  border-radius: 99px;
+}
+
+#combo-style-badge,
+#tactical-hud-strip {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 25;
+  margin: 0;
+  white-space: nowrap;
+}
+
+#combo-style-badge {
+  top: calc(2px * var(--u));
+}
+
+#tactical-hud-strip {
+  top: calc(34px * var(--u));
+}
+
+/* ---- Bouton Fin du Tour ---- */
+#end-turn-btn {
+  position: absolute;
+  right: calc(56px * var(--u));
+  bottom: calc(96px * var(--u));
+  z-index: 30;
+  margin: 0;
+  padding: calc(18px * var(--u)) calc(38px * var(--u));
+  font: 800 calc(24px * var(--u)) var(--f-title);
+  letter-spacing: 0.04em;
+  color: #1a0d04;
+  background: linear-gradient(#ffc766, #c2570f);
+  border: 3px solid #ffe2a3;
+  border-radius: calc(16px * var(--u));
+  box-shadow: 0 0 30px rgba(240, 138, 36, 0.45), 0 6px 0 #6b2e08;
+  cursor: pointer;
+  transition: filter 0.15s ease, transform 0.15s ease;
+}
+
+#end-turn-btn:hover {
+  filter: brightness(1.12);
+  transform: translateY(-2px);
+}
+
+#end-turn-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 0 20px rgba(240, 138, 36, 0.35), 0 2px 0 #6b2e08;
+}
+
+/* ---- Pioche / Défausse : coins du bas (uniquement en combat actif) ---- */
+body > #deck-info {
+  position: fixed;
+  inset: auto 0 calc(22px * var(--u)) 0;
+  z-index: 40;
+  pointer-events: none;
+  display: block;
+}
+
+body.ui-hide-piles > #deck-info {
+  display: none !important;
+}
+
+body > #deck-info .pile-separator {
+  display: none;
+}
+
+body > #deck-info .pile-btn {
+  pointer-events: auto;
+  position: absolute;
+  bottom: 0;
+  font-size: calc(18px * var(--u));
+  font-weight: 800;
+  padding: calc(11px * var(--u)) calc(20px * var(--u));
+  border-radius: 12px;
+  background: #0e182c;
+  border: 2px solid #3a5280;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6);
+}
+
+body > #deck-info #btn-inspect-draw {
+  left: calc(56px * var(--u));
+}
+
+body > #deck-info #btn-inspect-discard {
+  right: calc(56px * var(--u));
+}
+
+body > #deck-info .pile-btn:hover {
+  border-color: var(--gold);
+}
 
 /* ---- Modale Options : corps scrollable, footer dans la boîte ---- */
-.settings-box { display: flex; flex-direction: column; max-height: 92vh; }
-.settings-body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 6px; }
+.settings-box {
+  display: flex;
+  flex-direction: column;
+  max-height: 92vh;
+}
 
-@media (prefers-reduced-motion: reduce) { #hand .card, #end-turn-btn { transition: none; } }
+.settings-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 6px;
+}
+
+/* ---- Sécurité écrans étroits / pliables ---- */
+@media (max-width: 900px) {
+  #combat-zone {
+    padding: 0 18px;
+  }
+  #hand .card {
+    zoom: calc(var(--card-scale) * 0.88);
+    margin: 0 -8px;
+  }
+  #chakra-display {
+    left: 14px;
+    bottom: 118px;
+  }
+  #force-chakra-btn {
+    left: 14px;
+    bottom: 76px;
+  }
+  #end-turn-btn {
+    right: 14px;
+    bottom: 84px;
+    padding: 12px 18px;
+  }
+  body > #deck-info #btn-inspect-draw {
+    left: 14px;
+  }
+  body > #deck-info #btn-inspect-discard {
+    right: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #hand .card,
+  #end-turn-btn,
+  .rl-ico {
+    transition: none;
+  }
+}
