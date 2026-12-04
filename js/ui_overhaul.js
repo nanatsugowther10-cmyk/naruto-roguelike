@@ -184,6 +184,7 @@ try {
       if (pShield && typeof state !== "undefined" && state.player) {
         const s = state.player.shield || 0;
         pShield.textContent = `🛡️ ${s}`;
+        pShield.title = `Bouclier actif (${s}) : absorbe les dégâts ennemis avant tes PV (remis à 0 au début de ton prochain tour).`;
         pShield.classList.toggle("has-shield", s > 0);
       }
 
@@ -191,6 +192,7 @@ try {
       if (pClones && typeof state !== "undefined" && state.player) {
         const cl = state.player.clones || 0;
         pClones.textContent = `👥 ${cl} Clone${cl > 1 ? "s" : ""}`;
+        pClones.title = `Clones actifs (${cl}) : chaque clone inflige ${typeof cfg !== "undefined" ? cfg.cloneDamagePerClone : 3} dégâts en fin de tour et peut servir de ressource ou de bouclier.`;
         pClones.classList.toggle("has-clones", cl > 0);
       }
 
@@ -198,6 +200,7 @@ try {
       if (eShield && typeof state !== "undefined" && state.enemy) {
         const es = state.enemy.shield || 0;
         eShield.textContent = `🛡️ ${es}`;
+        eShield.title = `Bouclier ennemi (${es}) : absorbe tes dégâts non perçants avant les PV de l’adversaire.`;
         eShield.classList.toggle("has-shield", es > 0);
       }
 

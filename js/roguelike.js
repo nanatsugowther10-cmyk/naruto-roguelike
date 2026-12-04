@@ -752,7 +752,12 @@ const RoguelikeMode = {
           card.disabled = !unlocked;
           card.className = "rl-choice-card" + (this.selectedHeroId === hero.id ? " selected" : "");
           if (!unlocked) card.style.opacity = "0.42";
-          card.innerHTML = `<span class="rl-choice-title">${unlocked ? hero.icon : "🔒"} ${hero.name} (${hero.maxHp} PV)</span><span class="rl-choice-desc">${unlocked ? `<strong>Actif :</strong> ${hero.activeAbility.name} — ${hero.activeAbility.desc}` : "Débloqué via la Réputation Shinobi (XP)."}</span>`;
+          const heroDuo = typeof DUO_SYNERGIES !== "undefined" ? DUO_SYNERGIES.find(d => d.heroId === hero.id) : null;
+          const duoPartner = heroDuo && typeof SUMMON_ALLIES_POOL !== "undefined" ? SUMMON_ALLIES_POOL.find(a => a.id === heroDuo.allyId) : null;
+          const duoTag = unlocked && heroDuo
+            ? `<br><span style="color:#fde047;font-weight:700;">✨ Duo avec ${duoPartner ? duoPartner.name : heroDuo.allyId} :</span> <span style="color:#fef3c7;">${heroDuo.desc}</span>`
+            : "";
+          card.innerHTML = `<span class="rl-choice-title">${unlocked ? hero.icon : "🔒"} ${hero.name} (${hero.maxHp} PV)</span><span class="rl-choice-desc">${unlocked ? `<strong>Actif :</strong> ${hero.activeAbility.name} — ${hero.activeAbility.desc}${duoTag}` : "Débloqué via la Réputation Shinobi (XP)."}</span>`;
           if (unlocked) {
             card.onclick = () => {
               this.selectedHeroId = hero.id;
@@ -1138,11 +1143,25 @@ const RoguelikeMode = {
       const hydratedEv = {
         ...baseEv,
         choices: baseEv.choices.map(ch => {
+          let nextTitle = ch.title;
+          let nextSub = ch.sub;
           if (typeof ch.baseChance === "number") {
             const pct = this.calcEventSuccessPct(ch.baseChance, ch.difficultyK || 40);
-            return { ...ch, title: `${ch.title} [${pct}% de réussite]` };
+            nextTitle = `${nextTitle} [${pct}% de réussite]`;
           }
-          return ch;
+          if (baseEv.id === "rl_renfort_allie" && typeof DUO_SYNERGIES !== "undefined") {
+            const allyKey = ["gamakichi", "shikamaru", "sakura", "kakashi"].find(k => nextTitle.toLowerCase().includes(k));
+            const matchingDuo = allyKey ? DUO_SYNERGIES.find(d => d.allyId === allyKey) : null;
+            if (matchingDuo) {
+              const isCurrentHeroDuo = matchingDuo.heroId === this.selectedHeroId;
+              const heroObj = typeof HEROES_POOL !== "undefined" ? HEROES_POOL.find(h => h.id === matchingDuo.heroId) : null;
+              const heroLabel = heroObj ? heroObj.name : matchingDuo.heroId;
+              nextSub = isCurrentHeroDuo
+                ? `✨ SYNERGIE DUO ACTIVE avec ${heroLabel} : ${matchingDuo.desc}`
+                : `${nextSub} (Synergie Duo avec ${heroLabel} : ${matchingDuo.desc})`;
+            }
+          }
+          return { ...ch, title: nextTitle, sub: nextSub };
         })
       };
       storyPhase = "event_resolved";
@@ -2062,7 +2081,13 @@ const RoguelikeMode = {
           allyBtn.className = "rl-choice-card";
           allyBtn.disabled = this.ryo < allyPrice;
           if (this.ryo < allyPrice) allyBtn.style.opacity = "0.52";
-          allyBtn.innerHTML = `<span class="rl-choice-title">🤝 Recruter ${offeredAlly.name} (${allyPrice} Ryō)</span><span class="rl-choice-desc">${offeredAlly.desc}</span>`;
+          const allyDuo = typeof DUO_SYNERGIES !== "undefined" ? DUO_SYNERGIES.find(d => d.allyId === offeredAlly.id) : null;
+          const allyDuoNote = allyDuo
+            ? (allyDuo.heroId === this.selectedHeroId
+              ? ` <strong style="color:#fde047;">[✨ Active ton Duo : ${allyDuo.desc}]</strong>`
+              : ` <span style="color:#94a3b8;">[Duo avec ${allyDuo.heroId.charAt(0).toUpperCase() + allyDuo.heroId.slice(1)}]</span>`)
+            : "";
+          allyBtn.innerHTML = `<span class="rl-choice-title">🤝 Recruter ${offeredAlly.name} (${allyPrice} Ryō)</span><span class="rl-choice-desc">${offeredAlly.desc}${allyDuoNote}</span>`;
           allyBtn.onclick = () => {
             if (this.ryo < allyPrice) return;
             SummonAllySystem.recruitWithConfirm(offeredAlly.id, () => {

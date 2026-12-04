@@ -182,25 +182,69 @@ const Forest = {
     this.enemies.forEach((e, i) => {
       const isGuarded = multiAlive && e.hp > 0 && i > frontIdx;
       const isVanguard = multiAlive && e.hp > 0 && i === frontIdx;
+      const dead = e.hp <= 0;
       const b = document.createElement('button');
-      b.className = 'forest-target' + (isVanguard ? ' vanguard-tank' : '') + (isGuarded ? ' backline-guarded' : '');
-      b.disabled = e.hp <= 0 || isGuarded || busy || storyPhase !== 'combat';
-      b.setAttribute('aria-pressed', String(i === this.target));
-      const roleTag = isVanguard ? ' [🛡️ Avant-garde]' : isGuarded ? ' [🔒 Protégé]' : '';
-      const label = stage.training ? 'Entraînement' : stage.survival ? 'Survie · 6 tours' : `${e.hp}/${e.maxHp} PV`;
-      const form = e.secondPattern && e.hp <= e.maxHp / 2 ? ' · Forme de Shukaku' : '';
-      b.textContent = `${e.icon} ${e.name}${roleTag}${form}\n${e.hp <= 0 ? 'Hors combat' : label} · 🛡️ ${e.shield}${e.decoys ? ` · 👥 ${e.decoys}` : ''}\n${e.hp > 0 ? this.move(e).intent : ''}${e.hp > 0 && this.move(e).interrupt ? '\nInterruption : ' + this.turnDamage + '/' + this.move(e).interrupt : ''}`;
-      if (e.sprite) {
-        const caption = document.createElement('span'); caption.textContent = b.textContent;
-        const portrait = document.createElement('img');
-        portrait.className = 'enemy-portrait' + (e.name === 'Akamaru' ? ' enemy-portrait-small' : ''); portrait.alt = ''; portrait.width = 140; portrait.height = 155;
-        b.textContent = '';
-        const frame = document.createElement('div'); frame.className = 'enemy-art-frame'; frame.appendChild(portrait);
-        b.appendChild(frame); b.appendChild(caption);
-        resolveImgSrc(portrait, e.sprite);
+      b.type = 'button';
+      b.className = 'forest-target ft-sts2-card' + (isVanguard ? ' vanguard-tank' : '') + (isGuarded ? ' backline-guarded' : '') + (dead ? ' is-defeated' : '');
+      b.disabled = dead || isGuarded || busy || storyPhase !== 'combat';
+      b.setAttribute('aria-pressed', String(i === this.target && !dead));
+
+      const move = !dead ? this.move(e) : null;
+      const rawIntent = move ? move.intent : '';
+      let intentCat = 'intent-buff';
+      if (move) {
+        if (move.interrupt || move.channeling) intentCat = 'intent-channel';
+        else if (move.dmg || move.multiHit) intentCat = 'intent-attack';
+        else if (move.shield || move.protect || move.decoys) intentCat = 'intent-defend';
       }
+
+      const roleBadge = dead
+        ? '<span class="ft-role-badge dead">💀 Vaincu</span>'
+        : isVanguard
+          ? '<span class="ft-role-badge vanguard">🎯 Cible</span>'
+          : isGuarded
+            ? '<span class="ft-role-badge guarded">🔒 Arrière</span>'
+            : '';
+
+      const hpPct = dead ? 0 : Math.max(0, Math.min(100, Math.round((e.hp / e.maxHp) * 100)));
+      const hpLabel = dead ? 'Hors combat' : stage.training ? 'Entraînement' : stage.survival ? 'Survie · 6 tours' : `${e.hp} / ${e.maxHp} PV`;
+      const formSuffix = e.secondPattern && e.hp <= e.maxHp / 2 ? ' · Shukaku' : '';
+
+      const pillsHtml = !dead ? `
+        <div class="ft-pills-row">
+          <span class="ft-pill ${e.shield > 0 ? 'has-shield' : ''}" title="Bouclier ennemi : absorbe les prochains dégâts">🛡️ ${e.shield || 0}</span>
+          ${e.decoys ? `<span class="ft-pill has-decoys" title="Doubles d'illusion : annulent les prochaines attaques">👥 ${e.decoys}</span>` : ''}
+        </div>` : '';
+
+      const intentHtml = !dead && move
+        ? `<div class="ft-intent-pill ${intentCat}" title="Intention au prochain tour ennemi">${rawIntent}${move.interrupt ? ` · Rupture ${this.turnDamage}/${move.interrupt}` : ''}</div>`
+        : '';
+
+      b.innerHTML = `
+        <div class="ft-card-head">
+          <span class="ft-enemy-name">${e.icon || '🥷'} ${e.name}${formSuffix}</span>
+          ${roleBadge}
+        </div>
+        <div class="enemy-art-frame">
+          ${e.sprite ? `<img class="enemy-portrait ${e.name === 'Akamaru' ? 'enemy-portrait-small' : ''}" alt="${e.name}">` : `<span class="ft-emoji-fallback">${e.icon || '🥷'}</span>`}
+        </div>
+        <div class="ft-card-foot">
+          <div class="ft-hp-wrap">
+            <div class="ft-hp-bg"><div class="ft-hp-fill" style="width:${hpPct}%;"></div></div>
+            <span class="ft-hp-txt">${hpLabel}</span>
+          </div>
+          ${pillsHtml}
+          ${intentHtml}
+        </div>
+      `;
+
+      if (e.sprite) {
+        const portrait = b.querySelector('img.enemy-portrait');
+        if (portrait) resolveImgSrc(portrait, e.sprite);
+      }
+
       b.onclick = () => {
-        if (busy || storyPhase !== 'combat' || isGuarded) return;
+        if (busy || storyPhase !== 'combat' || isGuarded || dead) return;
         this.target = i;
         this.ensureTarget();
         updateUI();
@@ -254,6 +298,7 @@ const Forest = {
     state.player.shield = 0; state.player.chakraSeal = nextChakraSeal;
     state.player.chakra = Math.max(0, state.player.maxChakra - nextChakraSeal);
     state.player.cardsPlayedThisTurn = 0; state.player.nextAttackFree = false;
+    if (typeof SummonAllySystem !== "undefined" && SummonAllySystem.onTurnStart) SummonAllySystem.onTurnStart();
     this.ensureTarget(); renderClones(); drawCards(draw); busy = false; updateUI();
   },
   reward() {

@@ -231,6 +231,7 @@ const SummonAllySystem = {
     const prevId = this.activeAllyId;
     this.activeAllyId = allyId || null;
     this.cooldownRemaining = 0;
+    this._lastTurnTick = null;
     this.renderSlot();
     if (notifyDuo && this.activeAllyId && this.activeAllyId !== prevId) {
       const duo = this.getActiveDuoSynergy();
@@ -294,10 +295,17 @@ const SummonAllySystem = {
   resetCombat() {
     this.stopBanner(false);
     this.cooldownRemaining = 0;
+    this._lastTurnTick = null;
     this.renderSlot();
   },
 
   onTurnStart() {
+    const turnMarker = (typeof state !== "undefined" && state.enemy) ? `${currentStageIndex}_${state.enemy.turnCount}` : null;
+    if (turnMarker && this._lastTurnTick === turnMarker) {
+      this.renderSlot();
+      return;
+    }
+    if (turnMarker) this._lastTurnTick = turnMarker;
     if (this.cooldownRemaining > 0) {
       this.cooldownRemaining = Math.max(0, this.cooldownRemaining - 1);
     }

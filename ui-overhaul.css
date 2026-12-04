@@ -711,3 +711,280 @@ body > #deck-info .pile-btn:hover {
   border-top-width: 3px;
   border-bottom-width: 3px;
 }
+
+
+/* ---- Correctifs UI v2.2 : Multi-ennemis StS2, Vidéo Invocation Cinéma & Infobulles Statuts ---- */
+
+/* 1. Arène multi-ennemis (Équipe rivale, Son, Pluie, Kiba & Akamaru) au standard StS2 */
+.forest-combat #combat-zone {
+  padding: 0 calc(96px * var(--u));
+  gap: calc(28px * var(--u));
+}
+
+.forest-combat #enemy-box {
+  position: relative;
+  flex: 1 1 auto;
+  width: auto;
+  max-width: calc(960px * var(--u));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+#forest-targets {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  justify-content: center;
+  gap: calc(18px * var(--u));
+  width: 100%;
+  max-width: none;
+}
+
+#forest-targets > p {
+  position: absolute;
+  top: calc(-40px * var(--u));
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 90vw;
+  margin: 0;
+  padding: calc(5px * var(--u)) calc(18px * var(--u));
+  border-radius: 99px;
+  background: rgba(8, 12, 21, 0.84);
+  border: 1px solid rgba(232, 178, 74, 0.35);
+  font-size: calc(15px * var(--u));
+  font-weight: 700;
+  color: #fde68a;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+
+#forest-targets .forest-target.ft-sts2-card {
+  flex: 1 1 calc(245px * var(--u));
+  max-width: calc(295px * var(--u));
+  min-height: calc(395px * var(--u));
+  padding: calc(12px * var(--u)) calc(14px * var(--u)) calc(14px * var(--u));
+  border-radius: calc(16px * var(--u));
+  border: 2px solid rgba(148, 163, 184, 0.32);
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.82) 0%, rgba(8, 12, 21, 0.94) 100%);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.68);
+  backdrop-filter: blur(4px);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: calc(8px * var(--u));
+  white-space: normal;
+  text-align: center;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease;
+}
+
+#forest-targets .forest-target.ft-sts2-card:hover:not(:disabled) {
+  transform: translateY(-5px);
+  border-color: var(--gold);
+  box-shadow: 0 0 24px rgba(232, 178, 74, 0.45), 0 14px 30px rgba(0, 0, 0, 0.8);
+}
+
+#forest-targets .forest-target.ft-sts2-card[aria-pressed="true"] {
+  border-color: #f59e0b;
+  box-shadow: 0 0 26px rgba(245, 158, 11, 0.6), 0 14px 30px rgba(0, 0, 0, 0.82);
+}
+
+#forest-targets .forest-target.ft-sts2-card.backline-guarded {
+  opacity: 0.72;
+  border-color: rgba(71, 85, 105, 0.45);
+}
+
+#forest-targets .forest-target.ft-sts2-card.is-defeated {
+  opacity: 0.38;
+  filter: grayscale(0.85);
+}
+
+.ft-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(6px * var(--u));
+}
+
+.ft-enemy-name {
+  font: 800 calc(19px * var(--u)) var(--f-title);
+  color: #f8fafc;
+  text-shadow: 0 2px 5px #000;
+  text-align: left;
+  line-height: 1.2;
+}
+
+.ft-role-badge {
+  flex-shrink: 0;
+  padding: calc(2px * var(--u)) calc(8px * var(--u));
+  border-radius: 99px;
+  font-size: calc(12px * var(--u));
+  font-weight: 800;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  color: #cbd5e1;
+}
+
+.ft-role-badge.vanguard {
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.22);
+  color: #fde047;
+}
+
+.ft-role-badge.guarded {
+  border-color: #64748b;
+  color: #94a3b8;
+}
+
+.ft-role-badge.dead {
+  border-color: #ef4444;
+  color: #fca5a5;
+}
+
+#forest-targets .forest-target .enemy-art-frame {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(175px * var(--u));
+}
+
+#forest-targets .forest-target img.enemy-portrait {
+  width: calc(165px * var(--u)) !important;
+  height: calc(190px * var(--u)) !important;
+  max-height: none !important;
+  object-fit: contain;
+  margin: 0 auto;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.8));
+}
+
+#forest-targets .forest-target img.enemy-portrait-small {
+  width: calc(135px * var(--u)) !important;
+  height: calc(155px * var(--u)) !important;
+}
+
+.ft-emoji-fallback {
+  font-size: calc(56px * var(--u));
+}
+
+.ft-card-foot {
+  display: flex;
+  flex-direction: column;
+  gap: calc(6px * var(--u));
+}
+
+.ft-hp-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.ft-hp-bg {
+  height: calc(22px * var(--u));
+  border-radius: 99px;
+  background: #1b0d12;
+  border: 1.5px solid rgba(0, 0, 0, 0.9);
+  overflow: hidden;
+}
+
+.ft-hp-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(180deg, #ff8a7e 0%, #b3241d 100%);
+  transition: width 0.25s ease;
+}
+
+.ft-hp-txt {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(14px * var(--u));
+  font-weight: 900;
+  color: #ffffff;
+  text-shadow: 0 1px 3px #000, 0 0 5px #000;
+  pointer-events: none;
+}
+
+.ft-pills-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(6px * var(--u));
+  flex-wrap: wrap;
+}
+
+.ft-pill {
+  padding: calc(2px * var(--u)) calc(10px * var(--u));
+  border-radius: 99px;
+  font-size: calc(13px * var(--u));
+  font-weight: 800;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  color: #cbd5e1;
+}
+
+.ft-pill.has-shield {
+  border-color: #38bdf8;
+  color: #7dd3fc;
+}
+
+.ft-pill.has-decoys {
+  border-color: #c084fc;
+  color: #e9d5ff;
+}
+
+.ft-intent-pill {
+  padding: calc(5px * var(--u)) calc(10px * var(--u));
+  border-radius: calc(10px * var(--u));
+  font-size: calc(14px * var(--u));
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.ft-intent-pill.intent-attack {
+  background: rgba(185, 28, 28, 0.32);
+  border: 1px solid #ef4444;
+  color: #fecaca;
+}
+
+.ft-intent-pill.intent-defend {
+  background: rgba(14, 116, 144, 0.34);
+  border: 1px solid #38bdf8;
+  color: #bae6fd;
+}
+
+.ft-intent-pill.intent-buff {
+  background: rgba(109, 40, 217, 0.34);
+  border: 1px solid #c084fc;
+  color: #e9d5ff;
+}
+
+.ft-intent-pill.intent-channel {
+  background: rgba(194, 65, 12, 0.42);
+  border: 1px solid #fb923c;
+  color: #ffedd5;
+}
+
+/* 2. Bandeau vidéo d'invocation encore plus grand (44 % de hauteur d'écran, format cinéma) */
+#summon-video-banner {
+  height: clamp(320px, 44vh, 520px) !important;
+  border-top: 3px solid #38bdf8;
+  border-bottom: 3px solid #38bdf8;
+  box-shadow: 0 0 55px rgba(0, 0, 0, 0.92), 0 0 32px rgba(56, 189, 248, 0.45);
+}
+
+#summon-video-banner #summon-banner-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 3. Curseur d'aide sur les pilules de statut explicatives */
+.status-pills-row .shield-text,
+.status-pills-row .clones-text {
+  cursor: help;
+}
