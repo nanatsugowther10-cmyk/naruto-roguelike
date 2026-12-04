@@ -1105,3 +1105,42 @@ body > #deck-info .pile-btn:hover {
   0%, 100% { transform: translateY(0) scale(1); }
   50% { transform: translateY(-2px) scale(1.03); }
 }
+
+
+/* ---- UI Overhaul v2.4 : Séparation Clone/Allié & Bandeau Vidéo Grand Format sans recadrage ---- */
+
+/* 1. Séparation nette : Allié à GAUCHE du héros, Clone Spectral à DROITE (derrière l'épaule) */
+#naruto-box #ally-support-slot {
+  left: calc(-134px * var(--u)) !important;
+  right: auto !important;
+  bottom: calc(6px * var(--u)) !important;
+  z-index: 8;
+}
+
+#naruto-box #clones-container {
+  left: auto !important;
+  right: calc(-92px * var(--u)) !important;
+  bottom: calc(18px * var(--u)) !important;
+  z-index: 5;
+}
+
+/* 2. Bandeau vidéo d'invocation grand format (64 % de hauteur, cadrage intégral sans crop) */
+#summon-video-banner {
+  height: clamp(440px, 64vh, 740px) !important;
+  background: radial-gradient(circle at center, rgba(15, 23, 42, 0.96) 0%, rgba(2, 6, 23, 0.98) 100%) !important;
+  border-top: 3px solid #38bdf8 !important;
+  border-bottom: 3px solid #38bdf8 !important;
+  box-shadow: 0 0 70px rgba(0, 0, 0, 0.96), 0 0 36px rgba(56, 189, 248, 0.45) !important;
+}
+
+#summon-video-banner .summon-banner-frame {
+  max-width: min(96vw, calc(1280px * var(--u)));
+  margin: 0 auto;
+}
+
+#summon-video-banner #summon-banner-video {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain !important;
+  background: transparent;
+}

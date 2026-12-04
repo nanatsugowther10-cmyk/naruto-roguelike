@@ -690,6 +690,35 @@ const RoguelikeMode = {
       this.rows.push(rowNodes);
     }
 
+    // Garde-fou de rythme (inspiration Slay the Spire 2 / Monster Train 2) :
+    // Aucune rangée complète ne peut être 100% hors-combat si la rangée précédente l'était déjà,
+    // et on force un combat garanti sur chaque rangée dès que la streak hors-combat atteint 2.
+    let globalNonCombatRows = 0;
+    for (let r = 1; r < totalRows - 1; r++) {
+      const rowNodes = this.rows[r];
+      const isFight = t => t === "combat" || t === "elite";
+      const hasFight = rowNodes.some(n => isFight(n.type));
+      if (!hasFight) {
+        globalNonCombatRows++;
+        if (globalNonCombatRows >= 2) {
+          // Convertit le nœud central en combat (avec mutateur éventuel)
+          const midIdx = Math.floor(rowNodes.length / 2);
+          const props = this.buildStageNodeProps("combat", r);
+          rowNodes[midIdx] = {
+            id: rowNodes[midIdx].id,
+            row: r,
+            col: midIdx,
+            type: "combat",
+            ...props,
+            next: []
+          };
+          globalNonCombatRows = 0;
+        }
+      } else {
+        globalNonCombatRows = 0;
+      }
+    }
+
     // Génération des embranchements sans croisements absurdes (graphe planaire orienté)
     for (let r = 0; r < totalRows - 1; r++) {
       const currRow = this.rows[r];
@@ -737,6 +766,31 @@ const RoguelikeMode = {
           incomingCount[ti]++;
         }
       }
+    }
+
+    // Vérification par chemin : empêche toute branche d'enchaîner > 2 salles hors-combat d'affilée
+    const isCombatNode = n => n.type === "combat" || n.type === "elite" || n.type === "boss";
+    const maxStreakEntering = new Map();
+    this.rows[0].forEach(n => maxStreakEntering.set(n.id, 0));
+
+    for (let r = 0; r < totalRows - 1; r++) {
+      this.rows[r].forEach(node => {
+        const prevStreak = maxStreakEntering.get(node.id) || 0;
+        const currStreak = isCombatNode(node) ? 0 : prevStreak + 1;
+        node.next.forEach(nextId => {
+          const nextNode = this.rows[r + 1].find(x => x.id === nextId);
+          if (!nextNode) return;
+          if (currStreak >= 2 && !isCombatNode(nextNode)) {
+            const props = this.buildStageNodeProps("combat", r + 1);
+            Object.assign(nextNode, { type: "combat", ...props });
+          }
+          const updatedNextStreak = isCombatNode(nextNode) ? 0 : currStreak;
+          const existing = maxStreakEntering.get(nextNode.id) || 0;
+          if (updatedNextStreak > existing) {
+            maxStreakEntering.set(nextNode.id, updatedNextStreak);
+          }
+        });
+      });
     }
 
     this.currentNodeId = "r0_n0";
