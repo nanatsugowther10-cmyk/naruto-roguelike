@@ -193,6 +193,7 @@ const ROOM_MUTATORS = [
 const ROGUELIKE_EXCLUSIVE_EVENTS = [
   {
     id: "rl_renfort_allie",
+    img: "event_renfort_allie.webp",
     arc: "Poste Avancé · Soutien Tactique",
     icon: "🤝",
     title: "Renfort d'Équipe de Konoha",
@@ -258,6 +259,7 @@ const ROGUELIKE_EXCLUSIVE_EVENTS = [
   },
   {
     id: "rl_pacte_kyubi",
+    img: "event_pacte_kyubi.webp",
     arc: "Sanctuaire Scellé · Événement Roguelike",
     icon: "🦊",
     title: "Autel du Sceau des Huit Trigrammes",
@@ -553,11 +555,10 @@ const RoguelikeMode = {
     }
     if (type === "elite") {
       const pool = rowIdx <= 3 ? [2, 7, 8] : [10, 11, 15, 16, 17];
-      const bgs = ["bg-ruins", "bg-crimson-dusk"];
-      return { stagePool: pool, bg: bgs[Math.floor(Math.random() * bgs.length)] };
+      return { stagePool: pool, bg: "bg-elite-arena" };
     }
     if (type === "boss") {
-      return { stagePool: [3, 9, 14, 18], bg: "bg-valley" };
+      return { stagePool: [3, 9, 14, 18], bg: "bg-boss-valley" };
     }
     if (type === "merchant") return { bg: "bg-exam" };
     if (type === "rest") return { bg: "bg-camp" };
@@ -1399,6 +1400,26 @@ const RoguelikeMode = {
       hpMult *= 1.15;
     }
 
+    // Ambiance visuelle et musicale dédiée à chaque Boss (déterministe, jamais aléatoire)
+    if (node.type === "boss") {
+      const BOSS_THEMES = {
+        3:  { bg: "bg-boss-bridge", music: "bosst_fight_1.m4a" }, // Zabuza Momochi
+        9:  { bg: "bg-boss-valley", music: "boss_fight_2.m4a" },  // Orochimaru
+        14: { bg: "bg-elite-arena", music: "bosst_fight_1.m4a" }, // Gaara / Shukaku
+        18: { bg: "bg-boss-valley", music: "boss_fight_2.m4a" }   // Sasuke Uchiwa (Vallée de la Fin)
+      };
+      const theme = BOSS_THEMES[currentStageIndex] || { bg: "bg-boss-valley", music: "bosst_fight_1.m4a" };
+      this.setBodyBgClass(theme.bg);
+      if (typeof AudioEngine !== "undefined" && AudioEngine.playMusic) {
+        AudioEngine.playMusic(theme.music);
+      }
+    } else if (node.type === "elite") {
+      this.setBodyBgClass("bg-elite-arena");
+      if (typeof AudioEngine !== "undefined" && AudioEngine.playMusic) {
+        AudioEngine.playMusic("elite_fight.m4a");
+      }
+    }
+
     // Harmonisation des Boss en mode Roguelike (Zabuza 82 -> 115 PV ; Orochimaru 999 survie -> 135 PV combat direct)
     if (node.type === "boss" && state.enemy) {
       if (currentStageIndex === 3 && state.enemy.maxHp < 115) {
@@ -1565,6 +1586,7 @@ const RoguelikeMode = {
     const renderFusion = () => {
       modal.innerHTML = `<div class="modal-box roguelike-map-box" style="max-width:860px;width:100%;">
         <div class="event-badge">Alchimie Shinobi · Ninjutsu Kōgō</div>
+        <div class="event-art-wrap" style="display:flex;max-height:175px;margin-bottom:10px;"><img src="assets/events/room_fusion_jutsu.webp" class="event-art-img" style="height:175px;" alt="Fusion" onerror="this.parentElement.style.display='none'"></div>
         <h2>⚗️ Fusion de Techniques</h2>
         <p>Sélectionne <strong>2 cartes</strong> de ton deck pour les fusionner en 1 seule technique hybride (coût = max des deux).</p>
         <div class="shop-cards-grid" id="rl-fusion-grid" style="max-height:360px;overflow-y:auto;"></div>
@@ -1657,6 +1679,7 @@ const RoguelikeMode = {
 
     modal.innerHTML = `<div class="modal-box roguelike-map-box" style="max-width:780px;width:100%;">
       <div class="event-badge">Sanctuaire Interdit · Résonance &amp; Abysses</div>
+      <div class="event-art-wrap" style="display:flex;max-height:175px;margin-bottom:10px;"><img src="assets/events/room_abyss_shrine.webp" class="event-art-img" style="height:175px;" alt="Autel" onerror="this.parentElement.style.display='none'"></div>
       <h2>🌑 Autel des Abysses Shinobi</h2>
       <p>Scelle une bénédiction de Résonance en Chaîne ou accepte un Pacte des Abysses (purifiable contre 55 Ryō chez le Marchand).</p>
       <div class="rl-setup-grid" style="grid-template-columns:1fr;gap:10px;margin:14px 0;">
@@ -1819,6 +1842,7 @@ const RoguelikeMode = {
 
     modal.innerHTML = `<div class="modal-box roguelike-map-box" style="max-width:780px;width:100%;">
       <div class="event-badge">Chambre Secrète de Konoha · Fūja Hōin</div>
+      <div class="event-art-wrap" style="display:flex;max-height:175px;margin-bottom:10px;"><img src="assets/events/room_fuja_hoin.webp" class="event-art-img" style="height:175px;" alt="Sceau" onerror="this.parentElement.style.display='none'"></div>
       <h2>🔯 Salle du Sceau d'Endiguement</h2>
       <p>Les inscriptions tracées par Kakashi pulsent sur les murs. Chaque pacte ici exige une contrepartie immédiate.</p>
       <div class="rl-setup-grid" style="grid-template-columns:1fr;gap:10px;margin:14px 0;">

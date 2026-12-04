@@ -22,10 +22,12 @@ const EventBus = {
 const TimerManager = {
   timers: new Set(),
   set(fn, delay) {
+    const fast = typeof isFastCombatEnabled === "function" && isFastCombatEnabled();
+    const scaledDelay = fast && delay > 40 ? Math.max(40, Math.round(delay * 0.55)) : delay;
     const id = setTimeout(() => {
       this.timers.delete(id);
       fn();
-    }, delay);
+    }, scaledDelay);
     this.timers.add(id);
     return id;
   },
@@ -578,6 +580,11 @@ function spawnVFX(type, targetBoxId = "enemy-box") {
     el.innerText = "🐉🌊";
     combatZone.appendChild(el);
     TimerManager.set(() => el.remove(), 650);
+  } else if ((type === "katon" || type === "raiton" || type === "taijutsu" || type === "seal") && targetBox) {
+    const el = document.createElement("div");
+    el.className = `vfx-elem vfx-elem-${type}`;
+    targetBox.appendChild(el);
+    TimerManager.set(() => el.remove(), 420);
   }
 }
 
@@ -697,7 +704,21 @@ function loadStage(index) {
   const enemyName = document.getElementById("enemy-name");
   if (enemyName) enemyName.innerText = stage.name;
 
-  if (index < 4) {
+  const BOSS_MUSIC_MAP = {
+    3: "bosst_fight_1.m4a",  // Zabuza Momochi
+    9: "boss_fight_2.m4a",   // Orochimaru
+    14: "bosst_fight_1.m4a", // Gaara / Shukaku
+    18: "boss_fight_2.m4a"   // Sasuke Uchiwa (Vallée de la Fin)
+  };
+  const ELITE_STAGE_INDICES = new Set([2, 7, 8, 10, 11, 15, 16, 17]);
+  const isRLBoss = typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && RoguelikeMode.pendingNode && RoguelikeMode.pendingNode.type === "boss";
+  const isRLElite = typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && RoguelikeMode.pendingNode && RoguelikeMode.pendingNode.type === "elite";
+
+  if (stage.bossMusic || BOSS_MUSIC_MAP[index] || isRLBoss) {
+    AudioEngine.playMusic(stage.bossMusic || BOSS_MUSIC_MAP[index] || "bosst_fight_1.m4a");
+  } else if (stage.isElite || ELITE_STAGE_INDICES.has(index) || isRLElite) {
+    AudioEngine.playMusic("elite_fight.m4a");
+  } else if (index < 4) {
     AudioEngine.playMusic("first_level.m4a");
   } else {
     AudioEngine.playMusic("second_level.m4a");
@@ -965,13 +986,26 @@ function playCard(idx) {
     spawnFloatingText("naruto-box", `+${sacrificed} Chakra`, "heal");
   }
 
+  const cid = (card.id || "").toLowerCase();
   if (card.isCurse) {
     AudioEngine.play("block");
     document.getElementById("log").innerText = `${card.name} a été retirée de ta main.`;
-  } else if (card.type === "kyubi") {
+  } else if (cid.includes("chidori") || cid.includes("sharingan") || cid.includes("raikiri")) {
+    AudioEngine.play("break");
+    triggerRush("naruto-box", true);
+    spawnVFX("raiton", "enemy-box");
+  } else if (card.type === "kyubi" || cid.includes("katon") || cid.includes("flamme") || cid.includes("balsamine") || cid.includes("paon")) {
     AudioEngine.play("kyubi");
     triggerRush("naruto-box", true);
-    spawnVFX("slash", "enemy-box");
+    spawnVFX("katon", "enemy-box");
+  } else if (card.type === "taijutsu" && (card.dmg || 0) >= 8) {
+    AudioEngine.play("hit", { pitchMult: 0.92 });
+    triggerRush("naruto-box", true);
+    spawnVFX("taijutsu", "enemy-box");
+  } else if (card.type === "objet" || card.seal) {
+    AudioEngine.play("slash");
+    triggerRush("naruto-box", true);
+    spawnVFX("seal", "enemy-box");
   } else if (card.shield > 0) {
     AudioEngine.play("block");
     spawnVFX("smoke", "naruto-box");
@@ -1653,6 +1687,9 @@ function openRestSite(nextStage = 3) {
   restNextStage = nextStage;
   storyPhase = "rest";
   document.body.className = "bg-camp";
+  if (typeof AudioEngine !== "undefined" && AudioEngine.playMusic) {
+    AudioEngine.playMusic("camp.m4a");
+  }
   const isRL = typeof RoguelikeMode !== "undefined" && RoguelikeMode.active;
   document.querySelector(".rest-box h2").innerText = isRL
     ? "Campement Shinobi · Halte de Run"
@@ -2059,6 +2096,10 @@ function openSettingsModal() {
   if (skipVideoChk && typeof SummonAllySystem !== "undefined" && SummonAllySystem.getSkipVideoSetting) {
     skipVideoChk.checked = SummonAllySystem.getSkipVideoSetting();
   }
+  const fastCombatChk = document.getElementById("fast-combat-chk");
+  if (fastCombatChk) {
+    fastCombatChk.checked = isFastCombatEnabled();
+  }
   const unlockAllChk = document.getElementById("meta-unlock-all-chk");
   if (unlockAllChk && typeof ShinobiMetaXP !== "undefined" && ShinobiMetaXP.isTestUnlockAll) {
     unlockAllChk.checked = ShinobiMetaXP.isTestUnlockAll();
@@ -2111,10 +2152,18 @@ function updateDisplaySettings() {
   if (skipVidChk && typeof SummonAllySystem !== "undefined") {
     SummonAllySystem.setSkipVideoSetting(!!skipVidChk.checked);
   }
+  const fastCombatChk = document.getElementById("fast-combat-chk");
+  if (fastCombatChk) {
+    try { localStorage.setItem("naruto_fast_combat", fastCombatChk.checked ? "1" : "0"); } catch (_) {}
+  }
   const unlockAllChk = document.getElementById("meta-unlock-all-chk");
   if (unlockAllChk && typeof ShinobiMetaXP !== "undefined") {
     ShinobiMetaXP.setTestUnlockAll(!!unlockAllChk.checked);
   }
+}
+
+function isFastCombatEnabled() {
+  try { return localStorage.getItem("naruto_fast_combat") === "1"; } catch (_) { return false; }
 }
 
 // ==========================================

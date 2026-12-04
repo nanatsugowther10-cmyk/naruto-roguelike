@@ -467,14 +467,24 @@ const SummonAllySystem = {
         }
         phEl.style.display = "none";
         videoEl.style.display = "block";
-        videoEl.muted = true;
-        videoEl.playbackRate = 1.65;
+        const sfxGain = (typeof AudioEngine !== "undefined" && AudioEngine.perceptualGain)
+          ? AudioEngine.perceptualGain(AudioEngine.settings.master) * AudioEngine.perceptualGain(AudioEngine.settings.sfx)
+          : 0.7;
+        videoEl.muted = sfxGain <= 0.01;
+        videoEl.volume = Math.min(1, Math.max(0, sfxGain));
+        if (typeof AudioEngine !== "undefined" && AudioEngine.duckMusic) {
+          AudioEngine.duckMusic(6500, 0.2);
+        }
+        videoEl.playbackRate = (typeof isFastCombatEnabled === "function" && isFastCombatEnabled()) ? 1.9 : 1.45;
         const p = videoEl.play();
         if (p && typeof p.catch === "function") {
           p.catch(() => {
-            started = false;
-            videoEl.style.display = "none";
-            phEl.style.display = "flex";
+            videoEl.muted = true;
+            videoEl.play().catch(() => {
+              started = false;
+              videoEl.style.display = "none";
+              phEl.style.display = "flex";
+            });
           });
         }
         this._bannerTimer = setTimeout(() => {

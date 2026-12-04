@@ -907,7 +907,9 @@ const STAGES = [
     sprite: "zabuza.png",
     maxHp: 82,
     hasPhase2: true,
-    bgClass: "bg-pont",
+    isBoss: true,
+    bossMusic: "bosst_fight_1.m4a",
+    bgClass: "bg-boss-bridge",
     pattern: [
       { intent: "Camouflage dans la Brume + Peur", mist: true, addCurse: { key: "peur", count: 1, message: "Zabuza projette une aura meurtrière dans ton deck !" } },
       { intent: "Entaille Légère (7 dmg) + Garde (8)", dmg: 7, shield: 8 },
