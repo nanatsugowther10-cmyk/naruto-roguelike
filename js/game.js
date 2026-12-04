@@ -616,20 +616,36 @@ function updateNodeMap(currentIndex) {
 function renderClones() {
   const container = document.getElementById("clones-container");
   if (!container) return;
-  container.innerHTML = "";
+  const count = Math.max(0, state.player.clones || 0);
+  const clonesTxt = document.getElementById("player-clones-txt");
+  if (clonesTxt) clonesTxt.innerText = `Clones actifs : ${count}`;
+
+  if (count <= 0) {
+    container.innerHTML = "";
+    container.removeAttribute("data-tier");
+    return;
+  }
+
   let cloneSprite = "naruto.png";
   if (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && RoguelikeMode.getSelectedHero) {
     const h = RoguelikeMode.getSelectedHero();
     if (h && h.sprite) cloneSprite = h.sprite;
   }
-  for (let i = 0; i < Math.min(state.player.clones, cfg.maxVisibleClones); i++) {
-    const img = document.createElement("img");
-    img.className = "clone-sprite";
-    resolveImgSrc(img, cloneSprite);
-    container.appendChild(img);
-  }
-  const clonesTxt = document.getElementById("player-clones-txt");
-  if (clonesTxt) clonesTxt.innerText = `Clones actifs : ${state.player.clones}`;
+
+  const dmgPerClone = (cfg.cloneDamagePerClone || 3) + (typeof getRelicCloneEndTurnBonus === "function" ? getRelicCloneEndTurnBonus() : 0);
+  const totalCloneDmg = count * dmgPerClone;
+  const tier = count >= 5 ? "crimson" : count >= 3 ? "amber" : "chakra";
+  container.setAttribute("data-tier", tier);
+
+  container.innerHTML = `
+    <div class="clone-spectral-unit tier-${tier}" title="${count} Clone${count > 1 ? "s" : ""} actif${count > 1 ? "s" : ""} · Inflige ${totalCloneDmg} dégâts (${count} × ${dmgPerClone}) à la fin du tour">
+      <img class="clone-sprite clone-spectral-img" alt="Clone actif">
+      <span class="clone-counter-medallion">×${count}</span>
+      <span class="clone-dmg-preview">⚔️ ${totalCloneDmg}</span>
+    </div>
+  `;
+  const img = container.querySelector("img.clone-spectral-img");
+  if (img) resolveImgSrc(img, cloneSprite);
 }
 
 // ==========================================

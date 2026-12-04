@@ -147,16 +147,25 @@ try {
         }
       });
     };
-    new MutationObserver(refreshHandVisuals).observe(hand, { childList: true });
-    refreshHandVisuals();
+    const updateEndTurnHint = () => {
+      const endBtn = $("end-turn-btn");
+      if (!endBtn) return;
+      const playableCount = hand.querySelectorAll(".card.card-playable").length;
+      const inCombat = typeof storyPhase !== "undefined" && storyPhase === "combat" && !(typeof isGameOver !== "undefined" && isGameOver);
+      endBtn.classList.toggle("turn-complete-hint", inCombat && playableCount === 0);
+    };
+    const origRefresh = refreshHandVisuals;
+    const wrappedRefresh = () => { origRefresh(); updateEndTurnHint(); };
+    new MutationObserver(wrappedRefresh).observe(hand, { childList: true });
+    wrappedRefresh();
 
     const chakraEl = $("chakra-display");
     if (chakraEl) {
-      new MutationObserver(refreshHandVisuals).observe(chakraEl, { childList: true, characterData: true, subtree: true });
+      new MutationObserver(wrappedRefresh).observe(chakraEl, { childList: true, characterData: true, subtree: true });
     }
     const clonesEl = $("player-clones-txt");
     if (clonesEl) {
-      new MutationObserver(refreshHandVisuals).observe(clonesEl, { childList: true, characterData: true, subtree: true });
+      new MutationObserver(wrappedRefresh).observe(clonesEl, { childList: true, characterData: true, subtree: true });
     }
   }
 

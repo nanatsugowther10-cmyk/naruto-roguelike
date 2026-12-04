@@ -988,3 +988,120 @@ body > #deck-info .pile-btn:hover {
 .status-pills-row .clones-text {
   cursor: help;
 }
+
+
+/* ---- UI Overhaul v2.3 : Clones Spectraux (Option 1), Mutateurs de Salle & Halo Fin de Tour ---- */
+
+/* 1. Clone Spectral Unique + Médaillon Compteur (Chrono Ark / StS2) */
+#clones-container {
+  position: absolute;
+  bottom: calc(18px * var(--u));
+  left: calc(-118px * var(--u));
+  top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 6;
+  pointer-events: auto;
+  cursor: help;
+}
+
+.clone-spectral-unit {
+  position: relative;
+  width: calc(136px * var(--u));
+  height: calc(172px * var(--u));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: clone-spectral-float 2.6s ease-in-out infinite;
+}
+
+@keyframes clone-spectral-float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(calc(-6px * var(--u))); }
+}
+
+.clone-spectral-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0.78;
+  transition: filter 0.2s ease, opacity 0.2s ease;
+}
+
+.clone-spectral-unit.tier-chakra .clone-spectral-img {
+  filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.85)) brightness(1.06);
+}
+
+.clone-spectral-unit.tier-amber .clone-spectral-img {
+  filter: drop-shadow(0 0 15px rgba(245, 158, 11, 0.9)) brightness(1.1);
+}
+
+.clone-spectral-unit.tier-crimson .clone-spectral-img {
+  filter: drop-shadow(0 0 18px rgba(239, 68, 68, 0.95)) brightness(1.14);
+}
+
+.clone-counter-medallion {
+  position: absolute;
+  top: calc(6px * var(--u));
+  left: calc(4px * var(--u));
+  padding: calc(3px * var(--u)) calc(10px * var(--u));
+  border-radius: 99px;
+  font: 900 calc(18px * var(--u)) var(--f-title);
+  color: #ffffff;
+  background: rgba(8, 12, 21, 0.92);
+  border: 2px solid #38bdf8;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.75);
+}
+
+.clone-spectral-unit.tier-amber .clone-counter-medallion {
+  border-color: #f59e0b;
+  color: #fde047;
+}
+
+.clone-spectral-unit.tier-crimson .clone-counter-medallion {
+  border-color: #ef4444;
+  color: #fca5a5;
+}
+
+.clone-dmg-preview {
+  position: absolute;
+  bottom: calc(4px * var(--u));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: calc(2px * var(--u)) calc(9px * var(--u));
+  border-radius: 99px;
+  font-size: calc(13px * var(--u));
+  font-weight: 800;
+  white-space: nowrap;
+  background: rgba(8, 12, 21, 0.9);
+  border: 1px solid rgba(232, 178, 74, 0.55);
+  color: #fde68a;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+}
+
+/* 2. Pastille Mutateur de Salle sur la carte Roguelike */
+.rl-node-mutator {
+  display: inline-block;
+  margin-top: 2px;
+  padding: 1px 7px;
+  border-radius: 99px;
+  font-size: 10px;
+  font-weight: 800;
+  background: rgba(14, 116, 144, 0.35);
+  border: 1px solid rgba(56, 189, 248, 0.6);
+  color: #bae6fd;
+  white-space: nowrap;
+}
+
+/* 3. Halo "Aucune carte jouable" sur Fin du tour (Monster Train 2) */
+#end-turn-btn.turn-complete-hint {
+  box-shadow: 0 0 36px rgba(250, 204, 21, 0.95), 0 0 14px rgba(255, 255, 255, 0.7), 0 6px 0 #6b2e08;
+  border-color: #fef08a;
+  animation: end-turn-ready-pulse 1.3s ease-in-out infinite;
+}
+
+@keyframes end-turn-ready-pulse {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-2px) scale(1.03); }
+}

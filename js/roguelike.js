@@ -131,6 +131,65 @@ const ROGUELIKE_MODIFIERS = [
   }
 ];
 
+const ROOM_MUTATORS = [
+  {
+    id: "mut_dense_fog",
+    icon: "🌫️",
+    name: "Brume de Nami",
+    shortLabel: "🌫️ Brume (+15 Ryō)",
+    desc: "Ennemi camouflé au tour 1 (+6 Bouclier initial), mais +15 Ryō de prime en cas de victoire.",
+    bonusRyo: 15,
+    onCombatStart(state) {
+      if (state.enemy) state.enemy.shield += 6;
+    }
+  },
+  {
+    id: "mut_chakra_leyline",
+    icon: "🔵",
+    name: "Veine de Chakra",
+    shortLabel: "🔵 Veine (+1 Chakra T1)",
+    desc: "+1 Chakra au tour 1 pour les deux camps (l'ennemi débute avec +4 Bouclier).",
+    bonusRyo: 0,
+    onCombatStart(state) {
+      state.player.chakra += 1;
+      if (state.enemy) state.enemy.shield += 4;
+    }
+  },
+  {
+    id: "mut_taijutsu_arena",
+    icon: "🥋",
+    name: "Arène d'Entraînement",
+    shortLabel: "🥋 Taijutsu +2",
+    desc: "Terrain dégagé : toutes tes techniques de Taijutsu gagnent +2 dégâts pour ce combat.",
+    bonusRyo: 0,
+    onCombatStart(state) {
+      state.player.taijutsuBonus = (state.player.taijutsuBonus || 0) + 2;
+    }
+  },
+  {
+    id: "mut_bounty_contract",
+    icon: "💰",
+    name: "Prime de Chasseur",
+    shortLabel: "💰 Prime (+20 Ryō)",
+    desc: "Adversaire renforcé (+18% PV), mais rapporte +20 Ryō supplémentaires.",
+    bonusRyo: 20,
+    hpMult: 1.18,
+    onCombatStart() {}
+  },
+  {
+    id: "mut_shadow_echo",
+    icon: "👥",
+    name: "Écho d'Ombre",
+    shortLabel: "👥 +1 Clone Départ",
+    desc: "Débute le combat avec +1 Clone actif gratuit.",
+    bonusRyo: 0,
+    onCombatStart(state) {
+      state.player.clones += 1;
+      if (typeof renderClones === "function") renderClones();
+    }
+  }
+];
+
 const ROGUELIKE_EXCLUSIVE_EVENTS = [
   {
     id: "rl_renfort_allie",
@@ -372,13 +431,15 @@ const RoguelikeMode = {
     try {
       const raw = localStorage.getItem(ROGUELIKE_META_KEY);
       const parsed = raw ? JSON.parse(raw) : {};
+      const heroStats = parsed.heroStats && typeof parsed.heroStats === "object" ? parsed.heroStats : {};
       return {
         maxUnlockedRank: Math.min(NINJA_RANKS.length - 1, Math.max(0, Number(parsed.maxUnlockedRank) || 0)),
         bestScore: Math.max(0, Number(parsed.bestScore) || 0),
-        wins: Math.max(0, Number(parsed.wins) || 0)
+        wins: Math.max(0, Number(parsed.wins) || 0),
+        heroStats
       };
     } catch (_) {
-      return { maxUnlockedRank: 0, bestScore: 0, wins: 0 };
+      return { maxUnlockedRank: 0, bestScore: 0, wins: 0, heroStats: {} };
     }
   },
 
@@ -485,7 +546,10 @@ const RoguelikeMode = {
       const midPool = [1, 4, 5, 6, 10];
       const pool = rowIdx <= 2 ? earlyPool : midPool;
       const bgs = ["bg-port", "bg-forest", "bg-bridge"];
-      return { stagePool: pool, bg: bgs[Math.floor(Math.random() * bgs.length)] };
+      const mutator = (rowIdx >= 1 && typeof ROOM_MUTATORS !== "undefined" && Math.random() < 0.6)
+        ? ROOM_MUTATORS[Math.floor(Math.random() * ROOM_MUTATORS.length)]
+        : null;
+      return { stagePool: pool, bg: bgs[Math.floor(Math.random() * bgs.length)], mutatorId: mutator ? mutator.id : null };
     }
     if (type === "elite") {
       const pool = rowIdx <= 3 ? [2, 7, 8] : [10, 11, 15, 16, 17];
@@ -757,7 +821,12 @@ const RoguelikeMode = {
           const duoTag = unlocked && heroDuo
             ? `<br><span style="color:#fde047;font-weight:700;">✨ Duo avec ${duoPartner ? duoPartner.name : heroDuo.allyId} :</span> <span style="color:#fef3c7;">${heroDuo.desc}</span>`
             : "";
-          card.innerHTML = `<span class="rl-choice-title">${unlocked ? hero.icon : "🔒"} ${hero.name} (${hero.maxHp} PV)</span><span class="rl-choice-desc">${unlocked ? `<strong>Actif :</strong> ${hero.activeAbility.name} — ${hero.activeAbility.desc}${duoTag}` : "Débloqué via la Réputation Shinobi (XP)."}</span>`;
+          const hRec = (meta.heroStats && meta.heroStats[hero.id]) || { wins: 0, bestRank: -1, bestScore: 0 };
+          const bestRankTitle = hRec.bestRank >= 0 && NINJA_RANKS[hRec.bestRank] ? NINJA_RANKS[hRec.bestRank].title : "Aucun";
+          const recordBadge = unlocked
+            ? `<br><span style="color:#7dd3fc;font-size:11px;font-weight:700;">🏅 Victoires : ${hRec.wins} · Rang max : ${bestRankTitle} · Record : ${hRec.bestScore} pts</span>`
+            : "";
+          card.innerHTML = `<span class="rl-choice-title">${unlocked ? hero.icon : "🔒"} ${hero.name} (${hero.maxHp} PV)</span><span class="rl-choice-desc">${unlocked ? `<strong>Actif :</strong> ${hero.activeAbility.name} — ${hero.activeAbility.desc}${duoTag}${recordBadge}` : "Débloqué via la Réputation Shinobi (XP)."}</span>`;
           if (unlocked) {
             card.onclick = () => {
               this.selectedHeroId = hero.id;
@@ -1071,8 +1140,10 @@ const RoguelikeMode = {
         else btn.classList.add("rl-node-locked");
 
         btn.disabled = !isAvailable;
-        btn.title = meta.label;
-        btn.innerHTML = `<div class="rl-node-token"><img src="${meta.img}" alt="${meta.label}" onerror="this.style.display='none';this.nextElementSibling.style.display='inline';"><span class="rl-node-icon" style="display:none;">${meta.icon}</span></div><span class="rl-node-caption">${meta.label}</span>`;
+        const mut = node.mutatorId && typeof ROOM_MUTATORS !== "undefined" ? ROOM_MUTATORS.find(m => m.id === node.mutatorId) : null;
+        btn.title = mut ? `${meta.label} — ${mut.name} : ${mut.desc}` : meta.label;
+        const mutHtml = mut ? `<span class="rl-node-mutator">${mut.shortLabel}</span>` : "";
+        btn.innerHTML = `<div class="rl-node-token"><img src="${meta.img}" alt="${meta.label}" onerror="this.style.display='none';this.nextElementSibling.style.display='inline';"><span class="rl-node-icon" style="display:none;">${meta.icon}</span></div><span class="rl-node-caption">${meta.label}</span>${mutHtml}`;
         btn.onclick = () => this.selectNode(node);
         rowEl.appendChild(btn);
       });
@@ -1225,8 +1296,9 @@ const RoguelikeMode = {
       const drop = TACTICAL_SCROLLS_POOL[Math.floor(Math.random() * TACTICAL_SCROLLS_POOL.length)];
       TacticalScrollsBag.addScroll(drop.id);
     }
-    // Gains de Ryō selon la difficulté du combat
-    const ryoGain = node.type === "boss" ? 55 : node.type === "elite" ? 35 : 20;
+    // Gains de Ryō selon la difficulté du combat + prime éventuelle du mutateur de salle
+    const clearedMut = node.mutatorId && typeof ROOM_MUTATORS !== "undefined" ? ROOM_MUTATORS.find(m => m.id === node.mutatorId) : null;
+    const ryoGain = (node.type === "boss" ? 55 : node.type === "elite" ? 35 : 20) + (clearedMut ? (clearedMut.bonusRyo || 0) : 0);
     this.addRyo(ryoGain);
     this.updateRelicsHud();
 
@@ -1264,7 +1336,11 @@ const RoguelikeMode = {
 
   applyRankAndModifierScaling(node) {
     const mod = ROGUELIKE_MODIFIERS.find(m => m.id === this.selectedModifierId) || ROGUELIKE_MODIFIERS[0];
+    const mut = node && node.mutatorId && typeof ROOM_MUTATORS !== "undefined" ? ROOM_MUTATORS.find(m => m.id === node.mutatorId) : null;
     let hpMult = mod ? mod.enemyHpMult : 1.0;
+    if (mut && mut.hpMult) {
+      hpMult *= mut.hpMult;
+    }
     if (this.selectedRank >= 1 && (node.type === "elite" || node.type === "boss")) {
       hpMult *= 1.15;
     }
@@ -1315,6 +1391,12 @@ const RoguelikeMode = {
       tunePattern(stage.pattern);
       tunePattern(stage.phase2Pattern);
       tunePattern(stage.secondPattern);
+    }
+
+    if (mut && typeof mut.onCombatStart === "function") {
+      mut.onCombatStart(state);
+      const logEl = document.getElementById("log");
+      if (logEl) logEl.innerText = `${mut.icon} Modificateur de salle (${mut.name}) : ${mut.desc}`;
     }
 
     if (typeof updateUI === "function") updateUI();
@@ -2221,6 +2303,19 @@ const RoguelikeMode = {
     if (finalScore > meta.bestScore) {
       meta.bestScore = finalScore;
     }
+    const hId = this.selectedHeroId || "naruto";
+    if (!meta.heroStats) meta.heroStats = {};
+    const curH = meta.heroStats[hId] || { wins: 0, bestRank: -1, bestScore: 0 };
+    if (victory) {
+      curH.wins = (curH.wins || 0) + 1;
+      if (this.selectedRank > (curH.bestRank ?? -1)) {
+        curH.bestRank = this.selectedRank;
+      }
+    }
+    if (finalScore > (curH.bestScore || 0)) {
+      curH.bestScore = finalScore;
+    }
+    meta.heroStats[hId] = curH;
     this.saveMeta(meta);
 
     const overlay = document.getElementById("overlay");
