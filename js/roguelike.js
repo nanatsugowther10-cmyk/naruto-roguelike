@@ -482,7 +482,7 @@ const RoguelikeMode = {
   buildStageNodeProps(type, rowIdx) {
     if (type === "combat") {
       const earlyPool = [0, 1, 4, 5];
-      const midPool = [1, 4, 5, 6, 12, 13];
+      const midPool = [1, 4, 5, 6, 10];
       const pool = rowIdx <= 2 ? earlyPool : midPool;
       const bgs = ["bg-port", "bg-forest", "bg-bridge"];
       return { stagePool: pool, bg: bgs[Math.floor(Math.random() * bgs.length)] };
@@ -681,6 +681,10 @@ const RoguelikeMode = {
   startRun() {
     if (typeof assetsReady !== "undefined" && !assetsReady) return;
     if (typeof AudioEngine !== "undefined" && AudioEngine.init) AudioEngine.init();
+    this.pendingNode = null;
+    this.trialMode = false;
+    const overlay = document.getElementById("overlay");
+    if (overlay) overlay.style.display = "none";
     const mainMenu = document.getElementById("main-menu");
     if (mainMenu) mainMenu.style.display = "none";
     document.body.className = "bg-ruins";
@@ -843,9 +847,11 @@ const RoguelikeMode = {
     if (typeof EventEngine !== "undefined" && EventEngine.reset) EventEngine.reset();
 
     this.active = true;
+    this.pendingNode = null;
+    this.currentNodeId = null;
     this.runScore = 0;
     this.elitesDefeated = 0;
-    this.ryo = 55;
+    this.ryo = 65;
     this.luck = 0;
     this.maxRelicSlots = 2;
     this.rerollsRemaining = 0;
@@ -1201,7 +1207,7 @@ const RoguelikeMode = {
       TacticalScrollsBag.addScroll(drop.id);
     }
     // Gains de Ryō selon la difficulté du combat
-    const ryoGain = node.type === "boss" ? 50 : node.type === "elite" ? 30 : 15;
+    const ryoGain = node.type === "boss" ? 55 : node.type === "elite" ? 35 : 20;
     this.addRyo(ryoGain);
     this.updateRelicsHud();
 
@@ -1228,7 +1234,8 @@ const RoguelikeMode = {
       }
     }
 
-    if (node.type === "boss") {
+    const lastRowIdx = Array.isArray(this.rows) && this.rows.length > 0 ? this.rows.length - 1 : 7;
+    if (node.type === "boss" && node.row === lastRowIdx) {
       this.showRunSummary(true);
       return;
     }
@@ -1241,6 +1248,24 @@ const RoguelikeMode = {
     let hpMult = mod ? mod.enemyHpMult : 1.0;
     if (this.selectedRank >= 1 && (node.type === "elite" || node.type === "boss")) {
       hpMult *= 1.15;
+    }
+
+    // Harmonisation des Boss en mode Roguelike (Zabuza 82 -> 115 PV ; Orochimaru 999 survie -> 135 PV combat direct)
+    if (node.type === "boss" && state.enemy) {
+      if (currentStageIndex === 3 && state.enemy.maxHp < 115) {
+        state.enemy.maxHp = 115;
+        state.enemy.hp = 115;
+      } else if (currentStageIndex === 9) {
+        state.enemy.maxHp = 135;
+        state.enemy.hp = 135;
+        if (typeof Forest !== "undefined" && Array.isArray(Forest.enemies)) {
+          Forest.enemies.forEach(e => {
+            e.maxHp = 135;
+            e.hp = 135;
+            delete e.survival;
+          });
+        }
+      }
     }
 
     if (hpMult > 1 && state.enemy) {
@@ -1263,8 +1288,8 @@ const RoguelikeMode = {
             m.dmg += 2;
           }
           if (this.selectedRank >= 5 && node.type === "boss") {
-            if (typeof m.breakThreshold === "number") m.breakThreshold = Math.max(10, m.breakThreshold - 4);
-            if (typeof m.interrupt === "number") m.interrupt = Math.max(10, m.interrupt - 4);
+            if (typeof m.breakThreshold === "number") m.breakThreshold += 4;
+            if (typeof m.interrupt === "number") m.interrupt += 4;
           }
         });
       };
@@ -1478,11 +1503,11 @@ const RoguelikeMode = {
     modal.innerHTML = `<div class="modal-box roguelike-map-box" style="max-width:780px;width:100%;">
       <div class="event-badge">Sanctuaire Interdit · Résonance &amp; Abysses</div>
       <h2>🌑 Autel des Abysses Shinobi</h2>
-      <p>Scelle une bénédiction de Résonance en Chaîne ou accepte un Pacte des Abysses (purifiable contre 75 Ryō chez le Marchand).</p>
+      <p>Scelle une bénédiction de Résonance en Chaîne ou accepte un Pacte des Abysses (purifiable contre 55 Ryō chez le Marchand).</p>
       <div class="rl-setup-grid" style="grid-template-columns:1fr;gap:10px;margin:14px 0;">
         <button type="button" class="rl-choice-card" id="ab-chain-triple">
-          <span class="rl-choice-title">⚡ Chaîne d'Âme : Triple Signe (6 DMG automatiques)</span>
-          <span class="rl-choice-desc">Chaque fois que tu déclenches un Triple Signe, une salve de kunais inflige 6 dégâts supplémentaires.</span>
+          <span class="rl-choice-title">⚡ Chaîne d'Âme : Flux Vif (6 DMG automatiques)</span>
+          <span class="rl-choice-desc">Chaque fois que tu joues une carte à 0 Chakra ou une carte d'Ouverture, une salve de kunais inflige 6 dégâts supplémentaires.</span>
         </button>
         <button type="button" class="rl-choice-card" id="ab-chain-ally">
           <span class="rl-choice-title">🤝 Chaîne d'Âme : Soutien &amp; Sacrifice (6 DMG automatiques)</span>
@@ -1849,7 +1874,7 @@ const RoguelikeMode = {
     let purgeUsedThisVisit = false;
     let banishUsedThisVisit = false;
     const purgePrice = 50;
-    const banishPrice = 65;
+    const banishPrice = 50;
 
     const renderShop = () => {
       const luckTier = this.getLuckTier();
@@ -1994,11 +2019,11 @@ const RoguelikeMode = {
         const purifyBtn = document.createElement("button");
         purifyBtn.type = "button";
         purifyBtn.className = "rl-choice-card";
-        purifyBtn.disabled = this.ryo < 75;
-        purifyBtn.innerHTML = `<span class="rl-choice-title">✨ Purifier Pacte des Abysses (75 Ryō)</span><span class="rl-choice-desc">Retire la contrepartie tout en conservant le bonus permanent !</span>`;
+        purifyBtn.disabled = this.ryo < 55;
+        purifyBtn.innerHTML = `<span class="rl-choice-title">✨ Purifier Pacte des Abysses (55 Ryō)</span><span class="rl-choice-desc">Retire la contrepartie tout en conservant le bonus permanent !</span>`;
         purifyBtn.onclick = () => {
-          if (this.ryo < 75) return;
-          this.ryo -= 75;
+          if (this.ryo < 55) return;
+          this.ryo -= 55;
           this.abyssPacts.clear();
           this.updateRelicsHud();
           renderShop();
@@ -2263,7 +2288,7 @@ handleStageVictory = function() {
     const picker = document.getElementById("rewards-picker");
 
     const arch = RoguelikeMode.detectDeckArchetype();
-    const archLabels = { clones: "Clones", tempo: "Triple Signe", kyubi: "Kyūbi" };
+    const archLabels = { clones: "Clones", tempo: "Tempo", kyubi: "Kyūbi" };
     const draftCount = RoguelikeMode.getCardDraftCount();
     const fullPool = RoguelikeMode.getHeroAllowedRewardPool();
 

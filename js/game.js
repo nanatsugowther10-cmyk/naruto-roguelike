@@ -733,6 +733,10 @@ function loadStage(index) {
   if (hasAffinitySeal("konoha")) {
     state.player.shield += 4;
   }
+  if (hasAffinitySeal("tempo")) {
+    state.player.shield += 3;
+    drawCards(1);
+  }
   if (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && RoguelikeMode.onCombatStartHooks) {
     RoguelikeMode.onCombatStartHooks();
   }
@@ -1083,7 +1087,7 @@ function playCard(idx) {
     document.getElementById("log").innerText = `Porte ouverte ! +${card.taijutsuBuff} dégâts sur tout ton Taijutsu !`;
   }
 
-  let bonusDmg = ((state.player.willOfFire && state.player.hp <= (state.player.maxHp / 2)) ? cfg.willOfFireBonus : 0) + getRelicLowHpAttackBonus() + (card.type === "taijutsu" ? (state.player.taijutsuBonus || 0) : 0);
+  let bonusDmg = ((state.player.willOfFire && state.player.hp <= (state.player.maxHp / 2)) ? cfg.willOfFireBonus : 0) + getRelicLowHpAttackBonus() + getRelicHeavyCostAttackBonus(card) + (card.type === "taijutsu" ? (state.player.taijutsuBonus || 0) : 0);
   let baseCardDmg = (card.dmg || 0) + ((card.seal && card.seal.id === "seal_kogeki" && (card.dmg || 0) > 0) ? 3 : 0);
   if (card.lowHpDouble && state.player.hp <= (state.player.maxHp / 2)) {
     baseCardDmg *= 2;
@@ -1387,6 +1391,11 @@ function getRelicCloneEndTurnBonus() {
   return bandeau + seal;
 }
 
+function getRelicHeavyCostAttackBonus(card) {
+  if (!card || (card.cost || 0) < 2) return 0;
+  return getOwnedRelicsList().reduce((sum, r) => sum + (r.heavyCostAttackBonus || 0), 0);
+}
+
 function computeCardPreviewStats(card) {
   const baseDmg = card.dmg || 0;
   const baseShield = card.shield || 0;
@@ -1424,7 +1433,7 @@ function computeCardPreviewStats(card) {
       effectiveDmg += cfg.willOfFireBonus || 4;
     }
     if (card.type === "taijutsu" && state.player.taijutsuBonus) effectiveDmg += state.player.taijutsuBonus;
-    effectiveDmg += getRelicLowHpAttackBonus();
+    effectiveDmg += getRelicLowHpAttackBonus() + getRelicHeavyCostAttackBonus(card);
   }
 
   if (baseShield > 0 || (card.finisher && state.player.cardsPlayedThisTurn >= cfg.finisherMinCards)) {

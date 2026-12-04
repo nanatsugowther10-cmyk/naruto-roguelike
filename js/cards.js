@@ -819,12 +819,8 @@ const RELICS_POOL = [
     affinity: "tempo",
     img: "relic_parchemin_elements.png",
     icon: "⚡",
-    desc: "Le Triple Signe inflige 12 dégâts (au lieu de 7) et rend +3 PV.",
-    onTripleSign: (state) => {
-      state.player.hp = Math.min(state.player.maxHp, state.player.hp + 3);
-      if (typeof dealDamageToEnemy === "function") dealDamageToEnemy(5);
-      if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", "+3 PV (Parchemin)", "heal");
-    }
+    desc: "Toutes tes techniques coûtant 2 Chakra ou plus infligent +5 dégâts supplémentaires.",
+    heavyCostAttackBonus: 5
   },
   {
     id: "relic_clochette",
@@ -998,14 +994,14 @@ const HEROES_POOL = [
     title: "Héritier du Sharingan",
     sprite: "sasuke.png",
     icon: "👁️",
-    maxHp: 56,
+    maxHp: 60,
     maxChakra: 3,
     startingDeckIds: ["poing", "poing", "kawarimi", "kawarimi", "sasuke_katon", "sasuke_katon", "sasuke_sharingan", "sasuke_sharingan", "sasuke_lions", "feinte_kunai"],
     activeAbility: {
       name: "Anticipation Sharingan",
-      cost: 1,
+      cost: 0,
       cooldown: 3,
-      desc: "Coûte 1 Chakra (CD 3 tours) : copie en main la dernière attaque ennemie sous forme de technique temporaire."
+      desc: "Actif gratuit (CD 3 tours) : copie en main la dernière attaque ennemie sous forme de technique temporaire (coût 1)."
     }
   }
 ];
@@ -1117,7 +1113,7 @@ const AFFINITY_SEALS = [
     name: "Sceau de Vélocité (Shunshin)",
     icon: "⚡",
     requiredCount: 2,
-    desc: "Le Triple Signe inflige +4 dégâts et octroie +3 Bouclier supplémentaires."
+    desc: "Tu pioches +1 carte supplémentaire au tour 1 de chaque combat et gagnes +3 Bouclier par tour."
   },
   {
     id: "kyubi",

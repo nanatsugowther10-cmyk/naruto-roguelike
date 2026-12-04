@@ -217,6 +217,7 @@ try {
       }
 
       syncActionKeyHints();
+      const ts = $('triple-sign-tracker'); if (ts) ts.remove();
     };
   }
 

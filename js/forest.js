@@ -159,9 +159,20 @@ const Forest = {
     if (!root) { root = document.createElement('div'); root.id = 'forest-targets'; document.getElementById('enemy-box').appendChild(root); }
     root.replaceChildren();
     const stage = STAGES[currentStageIndex];
+    const isRL = typeof RoguelikeMode !== 'undefined' && RoguelikeMode.active;
     const objective = document.createElement('p');
-    objective.textContent = stage.training ? `${stage.objective} Tours : ${this.turns}/${stage.training.turns} · ${stage.training.chakra ? 'Chakra dépensé : ' + this.trainingChakra + '/' + stage.training.chakra : 'Dégâts absorbés : ' + this.trainingBlocked + '/' + stage.training.blocked}` : stage.objective ? stage.objective : stage.exam ? `${stage.round} · ${stage.name}${stage.members ? ' — mettre Akamaru hors combat réduit les attaques de Kiba.' : ' — Jūken réduit le chakra du prochain tour ; interromps les 64 Paumes.'}` : stage.survival ? `Survis 6 tours · ${this.turns}/6 terminés · dégâts d’interruption : ${this.turnDamage}/18` : `Sélectionne une cible · Parchemins : ${currentStageIndex >= 9 ? 'Terre + Ciel' : currentStageIndex >= 8 ? 'Terre' : '—'}`;
-    root.appendChild(objective);
+    objective.textContent = stage.training
+      ? `${stage.objective} Tours : ${this.turns}/${stage.training.turns} · ${stage.training.chakra ? 'Chakra dépensé : ' + this.trainingChakra + '/' + stage.training.chakra : 'Dégâts absorbés : ' + this.trainingBlocked + '/' + stage.training.blocked}`
+      : stage.objective
+        ? stage.objective
+        : stage.exam
+          ? `${stage.round} · ${stage.name}${stage.members ? ' — mettre Akamaru hors combat réduit les attaques de Kiba.' : ' — Jūken réduit le chakra du prochain tour ; interromps les 64 Paumes.'}`
+          : stage.survival
+            ? `Survis 6 tours · ${this.turns}/6 terminés · dégâts d’interruption : ${this.turnDamage}/18`
+            : isRL
+              ? (this.alive().length > 1 ? 'Clique sur une cible en avant-garde pour concentrer tes attaques' : '')
+              : `Sélectionne une cible · Parchemins : ${currentStageIndex >= 9 ? 'Terre + Ciel' : currentStageIndex >= 8 ? 'Terre' : '—'}`;
+    if (objective.textContent) root.appendChild(objective);
     if (state.player.resonance) { const p = document.createElement('p'); p.textContent = 'Résonance : ta prochaine carte de protection donne 4 de bouclier en moins.'; root.appendChild(p); }
     if (state.player.chakraSeal) {
       const p = document.createElement('p'); p.textContent = `Tenketsu bloqués : −${state.player.chakraSeal} chakra pour ce tour. Le maximum permanent ne change pas.`; root.appendChild(p);

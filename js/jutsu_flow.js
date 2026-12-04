@@ -1,19 +1,9 @@
 // ==========================================
-// MÉCANIQUES TACTIQUES FUN : TRIPLE SIGNE & ACTIF SIGNATURE PAR HÉROS
+// ACTIF SIGNATURE PAR HÉROS (NARUTO, ROCK LEE, TENTEN, SASUKE)
 // ==========================================
 const JutsuFlow = {
-  typesPlayedThisTurn: new Set(),
-  sealTriggeredThisTurn: false,
   channelUsedThisTurn: false,
   abilityCooldown: 0,
-
-  normalizeSignFamily(rawType) {
-    if (!rawType || rawType === "curse") return null;
-    if (rawType === "attaque" || rawType === "taijutsu") return "attaque";
-    if (rawType === "defense") return "defense";
-    if (rawType === "clone") return "clone";
-    return "chakra"; // chakra, kyubi, objet, buff
-  },
 
   resetCombat() {
     this.abilityCooldown = 0;
@@ -21,80 +11,22 @@ const JutsuFlow = {
   },
 
   resetTurn() {
-    this.typesPlayedThisTurn.clear();
-    this.sealTriggeredThisTurn = false;
     this.channelUsedThisTurn = false;
     if (this.abilityCooldown > 0) {
       this.abilityCooldown = Math.max(0, this.abilityCooldown - 1);
     }
+    const oldTracker = document.getElementById("triple-sign-tracker");
+    if (oldTracker) oldTracker.remove();
     this.renderChannelButton();
-    this.renderSignTracker();
   },
 
-  onCardPlayed(card) {
-    if (!card) return;
-    const family = this.normalizeSignFamily(card.type);
-    if (family) {
-      this.typesPlayedThisTurn.add(family);
-    }
-    this.renderSignTracker();
-
-    if (this.sealTriggeredThisTurn) return;
-    if (this.typesPlayedThisTurn.size >= 3) {
-      this.sealTriggeredThisTurn = true;
-      this.renderSignTracker();
-      const tempoSeal = typeof hasAffinitySeal === "function" && hasAffinitySeal("tempo");
-      state.player.chakra += 1;
-      state.player.shield += (tempoSeal ? 8 : 5);
-      if (state.enemy && state.enemy.hp > 0 && !STAGES[currentStageIndex]?.forest) {
-        dealDamageToEnemy(typeof hasAffinitySeal === "function" && hasAffinitySeal("tempo") ? 11 : 7);
-      } else if (typeof Forest !== "undefined" && Forest.active && Forest.active() && Forest.alive().length > 0) {
-        Forest.ensureTarget();
-        dealDamageToEnemy(typeof hasAffinitySeal === "function" && hasAffinitySeal("tempo") ? 11 : 7);
-      }
-      if (typeof triggerRelicHook === "function") triggerRelicHook("onTripleSign", state);
-      if (typeof RoguelikeMode !== "undefined" && RoguelikeMode.triggerSoulChain) RoguelikeMode.triggerSoulChain("triple_sign");
-      if (typeof AudioEngine !== "undefined" && AudioEngine.play) AudioEngine.play("break");
-      if (typeof EventBus !== "undefined" && EventBus.emit) EventBus.emit("combat:break");
-      if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", "TRIPLE SIGNE !", "heal");
-      const logEl = document.getElementById("log");
-      if (logEl) {
-        logEl.innerText = "⚡ TRIPLE SIGNE NINJA (3 familles de techniques) ! +1 Chakra, +5 Bouclier et 7 dégâts !";
-      }
-      if (typeof updateUI === "function") updateUI();
-    }
+  onCardPlayed() {
+    // Triple Signe retiré : les cartes se jouent directement sans jauge de 3 familles
   },
 
   renderSignTracker() {
-    const footer = document.querySelector("footer");
-    if (!footer) return;
-    let strip = document.getElementById("tactical-hud-strip");
-    if (!strip) {
-      strip = document.createElement("div");
-      strip.id = "tactical-hud-strip";
-      footer.insertBefore(strip, document.getElementById("hand"));
-    }
-    let tracker = document.getElementById("triple-sign-tracker");
-    if (!tracker) {
-      tracker = document.createElement("div");
-      tracker.id = "triple-sign-tracker";
-      strip.appendChild(tracker);
-    }
-    const families = [
-      { key: "attaque", label: "⚔️ Attaque" },
-      { key: "defense", label: "🛡️ Défense" },
-      { key: "clone", label: "👥 Clone" },
-      { key: "chakra", label: "🔵 Chakra" }
-    ];
-    const count = Math.min(3, this.typesPlayedThisTurn.size);
-    tracker.classList.toggle("triggered", this.sealTriggeredThisTurn);
-    const pipsHtml = families.map(t => {
-      const on = this.typesPlayedThisTurn.has(t.key) ? "active" : "";
-      return `<span class="sign-pip ${on}">${t.label}</span>`;
-    }).join("");
-    tracker.innerHTML = this.sealTriggeredThisTurn
-      ? `<span>⚡ Triple Signe activé !</span>${pipsHtml}`
-      : `<span>Triple Signe (${count}/3) :</span>${pipsHtml}`;
+    const oldTracker = document.getElementById("triple-sign-tracker");
+    if (oldTracker) oldTracker.remove();
   },
 
   getActiveHero() {
@@ -243,7 +175,7 @@ const JutsuFlow = {
       btn.disabled = this.abilityCooldown > 0 || locked;
       btn.innerText = this.abilityCooldown > 0
         ? `👁️ Sharingan (Recharge : ${this.abilityCooldown} tour${this.abilityCooldown > 1 ? "s" : ""})`
-        : `👁️ Sharingan : Copier (${lastDmg} DMG · 1 Chakra)`;
+        : `👁️ Sharingan : Copier (${lastDmg} DMG · Gratuit)`;
     }
   }
 };

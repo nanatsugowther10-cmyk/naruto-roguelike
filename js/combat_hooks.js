@@ -86,8 +86,8 @@ if (_corePlayCard) {
           spawnFloatingText("enemy-box", "FRAPPE LOURDE !", "damage");
         }
       }
-      if (typeof JutsuFlow !== "undefined" && JutsuFlow.onCardPlayed) {
-        JutsuFlow.onCardPlayed(playedCard);
+      if (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && RoguelikeMode.triggerSoulChain && ((playedCard.cost || 0) === 0 || playedCard.opening)) {
+        RoguelikeMode.triggerSoulChain("triple_sign");
       }
     }
 
