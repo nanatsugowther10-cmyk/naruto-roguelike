@@ -385,6 +385,7 @@ const ROGUELIKE_EXCLUSIVE_EVENTS = [
   },
   {
     id: "rl_entrainement_intensif",
+    img: "event_entrainement_intensif.webp",
     arc: "Caverne d'Entraînement · Événement Roguelike",
     icon: "⚡",
     title: "Entraînement Sous Haute Pression",
@@ -2209,6 +2210,7 @@ const RoguelikeMode = {
     const renderOffice = () => {
       modal.innerHTML = `<div class="modal-box roguelike-map-box" style="max-width:840px;width:100%;">
         <div class="event-badge">Tour du Hokage · Ordres de Mission (Chance ${this.luck})</div>
+        <div class="event-art-wrap" style="display:flex;max-height:175px;margin-bottom:10px;"><img src="assets/events/room_hokage_office.webp" class="event-art-img" style="height:175px;" alt="Bureau du Hokage" onerror="this.parentElement.style.display='none'"></div>
         <h2>🏯 Bureau du Hokage</h2>
         <div class="hokage-desk-scene">
           <div class="hokage-portrait-badge">👒 Hokage : « Choisis l'ordre de mission qui correspond à ton style, ${heroName}. »</div>

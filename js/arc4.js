@@ -23,7 +23,7 @@ const ARC4_REWARDS = [
     clones: 2,
     shield: 6,
     type: "clone",
-    img: "card_clones.png",
+    img: "card_invocation_gamakichi.jpg",
     icon: "🐸",
     desc: "Invoque 2 Clones et octroie +6 Bouclier."
   },
@@ -36,7 +36,7 @@ const ARC4_REWARDS = [
     chakraGain: 1,
     lowHpExtraChakra: 1,
     type: "chakra",
-    img: "card_volonte.png",
+    img: "card_determination_hokage.jpg",
     icon: "🔥",
     desc: "[Éphémère] Pioche 2 cartes et rend +1 Chakra (+2 Chakra si PV <= 50%). Consumée."
   }

@@ -191,7 +191,7 @@ const CARDS_POOL = [
     opening: true,
     setStance: "vanguard",
     desc: "6 dégâts et passe en Avant-garde. [Ouverture] Si jouée en 1er : prochaine attaque gratuite.",
-    img: "card_fuma.png",
+    img: "card_feinte_kunai.jpg",
     icon: "🗡️"
   },
   {
@@ -202,7 +202,7 @@ const CARDS_POOL = [
     type: "taijutsu",
     finisher: true,
     desc: "8 dégâts. [Finisher] Si au moins 2 cartes ont été jouées avant : +8 dégâts et +5 Bouclier.",
-    img: "card_poing.png",
+    img: "card_tornade_konoha.jpg",
     icon: "🌪️"
   },
   {
@@ -213,7 +213,7 @@ const CARDS_POOL = [
     shield: 14,
     type: "defense",
     desc: "Détruit 1 Clone actif. Octroie immédiatement 14 de Bouclier.",
-    img: "card_kawarimi.png",
+    img: "card_bouclier_clone.jpg",
     icon: "🛡️"
   },
   {
@@ -225,7 +225,7 @@ const CARDS_POOL = [
     clearMist: true,
     type: "attaque",
     desc: "Fait exploser 1 Clone : 18 dégâts et dissipe le brouillard ennemi.",
-    img: "card_clones.png",
+    img: "card_clone_explosif.jpg",
     icon: "💥"
   },
   {
@@ -236,7 +236,7 @@ const CARDS_POOL = [
     channelBonus: 0,
     type: "chakra",
     desc: "[Rétention] Reste en main en fin de tour. Chaque tour retenue : +1 Chakra rendu lors du jeu.",
-    img: "card_volonte.png",
+    img: "card_mook_mudra.jpg",
     icon: "🧘"
   },
   {
@@ -248,7 +248,7 @@ const CARDS_POOL = [
     drawBonus: 2,
     type: "objet",
     desc: "[Éphémère] Rend 2 Chakra et pioche 2 cartes. Consumée pour le reste du combat.",
-    img: "card_chakra_rouge.png",
+    img: "card_pilule_militaire.jpg",
     icon: "💊"
   },
   {
@@ -260,7 +260,7 @@ const CARDS_POOL = [
     piercing: true,
     type: "objet",
     desc: "[Éphémère] 22 dégâts directs perçant le bouclier. Consumée pour le combat.",
-    img: "card_2000poings.png",
+    img: "card_parchemin_scelle.jpg",
     icon: "📜"
   },
   {
@@ -323,7 +323,7 @@ const CARDS_POOL = [
     scaleCardsPlayed: true,
     type: "attaque",
     desc: "12 dégâts + 3 dégâts par carte déjà jouée ce tour.",
-    img: "card_rendan.png",
+    img: "card_rasengan_tourbillon.jpg",
     icon: "🌀"
   },
   {
@@ -333,7 +333,7 @@ const CARDS_POOL = [
     sacrificeAllClones: true,
     type: "clone",
     desc: "Sacrifie tous tes Clones actifs : pioche 1 carte et gagne +1 Chakra par clone sacrifié.",
-    img: "card_clones.png",
+    img: "card_transfert_ombre.jpg",
     icon: "🔄"
   },
   {
@@ -344,7 +344,7 @@ const CARDS_POOL = [
     shield: 4,
     type: "chakra",
     desc: "+4 Bouclier. Dissipe tous les Fléaux/Distractions de ta main (+1 Chakra par carte dissipée).",
-    img: "card_volonte.png",
+    img: "card_dissipation_chakra.jpg",
     icon: "✨"
   },
   {
@@ -355,7 +355,7 @@ const CARDS_POOL = [
     scaleShieldCardsPlayed: true,
     type: "defense",
     desc: "5 Bouclier + 3 Bouclier par carte jouée ce tour.",
-    img: "card_kawarimi.png",
+    img: "card_permutation_reactive.jpg",
     icon: "🪵"
   },
   {
@@ -367,7 +367,7 @@ const CARDS_POOL = [
     lowHpDouble: true,
     type: "kyubi",
     desc: "Perds 3 PV. Inflige 10 dégâts (20 dégâts si tes PV sont <= 50%).",
-    img: "card_kyubi.png",
+    img: "card_manteau_renard.jpg",
     icon: "🔥"
   }
 ,
@@ -772,7 +772,7 @@ const CURSE_POOL = {
     endTurnDmg: 3,
     type: "curse",
     desc: "[Fléau d'Haku] Coûte 1 Chakra pour être retirée. Si gardée en main : inflige 3 dégâts directs.",
-    img: "card_miroir.png",
+    img: "card_senbon.jpg",
     icon: "🪡"
   },
   peur: {
@@ -783,7 +783,7 @@ const CURSE_POOL = {
     endTurnDmg: 0,
     type: "curse",
     desc: "[Fléau de Zabuza] Soif de sang glaciale. Coûte 1 Chakra pour être surmontée et défaussée.",
-    img: "card_miroir.png",
+    img: "card_peur.jpg",
     icon: "💀"
   },
   sceau_instable: {
