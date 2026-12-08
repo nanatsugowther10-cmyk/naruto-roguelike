@@ -59,6 +59,7 @@ const HOKAGE_MISSIONS_POOL = [
     id: "m_clones_c",
     rank: "C",
     rankColor: "#38bdf8",
+    heroOnly: "naruto",
     title: "Manœuvre de Diversion",
     objectiveText: "Invoque au moins 4 Clones durant le prochain combat.",
     type: "clones_summoned",
@@ -89,6 +90,74 @@ const HOKAGE_MISSIONS_POOL = [
     permanent: () => {
       RoguelikeMode.addLuck(15);
       RoguelikeMode.addRyo(35);
+    }
+  },
+  {
+    id: "m_weights_c",
+    rank: "C",
+    rankColor: "#38bdf8",
+    title: "Poids de Combat",
+    objectiveText: "Contrainte : −1 pioche au Tour 1 du prochain combat. Remporte le combat.",
+    type: "trial_win",
+    turn1DrawPenalty: 1,
+    rewardText: "Permanent : Améliore gratuitement (+) 1 carte de ton deck (+30 Ryō si tout est +)",
+    permanent: () => {
+      const candidates = state.deck.filter(c => !c.isCurse && !c.upgraded);
+      if (candidates.length > 0 && typeof upgradeCard === "function") {
+        const pick = RunRNG.pick(candidates, "rewards") || candidates[0];
+        upgradeCard(pick);
+        if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", `Forge Hokage : ${pick.name} !`, "heal");
+      } else {
+        RoguelikeMode.addRyo(30);
+      }
+    }
+  },
+  {
+    id: "m_bounty_b",
+    rank: "B",
+    rankColor: "#f59e0b",
+    title: "Chasseur de Primes",
+    objectiveText: "Contrainte : le prochain ennemi a +25% PV. Abats-le pour encaisser la prime.",
+    type: "trial_win",
+    enemyHpMult: 1.25,
+    rewardText: "Permanent : +55 Ryō & 1 Parchemin Tactique",
+    permanent: () => {
+      RoguelikeMode.addRyo(55);
+      if (typeof TacticalScrollsBag !== "undefined" && TacticalScrollsBag.hasFreeSlot() && typeof TACTICAL_SCROLLS_POOL !== "undefined") {
+        const drop = RunRNG.pick(TACTICAL_SCROLLS_POOL, "rewards") || TACTICAL_SCROLLS_POOL[0];
+        TacticalScrollsBag.addScroll(drop.id);
+      }
+    }
+  },
+  {
+    id: "m_no_net_a",
+    rank: "A",
+    rankColor: "#f43f5e",
+    title: "Sans Filet",
+    objectiveText: "Remporte le prochain combat sans jamais dépasser 8 de Bouclier.",
+    type: "max_shield_cap",
+    target: 8,
+    rewardText: "Récompense : 1 Gravure de Sceau de Fūinjutsu gratuite !",
+    grantFreeFuinjutsu: true
+  },
+  {
+    id: "m_honor_s",
+    rank: "S",
+    rankColor: "#c084fc",
+    title: "Duel d'Honneur · Rang S",
+    objectiveText: "Remporte le prochain combat sans jouer aucune carte à 0 Chakra.",
+    type: "no_zero_cost",
+    target: 0,
+    rewardText: "Récompense : 1 Relique rare offerte (+60 Ryō si slots pleins)",
+    permanent: () => {
+      const unowned = (typeof RELICS_POOL !== "undefined" ? RELICS_POOL : []).filter(r => !RoguelikeMode.ownedRelicIds.has(r.id) && !r.blessedCurse);
+      if (unowned.length > 0 && RoguelikeMode.ownedRelicIds.size < RoguelikeMode.maxRelicSlots) {
+        const pick = RunRNG.pick(unowned, "rewards") || unowned[0];
+        RoguelikeMode.grantRelic(pick);
+        if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", `Relique Rang S : ${pick.name} !`, "heal");
+      } else {
+        RoguelikeMode.addRyo(60);
+      }
     }
   }
 ];
@@ -350,6 +419,283 @@ const ROGUELIKE_EXCLUSIVE_EVENTS = [
         }
       }
     ]
+  },
+  {
+    id: "rl_tsunade_dice",
+    img: "event_ichiraku.webp",
+    arc: "Taverne de Tanzaku · Jeu de Hasard",
+    icon: "🎲",
+    title: "Table de Dés de Tsunade",
+    desc: "La légendaire Sannin agite ses dés en souriant : « Un petit pari pour financer ta mission ? Si tu gagnes, je paie double. »",
+    choices: [
+      {
+        title: "Parier 30 Ryō — Quitte ou Double (+65 Ryō en cas de gain)",
+        sub: "Si tu as moins de 30 Ryō, tu mises toute ta bourse. Échec : mise perdue.",
+        baseChance: 55,
+        difficultyK: 35,
+        apply() {
+          const stake = Math.min(30, RoguelikeMode.ryo);
+          if (stake <= 0) {
+            RoguelikeMode.addRyo(10);
+            spawnFloatingText("naruto-box", "Tsunade t'offre 10 Ryō", "heal");
+            return;
+          }
+          const pct = RoguelikeMode.calcEventSuccessPct(55, 35);
+          if (RunRNG.float("events") * 100 < pct) {
+            RoguelikeMode.addRyo(stake + 35);
+            AudioEngine.play("break");
+            spawnFloatingText("naruto-box", `🎲 Gagné ! +${stake + 35} Ryō`, "heal");
+          } else {
+            RoguelikeMode.ryo = Math.max(0, RoguelikeMode.ryo - stake);
+            AudioEngine.play("hit");
+            spawnFloatingText("naruto-box", `🎲 Perdu (-${stake} Ryō)`, "miss");
+          }
+          RoguelikeMode.updateRelicsHud();
+        }
+      },
+      {
+        title: "Miser gros (45 Ryō) pour le Coffret de Relique",
+        sub: "En cas de réussite : 1 Relique aléatoire offerte. En cas d'échec : +12 Chance.",
+        baseChance: 40,
+        difficultyK: 40,
+        apply() {
+          const stake = Math.min(45, RoguelikeMode.ryo);
+          RoguelikeMode.ryo = Math.max(0, RoguelikeMode.ryo - stake);
+          const pct = RoguelikeMode.calcEventSuccessPct(40, 40);
+          const unowned = (typeof RELICS_POOL !== "undefined" ? RELICS_POOL : []).filter(r => !RoguelikeMode.ownedRelicIds.has(r.id) && !r.blessedCurse);
+          if (stake >= 20 && RunRNG.float("events") * 100 < pct && unowned.length > 0 && RoguelikeMode.ownedRelicIds.size < RoguelikeMode.maxRelicSlots) {
+            const pick = RunRNG.pick(unowned, "rewards") || unowned[0];
+            RoguelikeMode.grantRelic(pick);
+            AudioEngine.play("break");
+            spawnFloatingText("naruto-box", `🎲 Jackpot : ${pick.name} !`, "heal");
+          } else {
+            RoguelikeMode.addLuck(12);
+            AudioEngine.play("block");
+            spawnFloatingText("naruto-box", "🎲 Raté (+12 Chance)", "miss");
+          }
+          RoguelikeMode.updateRelicsHud();
+        }
+      },
+      {
+        title: "Décliner poliment et ramasser 8 Ryō égarés",
+        sub: "Aucune prise de risque.",
+        apply() {
+          RoguelikeMode.addRyo(8);
+          AudioEngine.play("block");
+          spawnFloatingText("naruto-box", "+8 Ryō", "heal");
+        }
+      }
+    ]
+  },
+  {
+    id: "rl_orochimaru_market",
+    img: "room_abyss_shrine.webp",
+    arc: "Repaire Caché · Marché Noir",
+    icon: "🐍",
+    title: "Marché Noir d'Orochimaru",
+    desc: "Un marchand au regard reptilien étale des reliques interdites et des rouleaux dérobés aux autres clans de Konoha.",
+    choices: [
+      {
+        title: "Pacte Interdit : Sacrifier 1 carte → 1 Relique « Malédiction Bénie »",
+        sub: "Échange 1 carte aléatoire non-Fléau contre une Relique à pouvoir massif + contrecoup (ou +12 PV Max si slots pleins).",
+        apply() {
+          const removable = state.deck.map((c, idx) => ({ c, idx })).filter(x => !x.c.isCurse && !x.c.nonPurifiable);
+          if (removable.length > 0 && state.deck.length > 5) {
+            const sac = RunRNG.pick(removable, "events") || removable[0];
+            state.deck.splice(sac.idx, 1);
+          }
+          const cursedPool = (typeof RELICS_POOL !== "undefined" ? RELICS_POOL : []).filter(r => r.blessedCurse && !RoguelikeMode.ownedRelicIds.has(r.id));
+          if (cursedPool.length > 0 && RoguelikeMode.ownedRelicIds.size < RoguelikeMode.maxRelicSlots) {
+            const pick = RunRNG.pick(cursedPool, "rewards") || cursedPool[0];
+            RoguelikeMode.grantRelic(pick);
+            AudioEngine.play("kyubi");
+            spawnFloatingText("naruto-box", `🐍 ${pick.name} !`, "heal");
+          } else {
+            state.player.maxHp += 12;
+            if (typeof healPlayer === "function") healPlayer(12, "Pacte");
+            RoguelikeMode.addRyo(40);
+          }
+        }
+      },
+      {
+        title: "Technique Volée (-8 PV) : Obtenir 1 carte (+) d'un AUTRE Shinobi",
+        sub: "Ajoute une technique améliorée hors-classe (combo cross-class !) dans ton deck.",
+        apply() {
+          state.player.hp = Math.max(1, state.player.hp - 8);
+          const heroId = RoguelikeMode.selectedHeroId || "naruto";
+          const crossPool = (typeof CARDS_POOL !== "undefined" ? CARDS_POOL : []).filter(c => c.owner && c.owner !== "neutral" && c.owner !== heroId && !c.isCurse);
+          if (crossPool.length > 0) {
+            const chosen = { ...(RunRNG.pick(crossPool, "rewards") || crossPool[0]) };
+            if (typeof upgradeCard === "function") upgradeCard(chosen);
+            state.deck.push(chosen);
+            AudioEngine.play("break");
+            spawnFloatingText("naruto-box", `Cross-Class : ${chosen.name} !`, "heal");
+          }
+        }
+      },
+      {
+        title: "Refuser le marché et prendre la fuite (+10 Chance)",
+        sub: "Évite la corruption.",
+        apply() {
+          RoguelikeMode.addLuck(10);
+          AudioEngine.play("clone");
+        }
+      }
+    ]
+  },
+  {
+    id: "rl_gai_dojo",
+    img: "event_entrainement_intensif.webp",
+    arc: "Clairière de la Jeunesse · Dojo",
+    icon: "🔥",
+    title: "Dojo de Gaï Maito",
+    desc: "« LA FLAMME DE LA JEUNESSE NE S'ÉTEINT JAMAIS ! » Gaï te propose un entraînement brutal sur le champ.",
+    choices: [
+      {
+        title: "Défi des 500 Tours sur les Mains (-10 PV → +2 DMG Taijutsu tout le run)",
+        sub: "Bonus permanent appliqué à chaque début de combat jusqu'à la fin du run.",
+        apply() {
+          state.player.hp = Math.max(1, state.player.hp - 10);
+          RoguelikeMode.runTaijutsuBonus = (RoguelikeMode.runTaijutsuBonus || 0) + 2;
+          AudioEngine.play("kyubi");
+          spawnFloatingText("naruto-box", "🔥 +2 Taijutsu Permanent !", "heal");
+        }
+      },
+      {
+        title: "Métamorphose Taijutsu : Transforme jusqu'à 2 Coups de Poing en Ouragan de Konoha",
+        sub: "Remplace tes frappes basiques par des Finishers Taijutsu.",
+        apply() {
+          const ouragan = (typeof CARDS_POOL !== "undefined" ? CARDS_POOL : []).find(c => c.id === "lee_ouragan");
+          let count = 0;
+          if (ouragan) {
+            for (let i = 0; i < state.deck.length && count < 2; i++) {
+              if (state.deck[i].id === "poing") {
+                state.deck[i] = { ...ouragan };
+                count++;
+              }
+            }
+          }
+          AudioEngine.play("break");
+          spawnFloatingText("naruto-box", count > 0 ? `${count}× Ouragan de Konoha !` : "+15 Ryō (déjà entraîné)", "heal");
+          if (count === 0) RoguelikeMode.addRyo(15);
+        }
+      },
+      {
+        title: "Étirements avec Gaï Sensei (+14 PV)",
+        sub: "Récupère de la vitalité sans risque.",
+        apply() {
+          if (typeof healPlayer === "function") healPlayer(14, "Dojo Gaï");
+          AudioEngine.play("block");
+        }
+      }
+    ]
+  },
+  {
+    id: "rl_scroll_forge",
+    img: "fuinjutsu_workshop.webp",
+    arc: "Atelier Secret · Calligraphie",
+    icon: "📜",
+    title: "Forge de Parchemins",
+    desc: "Un calligraphe Uzumaki peut dupliquer ta technique fétiche avec son sceau gravé, ou condenser une carte inutile en parchemin tactique.",
+    choices: [
+      {
+        title: "Dupliquer ta meilleure technique (-8 PV · conserve Sceau & +)",
+        sub: "Copie la carte de plus haute rareté (ou gravée d'un Sceau) de ton deck.",
+        apply() {
+          state.player.hp = Math.max(1, state.player.hp - 8);
+          const rankVal = { legendary: 5, epic: 4, rare: 3, uncommon: 2, common: 1 };
+          const candidates = state.deck.filter(c => !c.isCurse);
+          if (candidates.length > 0) {
+            candidates.sort((a, b) => ((b.seal ? 3 : 0) + (b.upgraded ? 1 : 0) + (rankVal[b.rarity] || 1)) - ((a.seal ? 3 : 0) + (a.upgraded ? 1 : 0) + (rankVal[a.rarity] || 1)));
+            const best = candidates[0];
+            const clone = { ...best, seal: best.seal ? { ...best.seal } : undefined };
+            state.deck.push(clone);
+            AudioEngine.play("clone");
+            spawnFloatingText("naruto-box", `Dupliquée : ${best.name} !`, "heal");
+          }
+        }
+      },
+      {
+        title: "Condenser 1 carte basique → 1 Parchemin Tactique + 25 Ryō",
+        sub: "Épure une carte commune de ton deck pour un consommable et de l'or.",
+        apply() {
+          const idx = state.deck.findIndex(c => !c.isCurse && !c.nonPurifiable && (c.rarity === "common" || c.id === "poing"));
+          if (idx !== -1 && state.deck.length > 5) {
+            state.deck.splice(idx, 1);
+          }
+          RoguelikeMode.addRyo(25);
+          if (typeof TacticalScrollsBag !== "undefined" && TacticalScrollsBag.hasFreeSlot() && typeof TACTICAL_SCROLLS_POOL !== "undefined") {
+            const drop = RunRNG.pick(TACTICAL_SCROLLS_POOL, "rewards") || TACTICAL_SCROLLS_POOL[0];
+            TacticalScrollsBag.addScroll(drop.id);
+          }
+          AudioEngine.play("block");
+          spawnFloatingText("naruto-box", "+1 Parchemin · +25 Ryō", "heal");
+        }
+      },
+      {
+        title: "Étudier les encres (+10 Chance)",
+        sub: "Augmente la qualité de tes futurs tirages.",
+        apply() {
+          RoguelikeMode.addLuck(10);
+          AudioEngine.play("block");
+        }
+      }
+    ]
+  },
+  {
+    id: "rl_deserter_merchant",
+    img: "room_hokage_office.webp",
+    arc: "Carrefour Isolé · Contrebande",
+    icon: "🕵️",
+    title: "Embuscade de Marchand Déserteur",
+    desc: "Un colporteur encapuchonné propose des techniques rares à moitié prix… mais tu repères un bandeau rayé caché sous sa cape.",
+    choices: [
+      {
+        title: "Acheter sa contrebande (25 Ryō → 1 carte Rare+ & 1 Parchemin)",
+        sub: "Un marché avantageux si tu as au moins 25 Ryō.",
+        apply() {
+          if (RoguelikeMode.ryo >= 25) {
+            RoguelikeMode.ryo -= 25;
+            const pool = RoguelikeMode.getHeroAllowedRewardPool().filter(c => c.rarity === "rare" || c.rarity === "epic");
+            const chosen = { ...(RunRNG.pick(pool.length ? pool : RoguelikeMode.getHeroAllowedRewardPool(), "rewards") || CARDS_POOL[0]) };
+            if (typeof upgradeCard === "function") upgradeCard(chosen);
+            state.deck.push(chosen);
+            if (typeof TacticalScrollsBag !== "undefined" && TacticalScrollsBag.hasFreeSlot() && typeof TACTICAL_SCROLLS_POOL !== "undefined") {
+              const drop = RunRNG.pick(TACTICAL_SCROLLS_POOL, "rewards") || TACTICAL_SCROLLS_POOL[0];
+              TacticalScrollsBag.addScroll(drop.id);
+            }
+            AudioEngine.play("block");
+            spawnFloatingText("naruto-box", `Contrebande : ${chosen.name} !`, "heal");
+          } else {
+            RoguelikeMode.addRyo(12);
+            spawnFloatingText("naruto-box", "Pas assez de Ryō (+12 Ryō)", "miss");
+          }
+          RoguelikeMode.updateRelicsHud();
+        }
+      },
+      {
+        title: "⚔️ Le démasquer ! (Combat Élite surprise → Relique + 45 Ryō)",
+        sub: "Affronte immédiatement le ninja déserteur pour confisquer tout son butin.",
+        deferClose: true,
+        apply() {
+          const modal = document.getElementById("event-modal");
+          if (modal) modal.style.display = "none";
+          if (typeof EventEngine !== "undefined") {
+            EventEngine.active = false;
+            EventEngine.pendingCallback = null;
+          }
+          RoguelikeMode.startAmbushEliteCombat();
+        }
+      },
+      {
+        title: "Passer ton chemin prudemment (+8 PV)",
+        sub: "Évite une embuscade inutile.",
+        apply() {
+          if (typeof healPlayer === "function") healPlayer(8, "Prudence");
+          AudioEngine.play("clone");
+        }
+      }
+    ]
   }
 ];
 
@@ -381,6 +727,9 @@ const RoguelikeMode = {
   abyssPacts: new Set(),
   activeMission: null,
   tempBuffs: [],
+  runTaijutsuBonus: 0,
+  ambushBonusRyo: 0,
+  _pendingFreeFuinjutsu: false,
   combatStats: { clonesSummoned: 0 },
   trialMode: false,
 
@@ -913,7 +1262,7 @@ const RoguelikeMode = {
 
       const relicsBox = modal.querySelector("#rl-starter-relics");
       relicsBox.replaceChildren();
-      (typeof RELICS_POOL !== "undefined" ? RELICS_POOL : []).forEach(relic => {
+      (typeof RELICS_POOL !== "undefined" ? RELICS_POOL : []).filter(r => !r.blessedCurse).forEach(relic => {
         const card = document.createElement("button");
         card.type = "button";
         card.className = "rl-choice-card" + (this.selectedStarterRelicId === relic.id ? " selected" : "");
@@ -994,6 +1343,9 @@ const RoguelikeMode = {
     this.abyssPacts = new Set();
     this.activeMission = null;
     this.tempBuffs = [];
+    this.runTaijutsuBonus = 0;
+    this.ambushBonusRyo = 0;
+    this._pendingFreeFuinjutsu = false;
     this.combatStats = { clonesSummoned: 0 };
     this.trialMode = false;
 
@@ -1161,6 +1513,11 @@ const RoguelikeMode = {
 
   openMapModal() {
     if (!this.active) return;
+    if (this._pendingFreeFuinjutsu) {
+      this._pendingFreeFuinjutsu = false;
+      this.openFuinjutsuWorkshopModal({ id: this.currentNodeId, bg: "bg-waterfalls", isBonusReward: true });
+      return;
+    }
     storyPhase = "roguelike_map";
     document.body.className = "bg-ruins";
     this.updateRelicsHud();
@@ -1343,6 +1700,11 @@ const RoguelikeMode = {
     if (this.trialMode) {
       this.trialMode = false;
       this.runScore += 60;
+      if (this.ambushBonusRyo > 0) {
+        this.addRyo(this.ambushBonusRyo);
+        if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", `Butin confisqué : +${this.ambushBonusRyo} Ryō !`, "heal");
+        this.ambushBonusRyo = 0;
+      }
       const unowned = (typeof RELICS_POOL !== "undefined" ? RELICS_POOL : []).filter(r => !this.ownedRelicIds.has(r.id));
       if (unowned.length > 0 && this.ownedRelicIds.size < this.maxRelicSlots) {
         this.openEliteRelicReward(unowned);
@@ -1354,13 +1716,13 @@ const RoguelikeMode = {
     this.runScore += node.type === "boss" ? 150 : node.type === "elite" ? 80 : 40;
 
     if (typeof hasAffinitySeal === "function" && hasAffinitySeal("kyubi") && state.player.hp <= Math.floor(state.player.maxHp / 2)) {
-      state.player.hp = Math.min(state.player.maxHp, state.player.hp + 2);
+      if (typeof healPlayer === "function") healPlayer(2, null);
     }
     if (this.evolvedRelicIds && (this.evolvedRelicIds.has("relic_griffe_kyubi") || this.evolvedRelicIds.has("griffe_kyubi"))) {
-      state.player.hp = Math.min(state.player.maxHp, state.player.hp + 3);
+      if (typeof healPlayer === "function") healPlayer(3, null);
     }
     if (typeof SummonAllySystem !== "undefined" && SummonAllySystem.getActiveDuoSynergy && SummonAllySystem.getActiveDuoSynergy()?.id === "duo_lee_sakura") {
-      state.player.hp = Math.min(state.player.maxHp, state.player.hp + 4);
+      if (typeof healPlayer === "function") healPlayer(4, null);
     }
     if (typeof TacticalScrollsBag !== "undefined" && TacticalScrollsBag.hasFreeSlot() && typeof TACTICAL_SCROLLS_POOL !== "undefined" && Math.random() < 0.35) {
       const drop = TACTICAL_SCROLLS_POOL[Math.floor(Math.random() * TACTICAL_SCROLLS_POOL.length)];
@@ -1420,6 +1782,9 @@ const RoguelikeMode = {
     let hpMult = mod ? mod.enemyHpMult : 1.0;
     if (mut && mut.hpMult) {
       hpMult *= mut.hpMult;
+    }
+    if (this.activeMission && this.activeMission.enemyHpMult) {
+      hpMult *= this.activeMission.enemyHpMult;
     }
     if (this.selectedRank >= 1 && (node.type === "elite" || node.type === "boss")) {
       hpMult *= 1.15;
@@ -1518,10 +1883,14 @@ const RoguelikeMode = {
     else if (m.type === "end_shield") passed = (state.player.shield || 0) >= m.target;
     else if (m.type === "clones_summoned") passed = (this.combatStats.clonesSummoned || 0) >= m.target;
     else if (m.type === "min_hp_pct") passed = state.player.hp >= Math.ceil(state.player.maxHp * m.target);
+    else if (m.type === "trial_win") passed = true;
+    else if (m.type === "max_shield_cap") passed = (state.player.maxShieldThisCombat || 0) <= m.target;
+    else if (m.type === "no_zero_cost") passed = (state.player.zeroCostPlayedThisCombat || 0) === 0;
 
     if (passed) {
       if (m.buff) this.tempBuffs.push({ ...m.buff });
       if (m.permanent) m.permanent();
+      if (m.grantFreeFuinjutsu) this._pendingFreeFuinjutsu = true;
       this.runScore += 45;
       if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", "Mission Hokage Réussie !", "heal");
     } else {
@@ -1531,8 +1900,24 @@ const RoguelikeMode = {
     this.updateRelicsHud();
   },
 
+  startAmbushEliteCombat() {
+    const elitePool = [2, 7, 8, 10, 11].filter(idx => typeof STAGES !== "undefined" && STAGES[idx]);
+    const stageIdx = elitePool.length ? RunRNG.pick(elitePool, "combat") : 2;
+    this.trialMode = true;
+    this.ambushBonusRyo = 45;
+    this.pendingNode = { id: this.currentNodeId || "ambush", type: "elite", row: this.floor, bg: "bg-elite-arena" };
+    storyPhase = "combat";
+    loadStage(stageIdx);
+    this.applyRankAndModifierScaling(this.pendingNode);
+    const logEl = document.getElementById("log");
+    if (logEl) logEl.innerText = "🕵️ Embuscade ! Vaincs le ninja déserteur pour confisquer une Relique et +45 Ryō !";
+  },
+
   onCombatStartHooks() {
     this.combatStats = { clonesSummoned: 0 };
+    if (this.runTaijutsuBonus > 0) {
+      state.player.taijutsuBonus = (state.player.taijutsuBonus || 0) + this.runTaijutsuBonus;
+    }
     // Applique les buffs temporaires gagnés via les Missions du Hokage
     this.tempBuffs.forEach(b => {
       if (b.id === "b_chakra_t1") {
@@ -1720,6 +2105,10 @@ const RoguelikeMode = {
           <span class="rl-choice-title">🩸 Pacte des Abysses : +1 Chakra Max Permanent (Contrepartie : Élites +12 Bouclier)</span>
           <span class="rl-choice-desc">Gagne immédiatement +1 Chakra maximum, mais les ennemis Élites et Boss débutent avec +12 Bouclier tant que le pacte n'est pas purifié.</span>
         </button>
+        <button type="button" class="rl-choice-card relic-cursed-card" id="ab-blessed-curse">
+          <span class="rl-choice-title">🎭 Relique « Malédiction Bénie » Aléatoire (Risque / Pouvoir Massif)</span>
+          <span class="rl-choice-desc">Reçois une Relique maudite puissante (Masque ANBU, Marque Maudite, Kunai de Minato ou Éventail de Madara).</span>
+        </button>
       </div>
       <div class="rl-map-footer">
         <button type="button" class="menu-btn menu-btn-back" id="ab-leave">Quitter l'autel</button>
@@ -1751,6 +2140,24 @@ const RoguelikeMode = {
       this.runScore += 35;
       this.openMapModal();
     };
+    const bcBtn = modal.querySelector("#ab-blessed-curse");
+    if (bcBtn) {
+      const cursedPool = (typeof RELICS_POOL !== "undefined" ? RELICS_POOL : []).filter(r => r.blessedCurse && !this.ownedRelicIds.has(r.id));
+      const canTake = cursedPool.length > 0 && this.ownedRelicIds.size < this.maxRelicSlots;
+      bcBtn.disabled = !canTake;
+      if (!canTake) bcBtn.style.opacity = "0.45";
+      bcBtn.onclick = () => {
+        if (!canTake) return;
+        const pick = RunRNG.pick(cursedPool, "rewards") || cursedPool[0];
+        this.grantRelic(pick);
+        if (typeof AudioEngine !== "undefined" && AudioEngine.play) AudioEngine.play("kyubi");
+        if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", `${pick.icon} ${pick.name} !`, "heal");
+        modal.style.display = "none";
+        this.completedIds.add(node.id);
+        this.runScore += 40;
+        this.openMapModal();
+      };
+    }
     modal.querySelector("#ab-leave").onclick = () => {
       modal.style.display = "none";
       this.completedIds.add(node.id);
@@ -1770,8 +2177,11 @@ const RoguelikeMode = {
       document.body.appendChild(modal);
     }
 
-    // Tire 3 missions selon la Chance & la progression
-    const available = RunRNG.shuffleCopy(HOKAGE_MISSIONS_POOL, "events").slice(0, 3);
+    // Tire 3 missions filtrées pour le héros actif (exclut les missions incompatibles comme 4 Clones hors Naruto)
+    const eligibleMissions = HOKAGE_MISSIONS_POOL.filter(m => !m.heroOnly || m.heroOnly === (this.selectedHeroId || "naruto"));
+    const available = RunRNG.shuffleCopy(eligibleMissions, "events").slice(0, 3);
+    const heroObj = this.getSelectedHero ? this.getSelectedHero() : null;
+    const heroName = heroObj ? heroObj.name : "Shinobi";
     const skipAnim = this.getSkipScrollAnim();
     const unrolled = [skipAnim, skipAnim, skipAnim];
     let selectedIdx = 0;
@@ -1781,7 +2191,7 @@ const RoguelikeMode = {
         <div class="event-badge">Tour du Hokage · Ordres de Mission (Chance ${this.luck})</div>
         <h2>🏯 Bureau du Hokage</h2>
         <div class="hokage-desk-scene">
-          <div class="hokage-portrait-badge">👒 Hokage : « Choisis l'ordre de mission qui correspond à ton style, Naruto. »</div>
+          <div class="hokage-portrait-badge">👒 Hokage : « Choisis l'ordre de mission qui correspond à ton style, ${heroName}. »</div>
           <div class="hokage-scrolls-row" id="hokage-scrolls-row"></div>
         </div>
         <div class="rl-map-footer" style="gap:10px;margin-top:14px;">
@@ -2319,6 +2729,7 @@ const RoguelikeMode = {
 
     const grid = pickerModal.querySelector("#rl-purge-cards-grid");
     state.deck.forEach((c, idx) => {
+      if (c && c.nonPurifiable) return;
       const el = document.createElement("div");
       el.className = `card card-${c.type}`;
       el.style.cursor = "pointer";
@@ -2589,10 +3000,13 @@ handleStageVictory = function() {
 const _baseTakeRestForRL = takeRest;
 takeRest = function() {
   if (RoguelikeMode.active) {
-    const heal = RoguelikeMode.selectedRank >= 2 ? 18 : cfg.restHealAmount;
-    state.player.hp = Math.min(state.player.maxHp, state.player.hp + heal);
+    const baseHeal = RoguelikeMode.selectedRank >= 2 ? 18 : cfg.restHealAmount;
+    const heal = typeof healPlayer === "function" ? healPlayer(baseHeal, "Repos") : baseHeal;
+    if (typeof healPlayer !== "function") {
+      state.player.hp = Math.min(state.player.maxHp, state.player.hp + heal);
+      spawnFloatingText("naruto-box", `+${heal}`, "heal");
+    }
     AudioEngine.play("kyubi");
-    spawnFloatingText("naruto-box", `+${heal}`, "heal");
     const restScreen = document.getElementById("rest-screen");
     if (restScreen) restScreen.style.display = "none";
     updateUI();

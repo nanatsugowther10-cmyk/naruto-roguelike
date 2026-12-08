@@ -394,12 +394,27 @@ try {
 
       const relicsHtml = [...this.ownedRelicIds].map(id => {
         const r = RELICS_POOL.find(x => x.id === id) || {};
+        const evo = typeof RELIC_EVOLUTIONS !== "undefined" ? RELIC_EVOLUTIONS[id] : null;
         const isEvo = evolvedSet.has(id);
-        const imgFile = r.img || (id.startsWith("relic_") ? `${id}.png` : `relic_${id}.png`);
-        const fullTitle = `${r.name || id}${isEvo ? " (Éveillée ⭐)" : ""}${r.desc ? " — " + r.desc : ""}`;
-        return `<span class="rl-relic-wrap ${isEvo ? "evolved" : ""}" title="${esc(fullTitle)}" data-fallback-icon="${esc(r.icon || "◈")}">
-          <img class="rl-ico" src="assets/relics/${esc(imgFile)}" alt="${esc(r.name || id)}">
-          ${isEvo ? '<span class="rl-evo-star">⭐</span>' : ""}
+        const isCursed = !!r.blessedCurse;
+        const curProg = evo && this.relicProgress ? (this.relicProgress[id] || 0) : 0;
+        const progStr = evo && !isEvo ? ` (${curProg}/${evo.target} avant Éveil)` : "";
+        const label = isEvo && evo ? evo.evolvedName : (r.name || id);
+        const desc = isEvo && evo ? evo.evolvedDesc : (r.desc || "");
+        const fullTitle = `${label}${isEvo ? " (Éveillée ⭐)" : ""}${desc ? " — " + desc : ""}${progStr}`;
+        const iconHtml = r.img
+          ? `<img class="rl-ico ${isCursed ? "cursed" : ""}" src="assets/relics/${esc(r.img)}" alt="${esc(label)}">`
+          : `<span class="rl-ico rl-ico-emoji ${isCursed ? "cursed" : ""}">${esc(r.icon || "◈")}</span>`;
+        const badgeHtml = isEvo
+          ? '<span class="rl-evo-star">⭐</span>'
+          : isCursed
+            ? '<span class="rl-evo-badge cursed">🩸</span>'
+            : evo
+              ? `<span class="rl-evo-badge">${curProg}/${evo.target}</span>`
+              : "";
+        return `<span class="rl-relic-wrap ${isEvo ? "evolved" : ""} ${isCursed ? "cursed" : ""}" title="${esc(fullTitle)}" data-fallback-icon="${esc(r.icon || "◈")}">
+          ${iconHtml}
+          ${badgeHtml}
         </span>`;
       }).join("");
 

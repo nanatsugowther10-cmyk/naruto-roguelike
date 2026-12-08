@@ -1533,3 +1533,50 @@ body > #deck-info {
   border: 1px solid #f97316;
   color: #fef08a;
 }
+
+
+/* ---- UI Overhaul v2.9 (Lot 3) : Sceau Inné & Reliques Malédiction Bénie ---- */
+.badge-tag.badge-innate {
+  color: #fde68a;
+  background: rgba(161, 98, 7, 0.35);
+  border-color: rgba(250, 204, 21, 0.72);
+}
+
+.rl-ico-emoji {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(22px * var(--u));
+  line-height: 1;
+}
+
+.rl-ico.cursed {
+  border-color: #f43f5e !important;
+  box-shadow: 0 0 14px rgba(244, 63, 94, 0.65);
+  background: radial-gradient(circle, rgba(88, 28, 45, 0.92), rgba(15, 10, 22, 0.96));
+}
+
+.rl-evo-badge {
+  position: absolute;
+  bottom: -4px;
+  right: -4px;
+  padding: 1px 5px;
+  border-radius: 99px;
+  font-size: calc(10px * var(--u));
+  font-weight: 900;
+  background: rgba(15, 23, 42, 0.94);
+  border: 1px solid var(--gold);
+  color: #fde68a;
+  line-height: 1.1;
+}
+
+.rl-evo-badge.cursed {
+  background: #9f1239;
+  border-color: #fda4af;
+  color: #fff1f2;
+}
+
+.relic-cursed-card {
+  border-color: rgba(244, 63, 94, 0.72) !important;
+  background: linear-gradient(135deg, rgba(76, 15, 36, 0.78), rgba(15, 23, 42, 0.92)) !important;
+}

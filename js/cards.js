@@ -796,6 +796,18 @@ const CURSE_POOL = {
     desc: "[Fléau Fūja Hōin] Marque maudite instable. Coûte 1 Chakra à dissiper ou inflige 2 dégâts en fin de tour.",
     img: "card_miroir.png",
     icon: "🔯"
+  },
+  douleur: {
+    id: "curse_douleur",
+    name: "Douleur Maudite",
+    cost: 1,
+    isCurse: true,
+    nonPurifiable: true,
+    endTurnDmg: 2,
+    type: "curse",
+    desc: "[Non purifiable · Marque Maudite] Ne peut pas être retirée du deck. Coûte 1 Chakra à défausser ou -2 PV en fin de tour.",
+    img: "card_peur.jpg",
+    icon: "🩸"
   }
 };
 
@@ -847,6 +859,14 @@ const FUINJUTSU_SEALS = [
     icon: "⚡",
     desc: "Réduit définitivement le coût de la carte de 1 Chakra.",
     isCompatible: (c) => !c.isCurse && (c.cost || 0) >= 2
+  },
+  {
+    id: "seal_senpo",
+    name: "Sceau de l'Initiative (Senpō)",
+    rarity: "rare",
+    icon: "🧭",
+    desc: "[Inné] Cette technique démarre toujours dans ta main au Tour 1 de chaque combat.",
+    isCompatible: (c) => !c.isCurse
   }
 ];
 
@@ -883,10 +903,18 @@ const RELICS_POOL = [
     affinity: "clones",
     img: "relic_gourde.png",
     icon: "🗡️",
-    desc: "Chaque fois que tu subis des dégâts, tes clones infligent +2 dégâts supplémentaires.",
+    desc: "Chaque fois que tu subis des dégâts, tes Clones gagnent +2 dégâts en fin de tour pour ce combat (max +6).",
+    onCombatStart: (state) => {
+      state.player.gourdeCloneBonus = 0;
+    },
     onDamage: (state) => {
-      if (state.player.clones > 0 && state.enemy) {
-        state.enemy.hp = Math.max(0, state.enemy.hp - 2);
+      const cur = state.player.gourdeCloneBonus || 0;
+      if (cur < 6) {
+        state.player.gourdeCloneBonus = Math.min(6, cur + 2);
+        if (typeof renderClones === "function") renderClones();
+        if (typeof spawnFloatingText === "function") {
+          spawnFloatingText("naruto-box", `Shurikens : Clones +${state.player.gourdeCloneBonus} DMG !`, "heal");
+        }
       }
     }
   },
@@ -965,9 +993,62 @@ const RELICS_POOL = [
     icon: "🍜",
     desc: "Récupère +6 PV à la fin de chaque combat d'Élite ou de Boss.",
     onEliteOrBossVictory: (state) => {
-      state.player.hp = Math.min(state.player.maxHp, state.player.hp + 6);
-      if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", "+6 PV (Ichiraku)", "heal");
+      const amt = typeof healPlayer === "function" ? healPlayer(6, "Ichiraku") : 6;
+      if (typeof healPlayer !== "function") {
+        state.player.hp = Math.min(state.player.maxHp, state.player.hp + amt);
+        if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", `+${amt} PV (Ichiraku)`, "heal");
+      }
     }
+  },
+  // --- Reliques « Malédiction Bénie » (Lot 3 · Risque / Récompense) ---
+  {
+    id: "relic_masque_anbu",
+    name: "Masque de l'ANBU",
+    rarity: "epic",
+    affinity: "tempo",
+    blessedCurse: true,
+    icon: "🎭",
+    desc: "[Malédiction Bénie] Tu pioches +2 cartes chaque tour, mais les intentions ennemies sont masquées (?).",
+    extraDrawPerTurn: 2,
+    hidesEnemyIntents: true
+  },
+  {
+    id: "relic_marque_maudite",
+    name: "Marque Maudite d'Orochimaru",
+    rarity: "epic",
+    affinity: "kyubi",
+    blessedCurse: true,
+    icon: "🐍",
+    desc: "[Malédiction Bénie] +1 Chakra max permanent, mais ajoute 1 Fléau Douleur (non purifiable) à ton deck.",
+    apply: (state) => {
+      state.player.maxChakra += 1;
+      state.player.chakra += 1;
+      if (typeof CURSE_POOL !== "undefined" && CURSE_POOL.douleur && Array.isArray(state.deck)) {
+        state.deck.push({ ...CURSE_POOL.douleur });
+      }
+    }
+  },
+  {
+    id: "relic_kunai_minato",
+    name: "Kunai de Minato",
+    rarity: "epic",
+    affinity: "tempo",
+    blessedCurse: true,
+    icon: "⚡",
+    desc: "[Malédiction Bénie] Tes cartes à 0 Chakra se jouent 2 fois, mais tu subis 4 dégâts en fin de tour si tu n'as joué aucune carte à 0.",
+    doubleCastZeroCost: true,
+    noZeroCostPenalty: 4
+  },
+  {
+    id: "relic_eventail_madara",
+    name: "Éventail de Madara",
+    rarity: "epic",
+    affinity: "konoha",
+    blessedCurse: true,
+    icon: "🪭",
+    desc: "[Malédiction Bénie] Renvoie 50% des dégâts bloqués à l'attaquant, mais tous tes soins sont réduits de moitié.",
+    reflectBlockedRatio: 0.5,
+    halvesHealing: true
   }
 ];
 
@@ -1200,8 +1281,9 @@ const SUMMON_ALLIES_POOL = [
     desc: "CD 3 tours : Soigne +8 PV, dissipe 1 Fléau de ta main et inflige 8 dégâts.",
     evolvedDesc: "RANG II (CD 3t) : Soigne +12 PV, dissipe TOUS les Fléaux en main, +6 Bouclier et 10 dégâts.",
     activate(state) {
-      state.player.hp = Math.min(state.player.maxHp, state.player.hp + 8);
-      const curseIdx = state.hand.findIndex(c => c.isCurse || c.temporary);
+      const healed = typeof healPlayer === "function" ? healPlayer(8, null) : 8;
+      if (typeof healPlayer !== "function") state.player.hp = Math.min(state.player.maxHp, state.player.hp + healed);
+      const curseIdx = state.hand.findIndex(c => (c.isCurse || c.temporary) && !c.nonPurifiable);
       if (curseIdx !== -1) {
         const removed = state.hand.splice(curseIdx, 1)[0];
         if (!removed.temporary && state.exhausted) state.exhausted.push(removed);
@@ -1209,13 +1291,14 @@ const SUMMON_ALLIES_POOL = [
       if (typeof dealDamageToEnemy === "function" && state.enemy && state.enemy.hp > 0) {
         dealDamageToEnemy(8, false);
       }
-      if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", "Sakura : +8 PV · Shannarō !", "heal");
+      if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", `Sakura : +${healed} PV · Shannarō !`, "heal");
     },
     activateEvolved(state) {
-      state.player.hp = Math.min(state.player.maxHp, state.player.hp + 12);
+      const healed = typeof healPlayer === "function" ? healPlayer(12, null) : 12;
+      if (typeof healPlayer !== "function") state.player.hp = Math.min(state.player.maxHp, state.player.hp + healed);
       state.player.shield += 6;
       for (let i = state.hand.length - 1; i >= 0; i--) {
-        if (state.hand[i].isCurse || state.hand[i].temporary) {
+        if ((state.hand[i].isCurse || state.hand[i].temporary) && !state.hand[i].nonPurifiable) {
           const removed = state.hand.splice(i, 1)[0];
           if (!removed.temporary && state.exhausted) state.exhausted.push(removed);
         }
@@ -1223,7 +1306,7 @@ const SUMMON_ALLIES_POOL = [
       if (typeof dealDamageToEnemy === "function" && state.enemy && state.enemy.hp > 0) {
         dealDamageToEnemy(10, false);
       }
-      if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", "★ Sakura II : +12 PV · +6 🛡️ · Purifié !", "heal");
+      if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", `★ Sakura II : +${healed} PV · +6 🛡️ · Purifié !`, "heal");
     }
   },
   {

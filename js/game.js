@@ -406,7 +406,11 @@ const state = {
     lastCardTypeThisTurn: null,
     chainReturnUsedThisTurn: false,
     chakraSpentThisTurn: 0,
-    wireTrapDmg: 0
+    wireTrapDmg: 0,
+    gourdeCloneBonus: 0,
+    zeroCostPlayedThisTurn: 0,
+    zeroCostPlayedThisCombat: 0,
+    maxShieldThisCombat: 0
   },
   enemy: {
     hp: 38,
@@ -829,6 +833,10 @@ function loadStage(index) {
   state.player.chainReturnUsedThisTurn = false;
   state.player.chakraSpentThisTurn = 0;
   state.player.wireTrapDmg = 0;
+  state.player.gourdeCloneBonus = 0;
+  state.player.zeroCostPlayedThisTurn = 0;
+  state.player.zeroCostPlayedThisCombat = 0;
+  state.player.maxShieldThisCombat = 0;
   state.enemy.lastAttackDmg = 8;
   renderClones();
   if (typeof JutsuFlow !== "undefined" && JutsuFlow.resetCombat) JutsuFlow.resetCombat();
@@ -853,7 +861,11 @@ function loadStage(index) {
   if (enemyImg && stage.sprite) resolveImgSrc(enemyImg, stage.sprite);
 
   saveGame();
-  drawCards(cfg.baseDrawCount);
+  prioritizeInnateCardsInDeck();
+  drawCards(getTurnDrawCount(true));
+  if (state.player.shield > (state.player.maxShieldThisCombat || 0)) {
+    state.player.maxShieldThisCombat = state.player.shield;
+  }
   updateUI();
 
   const logEl = document.getElementById("log");
@@ -906,13 +918,13 @@ function dealDamageToEnemy(amt, piercing = false, opts = {}) {
   }
 
   // Serpent géant : Mue Écailleuse (+3 Bouclier après chaque attaque reçue, hors Brûlure)
-  if (!opts.isBurn && amt > 0 && state.enemy && state.enemy.hp > 0 && state.enemy.scalyHide > 0) {
+  if (!opts.isBurn && !opts.isReflect && amt > 0 && state.enemy && state.enemy.hp > 0 && state.enemy.scalyHide > 0) {
     state.enemy.shield += state.enemy.scalyHide;
     spawnFloatingText("enemy-box", `🐍 +${state.enemy.scalyHide} 🛡️`, "shield");
   }
 
   // Haku : Miroirs Réactifs (+1 Rage temporaire par coup reçu, plafonné à +4 max/tour)
-  if (!opts.isBurn && amt > 0 && state.enemy && state.enemy.hp > 0 && state.enemy.rageOnHit > 0) {
+  if (!opts.isBurn && !opts.isReflect && amt > 0 && state.enemy && state.enemy.hp > 0 && state.enemy.rageOnHit > 0) {
     const cap = state.enemy.rageCapPerTurn || 4;
     const curRage = state.enemy.rage || 0;
     if (curRage < cap) {
@@ -965,6 +977,46 @@ function updateChannelUI() {
 // ==========================================
 // 5B. POSTURES (AVANT-GARDE / REPLI), SURCHAUFFE & RÉACTION KIRIN (SASUKE)
 // ==========================================
+function hasOwnedRelic(relicId) {
+  if (typeof getOwnedRelicsList === "function") {
+    return getOwnedRelicsList().some(r => r && r.id === relicId);
+  }
+  return activeRelic && activeRelic.id === relicId;
+}
+
+function healPlayer(rawAmount, sourceLabel = null) {
+  if (!state || !state.player || rawAmount <= 0) return 0;
+  const halved = hasOwnedRelic("relic_eventail_madara");
+  const finalHeal = halved ? Math.max(1, Math.floor(rawAmount / 2)) : rawAmount;
+  state.player.hp = Math.min(state.player.maxHp, state.player.hp + finalHeal);
+  if (sourceLabel && typeof spawnFloatingText === "function") {
+    spawnFloatingText("naruto-box", `+${finalHeal} PV (${sourceLabel}${halved ? " · ½" : ""})`, "heal");
+  }
+  return finalHeal;
+}
+
+function getTurnDrawCount(isFirstTurn = false) {
+  let count = (cfg && cfg.baseDrawCount) || 4;
+  if (hasOwnedRelic("relic_masque_anbu")) count += 2;
+  if (isFirstTurn && typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && RoguelikeMode.activeMission && RoguelikeMode.activeMission.turn1DrawPenalty) {
+    count = Math.max(1, count - RoguelikeMode.activeMission.turn1DrawPenalty);
+  }
+  return count;
+}
+
+function prioritizeInnateCardsInDeck() {
+  if (!state || !Array.isArray(state.deck) || state.deck.length < 2) return;
+  const normal = [];
+  const innate = [];
+  for (const c of state.deck) {
+    if (c && (c.innate || (c.seal && c.seal.id === "seal_senpo"))) innate.push(c);
+    else normal.push(c);
+  }
+  if (innate.length > 0) {
+    state.deck = [...normal, ...innate];
+  }
+}
+
 function isSasukeActive() {
   return typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && RoguelikeMode.selectedHeroId === "sasuke";
 }
@@ -1078,17 +1130,32 @@ function hitPlayer(amt, opts = {}) {
   triggerShake("naruto-box");
   let directHpDmg = finalAmt;
 
+  let blockedAmt = 0;
   if (state.player.shield > 0) {
     if (finalAmt <= state.player.shield) {
+      blockedAmt = finalAmt;
       state.player.shield -= finalAmt;
       spawnFloatingText("naruto-box", `-${finalAmt}`, "shield");
       EventBus.emit("combat:shield", { targetBoxId: "naruto-box" });
       directHpDmg = 0;
     } else {
-      const absorbed = state.player.shield;
-      directHpDmg = finalAmt - absorbed;
+      blockedAmt = state.player.shield;
+      directHpDmg = finalAmt - blockedAmt;
       state.player.shield = 0;
-      spawnFloatingText("naruto-box", `-${absorbed}`, "shield");
+      spawnFloatingText("naruto-box", `-${blockedAmt}`, "shield");
+    }
+  }
+
+  // Éventail de Madara : renvoie 50% des dégâts bloqués à l'attaquant
+  if (opts && opts.fromEnemy && blockedAmt > 0 && hasOwnedRelic("relic_eventail_madara")) {
+    const attacker = opts.attacker || state.enemy;
+    const reflectDmg = Math.max(1, Math.ceil(blockedAmt * 0.5));
+    if (attacker && attacker.hp > 0) {
+      const prevEnemy = state.enemy;
+      state.enemy = attacker;
+      dealDamageToEnemy(reflectDmg, true, { isReflect: true });
+      state.enemy = prevEnemy;
+      spawnFloatingText("enemy-box", `🪭 Renvoi -${reflectDmg}`, "damage");
     }
   }
 
@@ -1135,13 +1202,14 @@ function checkPlayerDeath() {
 // ==========================================
 // 6. GESTION DU JEU DES CARTES
 // ==========================================
-function playCard(idx) {
-  if (isGameOver || busy || window.__VIEWPORT_PAUSED__) return;
-  const card = state.hand[idx];
+function playCard(idx, opts = {}) {
+  const isEcho = !!(opts && opts._isMinatoEcho);
+  if (isGameOver || (busy && !isEcho) || window.__VIEWPORT_PAUSED__) return;
+  const card = isEcho ? opts.echoCard : state.hand[idx];
   if (!card) return;
 
   // Mode Surchauffe (1×/combat) : brûle la carte choisie pour charger +5 DMG / +5 Bouclier
-  if (state.player.sacrificeMode) {
+  if (!isEcho && state.player.sacrificeMode) {
     if (card.isCurse) {
       const logEl = document.getElementById("log");
       if (logEl) logEl.innerText = "Impossible de sacrifier un Fléau ! Choisis une technique ou annule la Surchauffe.";
@@ -1168,33 +1236,43 @@ function playCard(idx) {
     effectiveCost = 0;
   }
 
-  if (state.player.chakra < effectiveCost) {
-    document.getElementById("log").innerText = "Pas assez de Chakra !";
-    JuiceFX.popStat("chakra-display");
-    return;
-  }
+  if (!isEcho) {
+    if (state.player.chakra < effectiveCost) {
+      document.getElementById("log").innerText = "Pas assez de Chakra !";
+      JuiceFX.popStat("chakra-display");
+      return;
+    }
 
-  if (card.cloneCost && state.player.clones < card.cloneCost) {
-    document.getElementById("log").innerText = `Il te faut au moins ${card.cloneCost} clone actif pour cette technique !`;
-    return;
-  }
+    if (card.cloneCost && state.player.clones < card.cloneCost) {
+      document.getElementById("log").innerText = `Il te faut au moins ${card.cloneCost} clone actif pour cette technique !`;
+      return;
+    }
 
-  if (card.sacrificeAllClones && state.player.clones <= 0) {
-    document.getElementById("log").innerText = "Il te faut au moins 1 Clone actif à dissiper !";
-    return;
+    if (card.sacrificeAllClones && state.player.clones <= 0) {
+      document.getElementById("log").innerText = "Il te faut au moins 1 Clone actif à dissiper !";
+      return;
+    }
+  } else {
+    if (card.cloneCost && state.player.clones < card.cloneCost) return;
+    if (card.sacrificeAllClones && state.player.clones <= 0) return;
   }
 
   const isForestActive = typeof Forest !== "undefined" && Forest.active && Forest.active();
   if (isForestActive) Forest.ensureTarget();
 
   // Zone Limbo (anti-auto-repioche & conservation stricte des cartes pendant la résolution)
-  const playedCard = state.hand.splice(idx, 1)[0];
-  state.limbo = playedCard;
-  state._lastPlayedCard = playedCard;
-
-  state.player.chakra -= effectiveCost;
-  state.player.chakraSpentThisTurn = (state.player.chakraSpentThisTurn || 0) + effectiveCost;
-  JuiceFX.popStat("chakra-display");
+  const playedCard = isEcho ? card : state.hand.splice(idx, 1)[0];
+  if (!isEcho) {
+    state.limbo = playedCard;
+    state._lastPlayedCard = playedCard;
+    state.player.chakra -= effectiveCost;
+    state.player.chakraSpentThisTurn = (state.player.chakraSpentThisTurn || 0) + effectiveCost;
+    if (effectiveCost === 0 && !card.isCurse) {
+      state.player.zeroCostPlayedThisTurn = (state.player.zeroCostPlayedThisTurn || 0) + 1;
+      state.player.zeroCostPlayedThisCombat = (state.player.zeroCostPlayedThisCombat || 0) + 1;
+    }
+    JuiceFX.popStat("chakra-display");
+  }
 
   // Neji Hyūga : Rythme du Byakugan (+1 Force permanente sur carte à 0 Chakra, max +2/tour)
   if (effectiveCost === 0) {
@@ -1349,7 +1427,7 @@ function playCard(idx) {
   if (card.purgeHandCurses) {
     let purgedCount = 0;
     for (let i = state.hand.length - 1; i >= 0; i--) {
-      if (state.hand[i].isCurse || state.hand[i].temporary) {
+      if ((state.hand[i].isCurse || state.hand[i].temporary) && !state.hand[i].nonPurifiable) {
         const removed = state.hand.splice(i, 1)[0];
         if (!removed.temporary) state.exhausted.push(removed);
         purgedCount++;
@@ -1393,6 +1471,9 @@ function playCard(idx) {
     }
     state.player.resonance = 0;
     state.player.nextShieldPenalty = 0;
+    if (state.player.shield > (state.player.maxShieldThisCombat || 0)) {
+      state.player.maxShieldThisCombat = state.player.shield;
+    }
     if (gained > 0) EventBus.emit("combat:shield", { targetBoxId: "naruto-box" });
   }
 
@@ -1583,9 +1664,29 @@ function playCard(idx) {
   }
 
   // Sceau Nagare résolu AVANT la sortie du Limbo : impossible de se repiocher soi-même en boucle
-  if (playedCard.seal && playedCard.seal.id === "seal_nagare") {
+  if (!isEcho && playedCard.seal && playedCard.seal.id === "seal_nagare") {
     drawCards(1);
     spawnFloatingText("naruto-box", "Nagare : +1 Carte", "heal");
+  }
+
+  // Kunai de Minato : rejoue automatiquement une 2e fois les cartes à 0 Chakra (sans boucle infinie)
+  const shouldMinatoEcho = !isEcho
+    && effectiveCost === 0
+    && !playedCard.isCurse
+    && hasOwnedRelic("relic_kunai_minato")
+    && !isGameOver
+    && (isForestActive ? (Forest.alive && Forest.alive().length > 0) : (state.enemy && state.enemy.hp > 0));
+
+  if (shouldMinatoEcho) {
+    spawnFloatingText("naruto-box", "⚡ Kunai de Minato (×2) !", "heal");
+    playCard(-1, { _isMinatoEcho: true, echoCard: playedCard });
+  }
+
+  if (isEcho) {
+    if (state.player.shield > (state.player.maxShieldThisCombat || 0)) {
+      state.player.maxShieldThisCombat = state.player.shield;
+    }
+    return;
   }
 
   const returnedToHand = !!(
@@ -1614,6 +1715,9 @@ function playCard(idx) {
     RoguelikeMode.triggerSoulChain("clone_sacrifice");
   }
   state.player.cardsPlayedThisTurn++;
+  if (state.player.shield > (state.player.maxShieldThisCombat || 0)) {
+    state.player.maxShieldThisCombat = state.player.shield;
+  }
   updateUI();
   renderHand();
 
@@ -1651,6 +1755,11 @@ function endTurn() {
     dealDamageToEnemy(burnDmg, true, { isBurn: true });
     state.enemy.burn = Math.max(0, state.enemy.burn - 1);
     spawnFloatingText("enemy-box", `🔥 Brûlure -${burnDmg}`, "damage");
+  }
+
+  if (hasOwnedRelic("relic_kunai_minato") && (state.player.zeroCostPlayedThisTurn || 0) === 0) {
+    spawnFloatingText("naruto-box", "⚡ Kunai Minato : -4 PV (aucune carte 0C)", "damage");
+    hitPlayer(4);
   }
 
   state.hand.forEach(c => {
@@ -1788,6 +1897,7 @@ function endTurn() {
     state.player.lastCardTypeThisTurn = null;
     state.player.chainReturnUsedThisTurn = false;
     state.player.chakraSpentThisTurn = 0;
+    state.player.zeroCostPlayedThisTurn = 0;
     state.player.wireTrapDmg = 0;
     state.player.sacrificeMode = false;
     if (state.enemy) {
@@ -1802,7 +1912,7 @@ function endTurn() {
     state.enemy.turnCount++;
 
     if (typeof SummonAllySystem !== "undefined" && SummonAllySystem.onTurnStart) SummonAllySystem.onTurnStart();
-    drawCards(cfg.baseDrawCount);
+    drawCards(getTurnDrawCount(false));
     updateUI();
     busy = false;
   }, Math.max(totalAnimTime, 120));
@@ -1849,7 +1959,8 @@ function getRelicLowHpAttackBonus() {
 function getRelicCloneEndTurnBonus() {
   const bandeau = getOwnedRelicsList().some(r => r.id === "relic_bandeau_raye") ? 1 : 0;
   const seal = hasAffinitySeal("clones") ? 1 : 0;
-  return bandeau + seal;
+  const gourde = (state && state.player && state.player.gourdeCloneBonus) ? state.player.gourdeCloneBonus : 0;
+  return bandeau + seal + gourde;
 }
 
 function getRelicHeavyCostAttackBonus(card) {
@@ -1990,6 +2101,7 @@ function renderHand() {
     if (card.setStance === "vanguard") extraBadge = `<span class="badge-tag badge-vanguard">⚔️ Avant-garde</span>`;
     if (card.setStance === "retreat") extraBadge = `<span class="badge-tag badge-retreat">🛡️ Repli</span>`;
     if (card.aoe) extraBadge = `<span class="badge-tag badge-aoe">🌪️ Zone (AoE)</span>`;
+    if (card.innate || (card.seal && card.seal.id === "seal_senpo")) extraBadge = `<span class="badge-tag badge-innate">🧭 Inné (T1)</span>`;
     if (card.multiHitBase) {
       const hc = Math.min(card.maxMultiHits || 8, card.multiHitBase + (card.multiHitPerClone || 0) * (state.player.clones || 0));
       extraBadge = `<span class="badge-tag">${hc}×${preview.effectiveDmg}</span>`;
@@ -2046,6 +2158,9 @@ function updateUI() {
   const nextMove = activePattern[(state.enemy.turnCount - 1) % activePattern.length];
   const intentEl = document.getElementById("enemy-intent");
   if (intentEl) {
+    if (hasOwnedRelic("relic_masque_anbu")) {
+      intentEl.innerHTML = `🎭 Intention masquée <span class="intent-net-tag">(? · Masque ANBU)</span>`;
+    } else {
     const hitsCount = nextMove.multiHit ? nextMove.multiHit : (nextMove.dmg ? 1 : 0);
     const perHitRaw = nextMove.multiHit ? (nextMove.hitDmg || 0) : (nextMove.dmg || 0);
     const str = (state.enemy && state.enemy.strength) || 0;
@@ -2060,6 +2175,7 @@ function updateUI() {
       intentEl.innerHTML = `Prépare : ${nextMove.intent}${boostStr} <span class="intent-net-tag ${netHpLoss === 0 ? 'net-blocked' : 'net-danger'}">(${netHpLoss === 0 ? 'Bloqué' : `-${netHpLoss} PV nets`})</span>`;
     } else {
       intentEl.innerText = `Prépare : ${nextMove.intent}`;
+    }
     }
   }
 
@@ -2168,9 +2284,8 @@ function openRestSite(nextStage = 3) {
 }
 
 function takeRest() {
-  state.player.hp = Math.min(state.player.maxHp, state.player.hp + cfg.restHealAmount);
+  healPlayer(cfg.restHealAmount, "Repos");
   AudioEngine.play("kyubi");
-  spawnFloatingText("naruto-box", `+${cfg.restHealAmount}`, "heal");
 
   const restScreen = document.getElementById("rest-screen");
   if (restScreen) restScreen.style.display = "none";
@@ -2240,17 +2355,33 @@ function openUpgradePicker() {
 }
 
 function upgradeCard(cardRef) {
+  if (!cardRef || cardRef.upgraded || cardRef.isCurse) return;
   cardRef.upgraded = true;
   cardRef.name = `${cardRef.name}+`;
-  if (cardRef.name.startsWith("Coup de Poing")) {
+  if (cardRef.id === "poing" || cardRef.name.startsWith("Coup de Poing")) {
     cardRef.dmg = 8;
     cardRef.desc = "Inflige 8 dégâts physiques renforcés.";
-  } else if (cardRef.name.startsWith("Kawarimi")) {
+  } else if (cardRef.id === "kawarimi" || cardRef.name.startsWith("Kawarimi")) {
     cardRef.shield = 10;
-    cardRef.desc = "Substitution parfaite (+10 bouclier).";
-  } else if (cardRef.name.startsWith("Kage Bunshin")) {
+    cardRef.desc = "Substitution parfaite (+10 Bouclier) et passe en Posture Repli.";
+  } else if (cardRef.id === "kage_bunshin" || cardRef.name.startsWith("Kage Bunshin")) {
     cardRef.cost = 1;
     cardRef.desc = "+2 Clones (+3 dégâts chacun). Coût réduit.";
+  } else {
+    if ((cardRef.dmg || 0) > 0) {
+      const oldDmg = cardRef.dmg;
+      cardRef.dmg += 3;
+      cardRef.desc = (cardRef.desc || "").replace(new RegExp(`\\b${oldDmg}(\\s*dégâts)`, "i"), `${cardRef.dmg}$1`);
+    }
+    if ((cardRef.shield || 0) > 0) {
+      const oldSh = cardRef.shield;
+      cardRef.shield += 3;
+      cardRef.desc = (cardRef.desc || "").replace(new RegExp(`\\b${oldSh}(\\s*(?:de\\s+)?Bouclier)`, "i"), `${cardRef.shield}$1`);
+    }
+    if (!(cardRef.dmg > 0) && !(cardRef.shield > 0) && (cardRef.cost || 0) > 0) {
+      cardRef.cost = Math.max(0, cardRef.cost - 1);
+      cardRef.desc = `${cardRef.desc || ""} [Coût réduit]`.trim();
+    }
   }
 }
 

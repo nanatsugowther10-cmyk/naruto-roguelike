@@ -288,8 +288,11 @@ const Forest = {
       const atkBoost = !dead ? ((e.strength || 0) + (e.rage || 0)) : 0;
       const boostNote = atkBoost > 0 && move && (move.dmg || move.multiHit) ? ` (+${atkBoost}/coup 💪)` : '';
       const chargeNote = !dead && e.samehadaCharge > 0 && move && (move.dmg || move.multiHit) ? ` (+${e.samehadaCharge} Samehada)` : '';
+      const hideIntent = typeof hasOwnedRelic === 'function' && hasOwnedRelic('relic_masque_anbu');
       const intentHtml = !dead && move
-        ? `<div class="ft-intent-pill ${intentCat}" title="Intention au prochain tour ennemi">${rawIntent}${boostNote}${chargeNote}${move.interrupt ? ` · Rupture ${this.turnDamage}/${move.interrupt}` : ''}</div>`
+        ? (hideIntent
+          ? `<div class="ft-intent-pill intent-buff" title="Masque de l'ANBU : intentions masquées contre +2 pioche/tour">🎭 Intention masquée (?)</div>`
+          : `<div class="ft-intent-pill ${intentCat}" title="Intention au prochain tour ennemi">${rawIntent}${boostNote}${chargeNote}${move.interrupt ? ` · Rupture ${this.turnDamage}/${move.interrupt}` : ''}</div>`)
         : '';
 
       b.innerHTML = `
@@ -328,7 +331,8 @@ const Forest = {
     if (busy || isGameOver || storyPhase !== 'combat') return;
     busy = true;
     // Each clone makes a separate strike: useful for removing illusion doubles.
-    for (let i = 0; i < state.player.clones && this.alive().length; i++) { this.ensureTarget(); dealDamageToEnemy(3); }
+    const perCloneDmg = ((typeof cfg !== 'undefined' && cfg.cloneDamagePerClone) || 3) + (typeof getRelicCloneEndTurnBonus === 'function' ? getRelicCloneEndTurnBonus() : 0);
+    for (let i = 0; i < state.player.clones && this.alive().length; i++) { this.ensureTarget(); dealDamageToEnemy(perCloneDmg); }
     if (state.player.clones > 0 && typeof SummonAllySystem !== "undefined" && SummonAllySystem.getActiveDuoSynergy && SummonAllySystem.getActiveDuoSynergy()?.id === "duo_naruto_gamakichi") {
       state.player.shield += state.player.clones;
       spawnFloatingText("naruto-box", `Duo Crapauds : +${state.player.clones} 🛡️`, "shield");
@@ -345,6 +349,10 @@ const Forest = {
     }
     this.checkVendetta();
     if (!this.alive().length) { busy = false; this.completed = true; handleStageVictory(); return; }
+    if (typeof hasOwnedRelic === 'function' && hasOwnedRelic('relic_kunai_minato') && (state.player.zeroCostPlayedThisTurn || 0) === 0) {
+      if (typeof spawnFloatingText === 'function') spawnFloatingText('naruto-box', '⚡ Kunai Minato : -4 PV (aucune carte 0C)', 'damage');
+      hitPlayer(4);
+    }
     const retained = [];
     for (const c of state.hand) {
       if (c.isCurse && c.endTurnDmg) hitPlayer(c.endTurnDmg);
@@ -353,7 +361,7 @@ const Forest = {
     }
     state.hand = retained;
     if (isGameOver) { busy = false; return; }
-    let draw = 4;
+    let draw = typeof getTurnDrawCount === 'function' ? getTurnDrawCount(false) : 4;
     let nextChakraSeal = 0;
     let nextWireTrap = 0;
     const spentChakra = state.player.chakraSpentThisTurn || 0;
@@ -379,7 +387,7 @@ const Forest = {
       if (m.decoys) this.alive().forEach(a => { a.decoys = m.decoys; });
       if (m.distraction) state.discard.push({ id: 'distraction', name: 'Distraction', cost: 1, isCurse: true, temporary: true, type: 'curse', icon: '🔔', desc: 'Coûte 1 chakra. Disparaît lorsque jouée ; retirée après le combat.' });
       if (m.resonance) state.player.resonance = 4;
-      if (m.constrict) draw = 3;
+      if (m.constrict) draw = Math.max(1, draw - 1);
       if (m.wireTrap) nextWireTrap = Math.max(nextWireTrap, m.wireTrap);
       if (m.clearClones) state.player.clones = 0;
       const interrupted = m.interrupt && this.turnDamage >= m.interrupt;
@@ -429,7 +437,7 @@ const Forest = {
     state.player.chakra = Math.max(0, state.player.maxChakra + (state.player.nextTurnChakraBonus || 0) - nextChakraSeal);
     state.player.nextTurnChakraBonus = 0;
     state.player.cardsPlayedThisTurn = 0; state.player.nextAttackFree = false;
-    state.player.chakraSpentThisTurn = 0; state.player.wireTrapDmg = nextWireTrap;
+    state.player.chakraSpentThisTurn = 0; state.player.zeroCostPlayedThisTurn = 0; state.player.wireTrapDmg = nextWireTrap;
     state.player.lastCardTypeThisTurn = null; state.player.chainReturnUsedThisTurn = false;
     state.player.sacrificeMode = false;
     this.enemies.forEach(e => { e.weakened = 0; e.rage = 0; e._zeroCostGainedThisTurn = 0; });
