@@ -12,7 +12,7 @@ const ARC4_REWARDS = [
     piercing: true,
     cloneDiscount: 1,
     type: "attaque",
-    img: "card_rendan.png",
+    img: "card_rasengan_parfait.webp",
     icon: "🔵",
     desc: "20 dégâts (perce le bouclier). Coûte 1 Chakra si tu as au moins 1 Clone actif."
   },

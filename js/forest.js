@@ -48,9 +48,9 @@ EXAM_STAGES.forEach((stage, i) => STAGES.push({ ...stage, forest: true, exam: tr
   pattern: stage.pattern || stage.members[0].pattern, bgClass: 'bg-exam',
   title: `Chapitre 3 · Examen Chūnin · ${stage.round} : ${stage.name}` }));
 const EXAM_REWARDS = [
-  { id: 'reserve_chakra', name: 'Réserve de chakra', cost: 0, chakraGain: 1, exhaust: true, type: 'chakra', icon: '🔵', img: 'card_chakra_rouge.png', desc: '+1 chakra. Consumée pour le reste du combat.' },
-  { id: 'rafale_clones', name: 'Rafale de clones', cost: 1, dmg: 5, clones: 1, type: 'clone', icon: '👥', img: 'card_clones.png', desc: '5 dégâts et invoque 1 clone.' },
-  { id: 'garde_concentree', name: 'Garde concentrée', cost: 1, shield: 9, retain: true, type: 'defense', icon: '🛡️', img: 'card_kawarimi.png', desc: '+9 bouclier. Reste en main si elle n’est pas jouée.' }
+  { id: 'reserve_chakra', owner: 'neutral', rarity: 'uncommon', affinity: 'tempo', name: 'Réserve de chakra', cost: 0, chakraGain: 1, exhaust: true, type: 'chakra', icon: '🔵', img: 'card_reserve_chakra.webp', desc: '[Éphémère] +1 Chakra. Consumée pour le reste du combat.' },
+  { id: 'rafale_clones', owner: 'naruto', rarity: 'common', affinity: 'clones', name: 'Rafale de clones', cost: 1, dmg: 5, clones: 1, type: 'clone', icon: '👥', img: 'card_rafale_clones.webp', desc: '5 dégâts et invoque 1 clone.' },
+  { id: 'garde_concentree', owner: 'neutral', rarity: 'uncommon', affinity: 'tempo', name: 'Garde concentrée', cost: 1, shield: 9, retain: true, type: 'defense', icon: '🛡️', img: 'card_garde_concentree.webp', desc: '+9 Bouclier. [Rétention] Reste en main si elle n’est pas jouée.' }
 ];
 
 const ENEMY_ART = {
@@ -95,10 +95,19 @@ STAGES[13].nextStage = 11;
 STAGES[11].nextStage = 14;
 STAGES[11].objective = 'Surmonte le blocage du chakra et interromps les 64 Paumes.';
 const TRAINING_REWARDS = [
-  { id: 'controle_chakra', name: 'Contrôle du chakra', cost: 0, chakraGain: 1, drawBonus: 1, exhaust: true, type: 'chakra', img: 'card_volonte.png', icon: '🔵', desc: '+1 chakra, pioche 1 carte. Consumée pour ce combat.' },
-  { id: 'garde_invocateur', name: 'Garde de l’invocateur', cost: 1, shield: 12, exhaust: true, type: 'defense', img: 'card_kawarimi.png', icon: '🛡️', desc: '+12 bouclier. Consumée pour ce combat.' },
-  { id: 'renfort_clones', name: 'Renfort de clones', cost: 1, clones: 2, exhaust: true, type: 'clone', img: 'card_clones.png', icon: '👥', desc: 'Invoque 2 clones. Consumée pour ce combat.' }
+  { id: 'controle_chakra', owner: 'neutral', rarity: 'rare', affinity: 'tempo', name: 'Contrôle du chakra', cost: 0, chakraGain: 1, drawBonus: 1, exhaust: true, type: 'chakra', img: 'card_controle_chakra.webp', icon: '🔵', desc: '[Éphémère] +1 Chakra et pioche 1 carte. Consumée pour ce combat.' },
+  { id: 'garde_invocateur', owner: 'neutral', rarity: 'uncommon', affinity: 'konoha', name: 'Garde de l’invocateur', cost: 1, shield: 12, exhaust: true, type: 'defense', img: 'card_garde_invocateur.webp', icon: '🛡️', desc: '[Éphémère] +12 Bouclier. Consumée pour ce combat.' },
+  { id: 'renfort_clones', owner: 'naruto', rarity: 'uncommon', affinity: 'clones', name: 'Renfort de clones', cost: 1, clones: 2, exhaust: true, type: 'clone', img: 'card_renfort_clones.webp', icon: '👥', desc: '[Éphémère] Invoque 2 clones. Consumée pour ce combat.' }
 ];
+
+// Injection dans CARDS_POOL pour rendre ces 6 cartes également accessibles en mode Roguelike
+if (typeof CARDS_POOL !== 'undefined') {
+  [...EXAM_REWARDS, ...TRAINING_REWARDS].forEach(card => {
+    if (!CARDS_POOL.some(c => c.id === card.id)) {
+      CARDS_POOL.push(card);
+    }
+  });
+}
 
 const Forest = {
   enemies: [], target: 0, turns: 0, turnDamage: 0, trainingChakra: 0, trainingBlocked: 0, completed: false,

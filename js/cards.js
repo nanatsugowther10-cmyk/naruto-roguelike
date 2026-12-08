@@ -380,7 +380,7 @@ const CARDS_POOL = [
     drawBonus: 1,
     type: "attaque",
     desc: "7 dégâts et pioche 1 carte.",
-    img: "card_fuma.png",
+    img: "card_kunai_precision.webp",
     icon: "🗡️"
   },
   {
@@ -391,7 +391,7 @@ const CARDS_POOL = [
     setStance: "retreat",
     type: "defense",
     desc: "+7 Bouclier et passe en Posture Repli (+3 🛡️ par défense, -2 DMG).",
-    img: "card_kawarimi.png",
+    img: "card_garde_shinobi.webp",
     icon: "🛡️"
   },
 
@@ -794,7 +794,7 @@ const CURSE_POOL = {
     endTurnDmg: 2,
     type: "curse",
     desc: "[Fléau Fūja Hōin] Marque maudite instable. Coûte 1 Chakra à dissiper ou inflige 2 dégâts en fin de tour.",
-    img: "card_miroir.png",
+    img: "card_sceau_instable.webp",
     icon: "🔯"
   },
   douleur: {
@@ -806,7 +806,7 @@ const CURSE_POOL = {
     endTurnDmg: 2,
     type: "curse",
     desc: "[Non purifiable · Marque Maudite] Ne peut pas être retirée du deck. Coûte 1 Chakra à défausser ou -2 PV en fin de tour.",
-    img: "card_peur.jpg",
+    img: "card_douleur.webp",
     icon: "🩸"
   }
 };
@@ -1007,6 +1007,7 @@ const RELICS_POOL = [
     rarity: "epic",
     affinity: "tempo",
     blessedCurse: true,
+    img: "relic_masque_anbu.png",
     icon: "🎭",
     desc: "[Malédiction Bénie] Tu pioches +2 cartes chaque tour, mais les intentions ennemies sont masquées (?).",
     extraDrawPerTurn: 2,
@@ -1018,6 +1019,7 @@ const RELICS_POOL = [
     rarity: "epic",
     affinity: "kyubi",
     blessedCurse: true,
+    img: "relic_marque_maudite.png",
     icon: "🐍",
     desc: "[Malédiction Bénie] +1 Chakra max permanent, mais ajoute 1 Fléau Douleur (non purifiable) à ton deck.",
     apply: (state) => {
@@ -1034,6 +1036,7 @@ const RELICS_POOL = [
     rarity: "epic",
     affinity: "tempo",
     blessedCurse: true,
+    img: "relic_kunai_minato.png",
     icon: "⚡",
     desc: "[Malédiction Bénie] Tes cartes à 0 Chakra se jouent 2 fois, mais tu subis 4 dégâts en fin de tour si tu n'as joué aucune carte à 0.",
     doubleCastZeroCost: true,
@@ -1045,6 +1048,7 @@ const RELICS_POOL = [
     rarity: "epic",
     affinity: "konoha",
     blessedCurse: true,
+    img: "relic_eventail_madara.png",
     icon: "🪭",
     desc: "[Malédiction Bénie] Renvoie 50% des dégâts bloqués à l'attaquant, mais tous tes soins sont réduits de moitié.",
     reflectBlockedRatio: 0.5,

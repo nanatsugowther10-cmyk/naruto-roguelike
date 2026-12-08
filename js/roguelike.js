@@ -423,7 +423,7 @@ const ROGUELIKE_EXCLUSIVE_EVENTS = [
   },
   {
     id: "rl_tsunade_dice",
-    img: "event_ichiraku.webp",
+    img: "event_tsunade_dice.webp",
     arc: "Taverne de Tanzaku · Jeu de Hasard",
     icon: "🎲",
     title: "Table de Dés de Tsunade",
@@ -490,7 +490,7 @@ const ROGUELIKE_EXCLUSIVE_EVENTS = [
   },
   {
     id: "rl_orochimaru_market",
-    img: "room_abyss_shrine.webp",
+    img: "event_orochimaru_market.webp",
     arc: "Repaire Caché · Marché Noir",
     icon: "🐍",
     title: "Marché Noir d'Orochimaru",
@@ -546,7 +546,7 @@ const ROGUELIKE_EXCLUSIVE_EVENTS = [
   },
   {
     id: "rl_gai_dojo",
-    img: "event_entrainement_intensif.webp",
+    img: "event_gai_dojo.webp",
     arc: "Clairière de la Jeunesse · Dojo",
     icon: "🔥",
     title: "Dojo de Gaï Maito",
@@ -593,7 +593,7 @@ const ROGUELIKE_EXCLUSIVE_EVENTS = [
   },
   {
     id: "rl_scroll_forge",
-    img: "fuinjutsu_workshop.webp",
+    img: "event_scroll_forge.webp",
     arc: "Atelier Secret · Calligraphie",
     icon: "📜",
     title: "Forge de Parchemins",
@@ -645,7 +645,7 @@ const ROGUELIKE_EXCLUSIVE_EVENTS = [
   },
   {
     id: "rl_deserter_merchant",
-    img: "room_hokage_office.webp",
+    img: "event_deserter_merchant.webp",
     arc: "Carrefour Isolé · Contrebande",
     icon: "🕵️",
     title: "Embuscade de Marchand Déserteur",
@@ -738,7 +738,7 @@ const RoguelikeMode = {
     combat:    { img: "assets/map/node_combat.png",   icon: "⚔️", label: "Combat", color: "#f59e0b" },
     elite:     { img: "assets/map/node_elite.png",    icon: "👹", label: "Élite", color: "#ef4444" },
     merchant:  { img: "assets/map/node_merchant.png", icon: "💰", label: "Marchand", color: "#eab308" },
-    mission:   { img: "assets/map/node_event.png",    icon: "📜", label: "Bureau Hokage", color: "#38bdf8" },
+    mission:   { img: "assets/map/node_mission.png",    icon: "📜", label: "Bureau Hokage", color: "#38bdf8" },
     fuja_hoin: { img: "assets/map/node_fuja_hoin.png",icon: "🔯", label: "Fūja Hōin", color: "#c084fc" },
     fuinjutsu: { img: "assets/map/node_fuinjutsu.png",icon: "🖋️", label: "Atelier Sceaux", color: "#f97316" },
     fusion:    { img: "assets/map/node_fusion.png",icon: "⚗️", label: "Fusion Jutsu", color: "#ec4899" },
@@ -2520,6 +2520,7 @@ const RoguelikeMode = {
 
       modal.innerHTML = `<div class="modal-box roguelike-map-box" style="max-width:860px;width:100%;">
         <div class="event-badge">Échoppe Itinérante · Chance ${this.luck} (${luckTier.label})</div>
+        <div class="event-art-wrap" style="display:flex;max-height:165px;margin-bottom:10px;"><img src="assets/events/room_merchant.webp" class="event-art-img" style="height:165px;" alt="Marchand Shinobi" onerror="this.parentElement.style.display='none'"></div>
         <h2>💰 Marchand Shinobi</h2>
         <p id="rl-shop-wallet" style="font-weight:700;color:#fde047;">Bourse : ${this.ryo} Ryō · Reliques portées : ${this.ownedRelicIds.size}/${this.maxRelicSlots}</p>
 

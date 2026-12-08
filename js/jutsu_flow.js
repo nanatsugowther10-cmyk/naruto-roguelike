@@ -92,7 +92,7 @@ const JutsuFlow = {
     } else if (hero.id === "tenten") {
       this.abilityCooldown = 3;
       const objPool = (typeof CARDS_POOL !== "undefined" ? CARDS_POOL : []).filter(c => c.type === "objet" && !c.isCurse);
-      const basePick = objPool.length > 0 ? objPool[Math.floor(Math.random() * objPool.length)] : { id: "tenten_temp_tool", name: "Kunai Scellé", dmg: 9, type: "objet", icon: "🗡️" };
+      const basePick = objPool.length > 0 ? objPool[Math.floor(Math.random() * objPool.length)] : { id: "tenten_temp_tool", name: "Kunai Scellé", dmg: 9, type: "objet", img: "card_tenten_temp_tool.webp", icon: "🗡️" };
       const tempCard = {
         ...basePick,
         cost: 0,
