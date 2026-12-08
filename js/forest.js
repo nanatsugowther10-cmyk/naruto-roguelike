@@ -120,7 +120,7 @@ const Forest = {
     state.player.chakraSeal = 0;
     document.body.classList.toggle('forest-combat', !!stage.forest);
     if (!stage.forest) { document.getElementById('forest-targets')?.remove(); return; }
-    this.enemies = (stage.members || [stage]).map(e => ({ ...e, hp: e.maxHp, shield: 0, decoys: 0, turnCount: 1 }));
+    this.enemies = (stage.members || [stage]).map(e => ({ ...e, hp: e.maxHp, shield: 0, decoys: 0, burn: 0, marked: false, weakened: 0, turnCount: 1 }));
     this.ensureTarget();
   },
   getFrontlineIndex() {
@@ -214,6 +214,9 @@ const Forest = {
         <div class="ft-pills-row">
           <span class="ft-pill ${e.shield > 0 ? 'has-shield' : ''}" title="Bouclier ennemi : absorbe les prochains dégâts">🛡️ ${e.shield || 0}</span>
           ${e.decoys ? `<span class="ft-pill has-decoys" title="Doubles d'illusion : annulent les prochaines attaques">👥 ${e.decoys}</span>` : ''}
+          ${e.burn > 0 ? `<span class="ft-pill has-burn" title="Brûlure (${e.burn}) : subit ${e.burn} dégâts en fin de tour. Frappe avec un Raiton pour déclencher Orage Kirin !">🔥 ${e.burn}</span>` : ''}
+          ${e.marked ? `<span class="ft-pill has-mark" title="Marque Sharingan : la prochaine attaque contre cette cible inflige +50% dégâts.">👁️ +50%</span>` : ''}
+          ${e.weakened > 0 ? `<span class="ft-pill has-weak" title="Affaibli : attaque réduite de -${e.weakened} dégâts ce tour.">⚡ -${e.weakened}</span>` : ''}
         </div>` : '';
 
       const intentHtml = !dead && move
@@ -261,6 +264,16 @@ const Forest = {
       state.player.shield += state.player.clones;
       spawnFloatingText("naruto-box", `Duo Crapauds : +${state.player.clones} 🛡️`, "shield");
     }
+    for (const e of [...this.alive()]) {
+      if (e.hp > 0 && e.burn > 0) {
+        const bDmg = e.burn;
+        const prevT = state.enemy;
+        state.enemy = e;
+        dealDamageToEnemy(bDmg, true);
+        state.enemy = prevT;
+        e.burn = Math.max(0, e.burn - 1);
+      }
+    }
     if (!this.alive().length) { busy = false; this.completed = true; handleStageVictory(); return; }
     const retained = [];
     for (const c of state.hand) {
@@ -287,7 +300,7 @@ const Forest = {
       if (!interrupted) {
         if (m.chakraSeal) nextChakraSeal = Math.max(nextChakraSeal, m.chakraSeal);
         const hits = m.multiHit ? Array(m.multiHit).fill(m.hitDmg) : m.dmg ? [m.dmg] : [];
-        for (const damage of hits) { hitPlayer(damage); if (isGameOver) break; }
+        for (const damage of hits) { hitPlayer(damage, { fromEnemy: true, attacker: e }); if (isGameOver) break; }
       }
       if (isGameOver) { busy = false; renderClones(); return; }
     }
@@ -296,8 +309,12 @@ const Forest = {
     if (STAGES[currentStageIndex].survival && this.turns >= 6) { busy = false; this.completed = true; handleStageVictory(); return; }
     if (!this.alive().length) { busy = false; this.completed = true; handleStageVictory(); return; }
     state.player.shield = 0; state.player.chakraSeal = nextChakraSeal;
-    state.player.chakra = Math.max(0, state.player.maxChakra - nextChakraSeal);
+    state.player.chakra = Math.max(0, state.player.maxChakra + (state.player.nextTurnChakraBonus || 0) - nextChakraSeal);
+    state.player.nextTurnChakraBonus = 0;
     state.player.cardsPlayedThisTurn = 0; state.player.nextAttackFree = false;
+    state.player.lastCardTypeThisTurn = null; state.player.chainReturnUsedThisTurn = false;
+    state.player.sacrificeMode = false;
+    this.enemies.forEach(e => { e.weakened = 0; });
     if (typeof SummonAllySystem !== "undefined" && SummonAllySystem.onTurnStart) SummonAllySystem.onTurnStart();
     this.ensureTarget(); renderClones(); drawCards(draw); busy = false; updateUI();
   },

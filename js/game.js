@@ -396,12 +396,23 @@ const state = {
     clones: 0,
     willOfFire: false,
     cardsPlayedThisTurn: 0,
-    nextAttackFree: false
+    nextAttackFree: false,
+    stance: "neutral",
+    nextTurnChakraBonus: 0,
+    nextShieldPenalty: 0,
+    overheatBonus: 0,
+    sacrificeUsedThisCombat: false,
+    sacrificeMode: false,
+    lastCardTypeThisTurn: null,
+    chainReturnUsedThisTurn: false
   },
   enemy: {
     hp: 38,
     maxHp: 38,
     shield: 0,
+    burn: 0,
+    marked: false,
+    weakened: 0,
     mist: false,
     denseMist: false,
     turnCount: 1,
@@ -758,6 +769,9 @@ function loadStage(index) {
   state.enemy.hp = stage.maxHp;
   state.enemy.maxHp = stage.maxHp;
   state.enemy.shield = 0;
+  state.enemy.burn = 0;
+  state.enemy.marked = false;
+  state.enemy.weakened = 0;
   state.enemy.mist = false;
   state.enemy.denseMist = false;
   state.enemy.turnCount = 1;
@@ -783,6 +797,14 @@ function loadStage(index) {
   state.player.objectsPlayedThisTurn = 0;
   state.player.nextAttackFree = false;
   state.player.taijutsuBonus = 0;
+  state.player.stance = "neutral";
+  state.player.nextTurnChakraBonus = 0;
+  state.player.nextShieldPenalty = 0;
+  state.player.overheatBonus = 0;
+  state.player.sacrificeUsedThisCombat = false;
+  state.player.sacrificeMode = false;
+  state.player.lastCardTypeThisTurn = null;
+  state.player.chainReturnUsedThisTurn = false;
   state.enemy.lastAttackDmg = 8;
   renderClones();
   if (typeof JutsuFlow !== "undefined" && JutsuFlow.resetCombat) JutsuFlow.resetCombat();
@@ -898,22 +920,131 @@ function updateChannelUI() {
   }
 }
 
-function hitPlayer(amt) {
+
+// ==========================================
+// 5B. POSTURES (AVANT-GARDE / REPLI), SURCHAUFFE & RÉACTION KIRIN (SASUKE)
+// ==========================================
+function isSasukeActive() {
+  return typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && RoguelikeMode.selectedHeroId === "sasuke";
+}
+
+function setPlayerStance(newStance) {
+  if (!state || !state.player) return;
+  const valid = ["neutral", "vanguard", "retreat"].includes(newStance) ? newStance : "neutral";
+  if (state.player.stance === valid) return;
+  state.player.stance = valid;
+  if (typeof spawnFloatingText === "function") {
+    if (valid === "vanguard") spawnFloatingText("naruto-box", "⚔️ Avant-garde (+25% DMG)", "damage");
+    else if (valid === "retreat") spawnFloatingText("naruto-box", "🛡️ Repli (+3 🛡️)", "shield");
+  }
+}
+
+function triggerKirinReaction(targetEnemy) {
+  if (!isSasukeActive() || !targetEnemy || targetEnemy.hp <= 0 || !(targetEnemy.burn > 0)) return false;
+  const consumedBurn = targetEnemy.burn;
+  targetEnemy.burn = 0;
+  targetEnemy.weakened = Math.max(targetEnemy.weakened || 0, 4);
+  const prevTarget = state.enemy;
+  state.enemy = targetEnemy;
+  dealDamageToEnemy(10, true);
+  state.enemy = prevTarget;
+
+  if (typeof spawnVFX === "function") spawnVFX("raiton", "enemy-box");
+  if (typeof AudioEngine !== "undefined" && AudioEngine.play) AudioEngine.play("break");
+  if (typeof JuiceFX !== "undefined" && JuiceFX.addTrauma) JuiceFX.addTrauma(0.55);
+  if (typeof spawnFloatingText === "function") {
+    spawnFloatingText("enemy-box", "⚡ ORAGE KIRIN ! (+10 · -4 ATK)", "heal");
+  }
+  const logEl = document.getElementById("log");
+  if (logEl) {
+    logEl.innerText = `⚡ RÉACTION KATON × RAITON (Brûlure ${consumedBurn} consumée) : Orage Kirin inflige 10 dégâts perçants et affaiblit l'ennemi (-4 ATK) !`;
+  }
+  return true;
+}
+
+function toggleOverheatSacrificeMode() {
+  if (isGameOver || busy || storyPhase !== "combat") return;
+  if (state.player.sacrificeUsedThisCombat) return;
+  const hasSacrificeTarget = state.hand.some(c => !c.isCurse);
+  if (!state.player.sacrificeMode && !hasSacrificeTarget) {
+    const logEl = document.getElementById("log");
+    if (logEl) logEl.innerText = "Aucune carte non-Fléau en main à sacrifier pour la Surchauffe.";
+    return;
+  }
+  state.player.sacrificeMode = !state.player.sacrificeMode;
+  const logEl = document.getElementById("log");
+  if (logEl) {
+    logEl.innerText = state.player.sacrificeMode
+      ? "🔥 MODE SURCHAUFFE : Clique sur 1 carte de ta main à brûler (+5 DMG / +5 🛡️ sur ta prochaine carte) — ou reclique pour annuler."
+      : "Mode Surchauffe annulé.";
+  }
+  renderOverheatButton();
+  renderHand();
+}
+
+function renderOverheatButton() {
+  const footer = document.querySelector("footer");
+  if (!footer) return;
+  let btn = document.getElementById("overheat-sacrifice-btn");
+  if (!btn) {
+    btn = document.createElement("button");
+    btn.id = "overheat-sacrifice-btn";
+    btn.type = "button";
+    btn.className = "menu-btn";
+    btn.onclick = () => toggleOverheatSacrificeMode();
+    footer.appendChild(btn);
+  }
+  const inCombat = storyPhase === "combat" && !isGameOver;
+  btn.style.display = inCombat ? "inline-flex" : "none";
+  if (!inCombat) return;
+
+  const used = !!state.player.sacrificeUsedThisCombat;
+  const active = !!state.player.sacrificeMode;
+  const charged = (state.player.overheatBonus || 0) > 0;
+  btn.disabled = used || busy;
+  btn.classList.toggle("overheat-selecting", active);
+  btn.classList.toggle("overheat-charged", charged);
+  if (active) {
+    btn.innerText = "✖ Annuler Surchauffe (Choisis 1 carte)";
+    btn.title = "Clique sur une carte non-Fléau de ta main pour la brûler définitivement pour ce combat (+5 DMG et +5 Bouclier sur ta prochaine carte).";
+  } else if (charged) {
+    btn.innerText = `🔥 Surchauffe Prête (+${state.player.overheatBonus})`;
+    btn.title = "Ta prochaine carte d'attaque ou de défense gagne +5 dégâts et/ou +5 Bouclier.";
+  } else if (used) {
+    btn.innerText = "🔥 Surchauffe utilisée (0/1)";
+    btn.title = "Surchauffe de Sceau déjà utilisée dans ce combat (1× par combat).";
+  } else {
+    btn.innerText = "🔥 Surchauffe : Brûler 1 carte (1×)";
+    btn.title = "1× par combat : épuise 1 carte de ta main pour donner +5 DMG / +5 Bouclier à ta prochaine carte.";
+  }
+}
+
+function hitPlayer(amt, opts = {}) {
+  let finalAmt = amt;
+  if (opts && opts.fromEnemy) {
+    const attacker = opts.attacker || state.enemy;
+    if (attacker && attacker.weakened > 0) {
+      finalAmt = Math.max(1, finalAmt - attacker.weakened);
+    }
+    if (state.player.stance === "vanguard") {
+      finalAmt += 2;
+    }
+  }
   if (typeof Forest !== "undefined" && Forest.active && Forest.active()) {
-    Forest.recordBlocked(Math.min(state.player.shield, amt));
+    Forest.recordBlocked(Math.min(state.player.shield, finalAmt));
   }
   triggerShake("naruto-box");
-  let directHpDmg = amt;
+  let directHpDmg = finalAmt;
 
   if (state.player.shield > 0) {
-    if (amt <= state.player.shield) {
-      state.player.shield -= amt;
-      spawnFloatingText("naruto-box", `-${amt}`, "shield");
+    if (finalAmt <= state.player.shield) {
+      state.player.shield -= finalAmt;
+      spawnFloatingText("naruto-box", `-${finalAmt}`, "shield");
       EventBus.emit("combat:shield", { targetBoxId: "naruto-box" });
       directHpDmg = 0;
     } else {
       const absorbed = state.player.shield;
-      directHpDmg = amt - absorbed;
+      directHpDmg = finalAmt - absorbed;
       state.player.shield = 0;
       spawnFloatingText("naruto-box", `-${absorbed}`, "shield");
     }
@@ -955,6 +1086,29 @@ function playCard(idx) {
   if (isGameOver || busy) return;
   const card = state.hand[idx];
   if (!card) return;
+
+  // Mode Surchauffe (1×/combat) : brûle la carte choisie pour charger +5 DMG / +5 Bouclier
+  if (state.player.sacrificeMode) {
+    if (card.isCurse) {
+      const logEl = document.getElementById("log");
+      if (logEl) logEl.innerText = "Impossible de sacrifier un Fléau ! Choisis une technique ou annule la Surchauffe.";
+      return;
+    }
+    const burned = state.hand.splice(idx, 1)[0];
+    if (!burned.temporary) state.exhausted.push(burned);
+    state.player.sacrificeMode = false;
+    state.player.sacrificeUsedThisCombat = true;
+    state.player.overheatBonus = 5;
+    if (typeof AudioEngine !== "undefined" && AudioEngine.play) AudioEngine.play("kyubi");
+    if (typeof spawnVFX === "function") spawnVFX("katon", "naruto-box");
+    if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", "🔥 Surchauffe (+5 DMG/+5 🛡️)", "heal");
+    const logEl = document.getElementById("log");
+    if (logEl) logEl.innerText = `🔥 Surchauffe : ${burned.name} brûlée ! Ta prochaine carte gagne +5 dégâts et/ou +5 Bouclier.`;
+    renderOverheatButton();
+    renderHand();
+    updateUI();
+    return;
+  }
 
   let effectiveCost = card.cost;
   if ((card.type === "attaque" || card.type === "taijutsu") && state.player.nextAttackFree) {
@@ -1131,23 +1285,38 @@ function playCard(idx) {
     state.player.chakra += card.chakraGain;
     JuiceFX.popStat("chakra-display");
   }
+  if (card.nextTurnChakra) {
+    state.player.nextTurnChakraBonus = (state.player.nextTurnChakraBonus || 0) + card.nextTurnChakra;
+    spawnFloatingText("naruto-box", `+${card.nextTurnChakra} Chakra (Tour suiv.)`, "heal");
+  }
+
+  let consumedOverheat = false;
   if (card.shield) {
-    const reduction = state.player.resonance || 0;
+    const reduction = (state.player.resonance || 0) + (state.player.nextShieldPenalty || 0);
     const comboShieldBonus = card.scaleShieldCardsPlayed
       ? state.player.cardsPlayedThisTurn * (cfg.kawarimiEchoShieldPerCard || 3)
       : 0;
     const sealShield = (card.seal && card.seal.id === "seal_bogyo") ? 3 : 0;
+    const stanceShieldBonus = state.player.stance === "retreat" ? 3 : 0;
+    const overheatShieldBonus = state.player.overheatBonus || 0;
+    if (overheatShieldBonus > 0) consumedOverheat = true;
     const extraCardShield =
       (card.finisherShield && state.player.cardsPlayedThisTurn >= cfg.finisherMinCards ? card.finisherShield : 0) +
       (card.clutchShieldBonus && state.player.hp <= Math.floor(state.player.maxHp * 0.75) ? card.clutchShieldBonus : 0) +
       (card.channelBonus ? card.channelBonus * 2 : 0);
-    const gained = Math.max(0, card.shield + sealShield + comboShieldBonus + extraCardShield - reduction);
+    const gained = Math.max(0, card.shield + sealShield + stanceShieldBonus + overheatShieldBonus + comboShieldBonus + extraCardShield - reduction);
     state.player.shield += gained;
     if (gained > 0 && typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && RoguelikeMode.recordRelicProgress) {
       RoguelikeMode.recordRelicProgress("shieldGained", gained);
     }
     state.player.resonance = 0;
+    state.player.nextShieldPenalty = 0;
     if (gained > 0) EventBus.emit("combat:shield", { targetBoxId: "naruto-box" });
+  }
+
+  if (card.applySharinganMark && state.enemy && state.enemy.hp > 0) {
+    state.enemy.marked = true;
+    spawnFloatingText("enemy-box", "👁️ Marqué (+50% DMG)", "heal");
   }
   const sealExtraClones = (card.seal && card.seal.id === "seal_bunshin") ? 1 : 0;
   if (card.clones || sealExtraClones) {
@@ -1183,6 +1352,15 @@ function playCard(idx) {
   }
   if (card.shieldBreakerBonus && state.enemy && state.enemy.shield > 0) {
     baseCardDmg += card.shieldBreakerBonus;
+  }
+  if (card.scaleExhaustedCount) {
+    baseCardDmg += (state.exhausted ? state.exhausted.length : 0) * card.scaleExhaustedCount;
+  }
+  if (card.vanguardBonusDmg && state.player.stance === "vanguard") {
+    baseCardDmg += card.vanguardBonusDmg;
+    if (card.vanguardShieldPenalty) {
+      state.player.nextShieldPenalty = (state.player.nextShieldPenalty || 0) + card.vanguardShieldPenalty;
+    }
   }
   if (card.objectSynergyShield && (state.player.objectsPlayedThisTurn || 0) > 0) {
     state.player.shield += card.objectSynergyShield;
@@ -1234,12 +1412,92 @@ function playCard(idx) {
       missChance = state.player.clones >= cfg.fumaCloneThreshold ? 0 : cfg.mistMissChance;
     }
 
+    const overheatAtkBonus = state.player.overheatBonus || 0;
+    if (overheatAtkBonus > 0) {
+      dmg += overheatAtkBonus;
+      consumedOverheat = true;
+    }
+    if (state.player.stance === "vanguard") {
+      dmg = Math.round(dmg * 1.25);
+    } else if (state.player.stance === "retreat") {
+      dmg = Math.max(1, dmg - 2);
+    }
+    let markConsumed = false;
+    if (state.enemy && state.enemy.marked) {
+      dmg = Math.round(dmg * 1.5);
+      state.enemy.marked = false;
+      markConsumed = true;
+    }
+
     if (missChance > 0 && Math.random() < missChance) {
       document.getElementById("log").innerText = "Attaque perdue dans l'épaisse brume de Zabuza !";
       spawnFloatingText("enemy-box", "RATÉ !", "miss");
+    } else if (card.aoe && isForestActive && Forest.alive) {
+      const targets = [...Forest.alive()];
+      const prevTarget = state.enemy;
+      targets.forEach(t => {
+        if (t.hp <= 0) return;
+        state.enemy = t;
+        dealDamageToEnemy(dmg, !!card.piercing);
+      });
+      state.enemy = prevTarget;
+      if (card.spawnSenbonsPerTarget && targets.length > 0) {
+        const senbonBase = CARDS_POOL.find(c => c.id === "tenten_senbons") || { id: "tenten_senbons", name: "Lancer de Senbons", cost: 0, dmg: 4, piercing: true, type: "objet", icon: "📍", desc: "4 dégâts directs perçant le bouclier." };
+        const maxHand = (cfg && cfg.maxHandSize) || 10;
+        let added = 0;
+        for (let k = 0; k < targets.length * card.spawnSenbonsPerTarget; k++) {
+          if (state.hand.length >= maxHand) break;
+          state.hand.push({ ...senbonBase, temporary: true, exhaust: true, desc: "[Éphémère] 4 dégâts directs perçant le bouclier." });
+          added++;
+        }
+        if (added > 0) spawnFloatingText("naruto-box", `+${added} Senbon${added > 1 ? "s" : ""} (0C)`, "heal");
+      }
+    } else if (card.multiHitBase) {
+      const hitCount = Math.min(card.maxMultiHits || 8, card.multiHitBase + (card.multiHitPerClone || 0) * (state.player.clones || 0));
+      for (let h = 0; h < hitCount; h++) {
+        if (isForestActive && Forest.ensureTarget) Forest.ensureTarget();
+        if (!state.enemy || state.enemy.hp <= 0) break;
+        dealDamageToEnemy(dmg, !!card.piercing);
+      }
+      spawnFloatingText("enemy-box", `💥 ${hitCount}×${dmg} !`, "damage");
     } else {
       dealDamageToEnemy(dmg, !!card.piercing);
+      if (markConsumed) spawnFloatingText("enemy-box", "👁️ Marque +50% !", "heal");
+      if (card.spawnSenbonsPerTarget) {
+        const senbonBase = CARDS_POOL.find(c => c.id === "tenten_senbons") || { id: "tenten_senbons", name: "Lancer de Senbons", cost: 0, dmg: 4, piercing: true, type: "objet", icon: "📍", desc: "4 dégâts directs perçant le bouclier." };
+        const maxHand = (cfg && cfg.maxHandSize) || 10;
+        if (state.hand.length < maxHand) {
+          state.hand.push({ ...senbonBase, temporary: true, exhaust: true, desc: "[Éphémère] 4 dégâts directs perçant le bouclier." });
+          spawnFloatingText("naruto-box", "+1 Senbon (0C)", "heal");
+        }
+      }
     }
+
+    // Mécanique exclusive Sasuke : Katon (Brûlure) × Raiton (Orage Kirin)
+    if (isSasukeActive() && state.enemy && state.enemy.hp > 0) {
+      if (card.doubleBurn) {
+        if ((state.enemy.burn || 0) > 0) {
+          state.enemy.burn = state.enemy.burn * 2;
+          spawnFloatingText("enemy-box", `🔥 Brûlure ×2 (${state.enemy.burn})`, "damage");
+        } else {
+          state.enemy.burn = card.applyBurnFallback || 4;
+          spawnFloatingText("enemy-box", `🔥 Brûlure (${state.enemy.burn})`, "damage");
+        }
+      } else if (card.applyBurn) {
+        state.enemy.burn = (state.enemy.burn || 0) + card.applyBurn;
+        spawnFloatingText("enemy-box", `🔥 Brûlure (+${card.applyBurn})`, "damage");
+      } else if (card.element === "raiton") {
+        triggerKirinReaction(state.enemy);
+      }
+    }
+  }
+
+  if (consumedOverheat) {
+    state.player.overheatBonus = 0;
+  }
+
+  if (card.setStance) {
+    setPlayerStance(card.setStance);
   }
 
   // Sceau Nagare résolu AVANT la sortie du Limbo : impossible de se repiocher soi-même en boucle
@@ -1248,8 +1506,18 @@ function playCard(idx) {
     spawnFloatingText("naruto-box", "Nagare : +1 Carte", "heal");
   }
 
+  const returnedToHand = !!(
+    playedCard.returnIfPrevTaijutsu &&
+    state.player.lastCardTypeThisTurn === "taijutsu" &&
+    !state.player.chainReturnUsedThisTurn &&
+    state.hand.length < ((cfg && cfg.maxHandSize) || 10)
+  );
   state.limbo = null;
-  if (playedCard.temporary) {
+  if (returnedToHand) {
+    state.player.chainReturnUsedThisTurn = true;
+    state.hand.push(playedCard);
+    spawnFloatingText("naruto-box", "⚡ Enchaînement (Retour main)", "heal");
+  } else if (playedCard.temporary) {
     // Carte temporaire / Distraction dissipée après usage.
   } else if (playedCard.exhaust) {
     state.exhausted.push(playedCard);
@@ -1257,6 +1525,7 @@ function playCard(idx) {
   } else {
     state.discard.push(playedCard);
   }
+  state.player.lastCardTypeThisTurn = playedCard.type;
   if (playedCard.type === "taijutsu") state.player.taijutsuPlayedThisTurn = (state.player.taijutsuPlayedThisTurn || 0) + 1;
   if (playedCard.type === "objet") state.player.objectsPlayedThisTurn = (state.player.objectsPlayedThisTurn || 0) + 1;
   if ((playedCard.cloneCost || playedCard.sacrificeAllClones) && typeof RoguelikeMode !== "undefined" && RoguelikeMode.triggerSoulChain) {
@@ -1291,6 +1560,14 @@ function endTurn() {
     }
     AudioEngine.play("hit", { pitchMult: 1.08 });
     document.getElementById("log").innerText = `Les clones frappent pour ${cDmg} dégâts !`;
+  }
+
+  // Dégâts de Brûlure (Katon) en fin de tour joueur
+  if (state.enemy && state.enemy.hp > 0 && state.enemy.burn > 0) {
+    const burnDmg = state.enemy.burn;
+    dealDamageToEnemy(burnDmg, true);
+    state.enemy.burn = Math.max(0, state.enemy.burn - 1);
+    spawnFloatingText("enemy-box", `🔥 Brûlure -${burnDmg}`, "damage");
   }
 
   state.hand.forEach(c => {
@@ -1343,7 +1620,7 @@ function endTurn() {
     document.getElementById("log").innerText = "🌊 SUIRYŪDAN NO JUTSU ! Le Dragon Aqueux percute violemment Naruto !";
 
     TimerManager.set(() => {
-      if (!isGameOver) hitPlayer(state.enemy.channelSpellDmg || 28);
+      if (!isGameOver) hitPlayer(state.enemy.channelSpellDmg || 28, { fromEnemy: true, attacker: state.enemy });
     }, 350);
   }
 
@@ -1377,7 +1654,7 @@ function endTurn() {
     TimerManager.set(() => {
       if (isGameOver) return;
       spawnVFX("slash", "naruto-box");
-      hitPlayer(d);
+      hitPlayer(d, { fromEnemy: true, attacker: state.enemy });
       AudioEngine.play("slash", { pitchMult: 1 + i * 0.06 });
     }, i * 160);
   });
@@ -1416,11 +1693,19 @@ function endTurn() {
     }
 
     state.player.shield = 0;
-    state.player.chakra = state.player.maxChakra;
+    state.player.chakra = state.player.maxChakra + (state.player.nextTurnChakraBonus || 0);
+    if (state.player.nextTurnChakraBonus > 0) {
+      spawnFloatingText("naruto-box", `+${state.player.nextTurnChakraBonus} Chakra (Poids retirés)`, "heal");
+      state.player.nextTurnChakraBonus = 0;
+    }
     state.player.cardsPlayedThisTurn = 0;
     state.player.taijutsuPlayedThisTurn = 0;
     state.player.objectsPlayedThisTurn = 0;
     state.player.nextAttackFree = false;
+    state.player.lastCardTypeThisTurn = null;
+    state.player.chainReturnUsedThisTurn = false;
+    state.player.sacrificeMode = false;
+    if (state.enemy) state.enemy.weakened = 0;
     state.enemy.turnCount++;
 
     if (typeof SummonAllySystem !== "undefined" && SummonAllySystem.onTurnStart) SummonAllySystem.onTurnStart();
@@ -1515,10 +1800,27 @@ function computeCardPreviewStats(card) {
     if (state.player.willOfFire && state.player.hp <= Math.floor(state.player.maxHp / 2)) {
       effectiveDmg += cfg.willOfFireBonus || 4;
     }
+    if (card.scaleExhaustedCount) {
+      effectiveDmg += (state.exhausted ? state.exhausted.length : 0) * card.scaleExhaustedCount;
+    }
+    if (card.vanguardBonusDmg && state.player.stance === "vanguard") {
+      effectiveDmg += card.vanguardBonusDmg;
+    }
     if (card.type === "taijutsu" && state.player.taijutsuBonus) effectiveDmg += state.player.taijutsuBonus;
     effectiveDmg += getRelicLowHpAttackBonus() + getRelicHeavyCostAttackBonus(card);
     if (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && RoguelikeMode.getEvolvedRelicAttackBonus) {
       effectiveDmg += RoguelikeMode.getEvolvedRelicAttackBonus();
+    }
+    if (state.player.overheatBonus > 0) {
+      effectiveDmg += state.player.overheatBonus;
+    }
+    if (state.player.stance === "vanguard") {
+      effectiveDmg = Math.round(effectiveDmg * 1.25);
+    } else if (state.player.stance === "retreat") {
+      effectiveDmg = Math.max(1, effectiveDmg - 2);
+    }
+    if (state.enemy && state.enemy.marked) {
+      effectiveDmg = Math.round(effectiveDmg * 1.5);
     }
   }
 
@@ -1530,8 +1832,10 @@ function computeCardPreviewStats(card) {
     const finisherShield = (card.finisher && state.player.cardsPlayedThisTurn >= cfg.finisherMinCards)
       ? (cfg.finisherBonusShield || 5)
       : 0;
-    const reduction = baseShield > 0 ? (state.player.resonance || 0) : 0;
-    effectiveShield = Math.max(0, baseShield + sealShieldBonus + comboShieldBonus + finisherShield - reduction);
+    const stanceShieldBonus = baseShield > 0 && state.player.stance === "retreat" ? 3 : 0;
+    const overheatShieldBonus = baseShield > 0 ? (state.player.overheatBonus || 0) : 0;
+    const reduction = baseShield > 0 ? ((state.player.resonance || 0) + (state.player.nextShieldPenalty || 0)) : 0;
+    effectiveShield = Math.max(0, baseShield + sealShieldBonus + stanceShieldBonus + overheatShieldBonus + comboShieldBonus + finisherShield - reduction);
   }
 
   return { baseDmg, effectiveDmg, baseShield, effectiveShield, effectiveCost };
@@ -1570,7 +1874,8 @@ function renderHand() {
   state.hand.forEach((card, i) => {
     const el = document.createElement("div");
     const rarityKey = card.isCurse ? "curse" : (card.rarity || "common");
-    el.className = `card card-${card.type} rarity-${rarityKey} ${card.upgraded ? "card-upgraded" : ""} ${card.isCurse ? "card-curse" : ""}`;
+    const canSac = !!(state.player.sacrificeMode && !card.isCurse);
+    el.className = `card card-${card.type} rarity-${rarityKey} ${card.upgraded ? "card-upgraded" : ""} ${card.isCurse ? "card-curse" : ""} ${canSac ? "sacrifice-selectable" : ""}`;
     el.onclick = () => playCard(i);
 
     const preview = computeCardPreviewStats(card);
@@ -1587,6 +1892,15 @@ function renderHand() {
     if (card.sacrificeAllClones) extraBadge = `<span class="badge-tag">Sacrifice Tout</span>`;
     if (card.purgeHandCurses) extraBadge = `<span class="badge-tag">Dissipation</span>`;
     if (card.lowHpDouble) extraBadge = `<span class="badge-tag">Rage &le;50%</span>`;
+    if (card.element === "katon") extraBadge = `<span class="badge-tag badge-katon">🔥 Katon</span>`;
+    if (card.element === "raiton") extraBadge = `<span class="badge-tag badge-raiton">⚡ Raiton</span>`;
+    if (card.setStance === "vanguard") extraBadge = `<span class="badge-tag badge-vanguard">⚔️ Avant-garde</span>`;
+    if (card.setStance === "retreat") extraBadge = `<span class="badge-tag badge-retreat">🛡️ Repli</span>`;
+    if (card.aoe) extraBadge = `<span class="badge-tag badge-aoe">🌪️ Zone (AoE)</span>`;
+    if (card.multiHitBase) {
+      const hc = Math.min(card.maxMultiHits || 8, card.multiHitBase + (card.multiHitPerClone || 0) * (state.player.clones || 0));
+      extraBadge = `<span class="badge-tag">${hc}×${preview.effectiveDmg}</span>`;
+    }
     if (card.isCurse) extraBadge = `<span class="badge-tag badge-curse">Fléau</span>`;
     const sealBadge = card.seal ? `<span class="seal-stamp-badge" title="${card.seal.name} : ${card.seal.desc}">${card.seal.icon} ${card.seal.name.split(" (")[0]}</span>` : "";
 
@@ -1639,7 +1953,12 @@ function updateUI() {
   const nextMove = activePattern[(state.enemy.turnCount - 1) % activePattern.length];
   const intentEl = document.getElementById("enemy-intent");
   if (intentEl) {
-    const incomingRaw = nextMove.multiHit ? (nextMove.multiHit * (nextMove.hitDmg || 0)) : (nextMove.dmg || 0);
+    const hitsCount = nextMove.multiHit ? nextMove.multiHit : (nextMove.dmg ? 1 : 0);
+    const perHitRaw = nextMove.multiHit ? (nextMove.hitDmg || 0) : (nextMove.dmg || 0);
+    const wk = (state.enemy && state.enemy.weakened) || 0;
+    const vgExtra = state.player.stance === "vanguard" ? 2 : 0;
+    const adjustedPerHit = perHitRaw > 0 ? Math.max(1, perHitRaw - wk) + vgExtra : 0;
+    const incomingRaw = hitsCount * adjustedPerHit;
     if (incomingRaw > 0) {
       const netHpLoss = Math.max(0, incomingRaw - (state.player.shield || 0));
       intentEl.innerHTML = `Prépare : ${nextMove.intent} <span class="intent-net-tag ${netHpLoss === 0 ? 'net-blocked' : 'net-danger'}">(${netHpLoss === 0 ? 'Bloqué' : `-${netHpLoss} PV nets`})</span>`;
@@ -1649,6 +1968,7 @@ function updateUI() {
   }
 
   if (typeof Forest !== "undefined" && Forest.render) Forest.render();
+  if (typeof renderOverheatButton === "function") renderOverheatButton();
   updateCounters();
 }
 

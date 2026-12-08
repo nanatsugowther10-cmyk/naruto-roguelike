@@ -128,10 +128,13 @@ try {
         const displayedCost = costEl ? Number(costEl.textContent.trim()) : (handCard ? handCard.cost : 0);
         const cloneReq = handCard && handCard.cloneCost ? handCard.cloneCost : 0;
         const needAnyClone = !!(handCard && handCard.sacrificeAllClones);
-        const canAfford = !Number.isNaN(displayedCost)
-          && curChakra >= displayedCost
-          && curClones >= cloneReq
-          && (!needAnyClone || curClones > 0);
+        const inSacMode = !!(typeof state !== "undefined" && state.player && state.player.sacrificeMode);
+        const canAfford = inSacMode
+          ? !!(handCard && !handCard.isCurse)
+          : (!Number.isNaN(displayedCost)
+            && curChakra >= displayedCost
+            && curClones >= cloneReq
+            && (!needAnyClone || curClones > 0));
 
         c.classList.toggle("card-playable", canAfford);
         c.classList.toggle("card-unplayable", !canAfford);
@@ -226,6 +229,53 @@ try {
         } else {
           intentEl.classList.add("intent-buff");
         }
+      }
+
+      const pRow = document.querySelector("#naruto-box .status-pills-row");
+      if (pRow && typeof state !== "undefined" && state.player) {
+        let stanceEl = $("player-stance-badge");
+        if (!stanceEl) {
+          stanceEl = document.createElement("span");
+          stanceEl.id = "player-stance-badge";
+          stanceEl.className = "stance-pill";
+          pRow.appendChild(stanceEl);
+        }
+        const st = state.player.stance || "neutral";
+        stanceEl.className = `stance-pill stance-${st}`;
+        if (st === "vanguard") {
+          stanceEl.textContent = "⚔️ Avant-garde";
+          stanceEl.title = "Posture Avant-garde : +25% dégâts sur tes attaques, mais tu subis +2 dégâts sur chaque coup ennemi.";
+          stanceEl.style.display = "inline-flex";
+        } else if (st === "retreat") {
+          stanceEl.textContent = "🛡️ Repli";
+          stanceEl.title = "Posture Repli : +3 Bouclier sur tes cartes défensives, mais -2 dégâts sur tes attaques.";
+          stanceEl.style.display = "inline-flex";
+        } else {
+          stanceEl.style.display = "none";
+        }
+      }
+
+      const eRow = document.querySelector("#enemy-box .status-pills-row");
+      if (eRow && typeof state !== "undefined" && state.enemy) {
+        let eStatusWrap = $("enemy-status-badges");
+        if (!eStatusWrap) {
+          eStatusWrap = document.createElement("span");
+          eStatusWrap.id = "enemy-status-badges";
+          eStatusWrap.style.display = "inline-flex";
+          eStatusWrap.style.gap = "6px";
+          eRow.appendChild(eStatusWrap);
+        }
+        const parts = [];
+        if (state.enemy.burn > 0) {
+          parts.push(`<span class="ft-pill has-burn" title="Brûlure (${state.enemy.burn}) : subit ${state.enemy.burn} dégâts en fin de tour. Joue un Raiton pour déclencher Orage Kirin !">🔥 Brûlure ${state.enemy.burn}</span>`);
+        }
+        if (state.enemy.marked) {
+          parts.push(`<span class="ft-pill has-mark" title="Marque Sharingan : la prochaine attaque contre cette cible inflige +50% dégâts.">👁️ +50%</span>`);
+        }
+        if (state.enemy.weakened > 0) {
+          parts.push(`<span class="ft-pill has-weak" title="Affaibli : attaque ennemie réduite de -${state.enemy.weakened} dégâts ce tour.">⚡ -${state.enemy.weakened} ATK</span>`);
+        }
+        eStatusWrap.innerHTML = parts.join("");
       }
 
       syncActionKeyHints();
