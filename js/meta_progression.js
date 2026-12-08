@@ -112,6 +112,80 @@ const ShinobiMetaXP = {
       unlockCardIds: ["sasuke_chidori", "sasuke_chidori_nagashi", "sasuke_flamme_dragon", "sasuke_anticipation"]
     },
 
+    // --- RELIQUES DE DÉPART (Bandeau de Konoha gratuit de base) ---
+    {
+      id: "srelic_rouleau",
+      category: "relics",
+      icon: "📜",
+      title: "Relique : Rouleau du 1er Hokage",
+      cost: 70,
+      desc: "Débloque en relique de départ : +1 Chakra au Tour 1 de chaque combat.",
+      unlockStarterRelicId: "rouleau"
+    },
+    {
+      id: "srelic_gourde",
+      category: "relics",
+      icon: "🗡️",
+      title: "Relique : Poche de Shurikens Lestée",
+      cost: 80,
+      desc: "Débloque en relique de départ : tes Clones gagnent +2 DMG (max +6) quand tu subis des dégâts.",
+      unlockStarterRelicId: "gourde"
+    },
+    {
+      id: "srelic_ramen",
+      category: "relics",
+      icon: "🍜",
+      title: "Relique : Bol de Ramen Ichiraku",
+      cost: 60,
+      desc: "Débloque en relique de départ : récupère +6 PV après chaque combat d'Élite ou de Boss.",
+      unlockStarterRelicId: "relic_ramen"
+    },
+    {
+      id: "srelic_fumigene",
+      category: "relics",
+      icon: "💨",
+      title: "Relique : Fumigène Tactique",
+      cost: 90,
+      desc: "Débloque en relique de départ : +6 Bouclier au Tour 1 et +1 carte piochée au Tour 1.",
+      unlockStarterRelicId: "relic_fumigene"
+    },
+    {
+      id: "srelic_clochette",
+      category: "relics",
+      icon: "🔔",
+      title: "Relique : Clochette de Concentration",
+      cost: 100,
+      desc: "Débloque en relique de départ : réduit de 1 le coût des cartes retenues en main.",
+      unlockStarterRelicId: "relic_clochette"
+    },
+    {
+      id: "srelic_bandeau_raye",
+      category: "relics",
+      icon: "🩸",
+      title: "Relique : Bandeau Rayé d'Itachi",
+      cost: 120,
+      desc: "Débloque en relique de départ : +1 dégâts sur tous tes Clones en fin de tour.",
+      unlockStarterRelicId: "relic_bandeau_raye"
+    },
+    {
+      id: "srelic_parchemin_elements",
+      category: "relics",
+      icon: "🌀",
+      title: "Relique : Parchemin des Cinq Éléments",
+      cost: 130,
+      desc: "Débloque en relique de départ : +2 dégâts sur tes techniques élémentaires et attaques.",
+      unlockStarterRelicId: "relic_parchemin_elements"
+    },
+    {
+      id: "srelic_griffe_kyubi",
+      category: "relics",
+      icon: "🦊",
+      title: "Relique : Griffe du Renard à Neuf Queues",
+      cost: 140,
+      desc: "Débloque en relique de départ : +3 dégâts lorsque tes PV sont à 50% ou moins.",
+      unlockStarterRelicId: "relic_griffe_kyubi"
+    },
+
     // --- CONTENU ROGUELIKE ---
     {
       id: "rl_blessed_curses",
@@ -357,6 +431,14 @@ const ShinobiMetaXP = {
     return st.purchasedIds.includes(item.id);
   },
 
+  isStarterRelicUnlocked(relicId) {
+    const st = this.loadState();
+    if (st.unlockAllTest || relicId === "bandeau") return true;
+    const item = this.SHOP_ITEMS.find(x => x.unlockStarterRelicId === relicId);
+    if (!item) return true;
+    return st.purchasedIds.includes(item.id);
+  },
+
   isRelicUnlocked(relicOrId) {
     const st = this.loadState();
     if (st.unlockAllTest) return true;
@@ -437,6 +519,7 @@ const ShinobiMetaXP = {
       { id: "all", label: `Tout (${this.SHOP_ITEMS.length})` },
       { id: "heroes", label: "🥷 Héros (3)" },
       { id: "allies", label: "🤝 Compagnons (3)" },
+      { id: "relics", label: "🏺 Reliques (8)" },
       { id: "packs", label: "🎴 Packs Cartes (5)" },
       { id: "roguelike", label: "🌀 Roguelike (3)" },
       { id: "achievements", label: `🏅 Hauts Faits (${achCount}/${achTotal})` }
@@ -497,7 +580,15 @@ const ShinobiMetaXP = {
         pack_lee_gates:     { src: "assets/cards/card_lee_lotus_recto.webp", isSilhouetteType: false },
         pack_tenten_arsenal:{ src: "assets/cards/card_tenten_barrage.webp", isSilhouetteType: false },
         pack_sasuke_raiton: { src: "assets/cards/card_sasuke_chidori.webp", isSilhouetteType: false },
-        rl_blessed_curses:  { src: "assets/relics/relic_masque_anbu.png", isSilhouetteType: true },
+        srelic_rouleau:            { src: "assets/relics/relic_rouleau.png", isSilhouetteType: true },
+        srelic_gourde:             { src: "assets/relics/relic_gourde.png", isSilhouetteType: true },
+        srelic_ramen:              { src: "assets/relics/relic_ramen.png", isSilhouetteType: true },
+        srelic_fumigene:           { src: "assets/relics/relic_fumigene.png", isSilhouetteType: true },
+        srelic_clochette:          { src: "assets/relics/relic_clochette.png", isSilhouetteType: true },
+        srelic_bandeau_raye:       { src: "assets/relics/relic_bandeau_raye.png", isSilhouetteType: true },
+        srelic_parchemin_elements: { src: "assets/relics/relic_parchemin_elements.png", isSilhouetteType: true },
+        srelic_griffe_kyubi:       { src: "assets/relics/relic_griffe_kyubi.png", isSilhouetteType: true },
+        rl_blessed_curses:         { src: "assets/relics/relic_masque_anbu.png", isSilhouetteType: true },
         rl_seal_senpo:      { src: "assets/map/node_fuinjutsu.png", isSilhouetteType: false },
         rl_scroll_slot3:    { src: "assets/ui/ui_scroll_draw.png", isSilhouetteType: false }
       };

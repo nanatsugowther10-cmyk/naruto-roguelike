@@ -180,7 +180,7 @@ const JutsuFlow = {
       tooltipTxt = this.abilityCooldown > 0
         ? `Ouverture des Portes (Rock Lee) : recharge (${this.abilityCooldown} tour${this.abilityCooldown > 1 ? "s" : ""}).`
         : `Ouverture des Portes (Rock Lee) : attaque Taijutsu gratuite infligeant ${dmg} dégâts (CD 3t).`;
-      iconHtml = `<span class="medallion-hero-glyph">🥋</span>`;
+      iconHtml = `<img class="medallion-img" src="assets/ui/ui_btn_lee_gates.png" alt="Portes" onerror="this.style.display='none'">`;
     } else if (hero.id === "tenten") {
       isDisabled = this.abilityCooldown > 0 || locked;
       badgeTxt = this.abilityCooldown > 0 ? `${this.abilityCooldown}t` : "+1 Obj";
@@ -188,7 +188,7 @@ const JutsuFlow = {
       tooltipTxt = this.abilityCooldown > 0
         ? `Déploiement de Parchemin (Tenten) : recharge (${this.abilityCooldown} tour${this.abilityCooldown > 1 ? "s" : ""}).`
         : "Déploiement de Parchemin (Tenten) : crée en main 1 carte Objet éphémère à coût 0 (CD 3t).";
-      iconHtml = `<span class="medallion-hero-glyph">📜</span>`;
+      iconHtml = `<img class="medallion-img" src="assets/ui/ui_btn_tenten_arsenal.png" alt="Arsenal" onerror="this.style.display='none'">`;
     } else if (hero.id === "sasuke") {
       isDisabled = this.abilityCooldown > 0 || locked;
       badgeTxt = this.abilityCooldown > 0 ? `${this.abilityCooldown}t` : "Copie";
@@ -196,7 +196,7 @@ const JutsuFlow = {
       tooltipTxt = this.abilityCooldown > 0
         ? `Anticipation Sharingan (Sasuke) : recharge (${this.abilityCooldown} tour${this.abilityCooldown > 1 ? "s" : ""}).`
         : "Anticipation Sharingan (Sasuke) : copie en main la dernière attaque ennemie sous forme de technique temporaire (CD 3t).";
-      iconHtml = `<span class="medallion-hero-glyph">👁️</span>`;
+      iconHtml = `<img class="medallion-img" src="assets/ui/ui_btn_sasuke_sharingan.png" alt="Sharingan" onerror="this.style.display='none'">`;
     }
 
     btn.disabled = isDisabled;

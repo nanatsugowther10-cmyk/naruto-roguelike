@@ -3275,3 +3275,193 @@ body > #deck-info .pile-btn.scroll-pile-btn {
 .run-history-details summary { cursor: pointer; font-weight: 800; color: #e2e8f0; }
 .run-history-list { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; max-height: 120px; overflow-y: auto; }
 .run-hist-row { display: flex; justify-content: space-between; gap: 8px; padding: 3px 6px; border-radius: 6px; background: rgba(15, 23, 42, 0.72); color: #cbd5e1; }
+
+
+/* ---- UI Overhaul v3.7 : Fix Z-Index + Map Drag-to-Pan (Sans Scrollbar) + Thème Naruto (Bois/Parchemin/Or/Vermillon) ---- */
+
+/* 1. Hiérarchie Z-Index propre (Options & Boutique toujours au-dessus du Menu Principal) */
+#main-menu {
+  z-index: 900 !important;
+}
+
+#settings-modal,
+#shinobi-reputation-modal,
+#dev-console-modal,
+#rl-resume-confirm-modal {
+  z-index: 1250 !important;
+}
+
+/* 2. Carte Parchemin : Zéro scrollbar native, Drag-to-Pan fluide & Nœuds compacts responsives */
+.rl-map-scroll-viewport {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.rl-map-scroll-viewport::-webkit-scrollbar {
+  display: none !important;
+}
+
+.rl-map-scroll-viewport.is-dragging {
+  cursor: grabbing !important;
+}
+
+.rl-parchment-map-box {
+  max-width: min(calc(980px * var(--u)), 94vw) !important;
+  max-height: min(calc(860px * var(--u)), 92vh) !important;
+}
+
+.rl-parchment-map-box #rl-map-grid {
+  gap: calc(22px * var(--u)) !important;
+  padding: calc(18px * var(--u)) calc(12px * var(--u)) !important;
+}
+
+.rl-parchment-map-box .rl-node-btn {
+  width: calc(114px * var(--u)) !important;
+  min-width: calc(104px * var(--u)) !important;
+  max-width: calc(134px * var(--u)) !important;
+  min-height: calc(92px * var(--u)) !important;
+  padding: calc(7px * var(--u)) calc(8px * var(--u)) !important;
+  border-radius: calc(10px * var(--u)) !important;
+  gap: calc(3px * var(--u)) !important;
+}
+
+.rl-parchment-map-box .rl-node-btn img {
+  width: calc(44px * var(--u)) !important;
+  height: calc(44px * var(--u)) !important;
+}
+
+.rl-parchment-map-box .rl-node-label {
+  font-size: calc(12px * var(--u)) !important;
+}
+
+.rl-parchment-map-box .rl-node-mutator {
+  font-size: calc(10px * var(--u)) !important;
+  padding: 1px 5px !important;
+}
+
+/* 3. Thème Naruto (Bois Laqué / Parchemin / Or & Vermillon) : Sélecteur & Boutique du Village */
+.rl-split-setup-box,
+.village-shop-box {
+  background:
+    linear-gradient(180deg, rgba(18, 12, 9, 0.9) 0%, rgba(14, 10, 8, 0.84) 50%, rgba(12, 8, 6, 0.94) 100%),
+    url("assets/ui/bg_expedition_desk.webp") center / cover no-repeat !important;
+  border: 2px solid #c29b54 !important;
+  border-radius: calc(8px * var(--u)) !important;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.92), inset 0 0 36px rgba(0, 0, 0, 0.65) !important;
+}
+
+.rl-split-header {
+  border-bottom: 1.5px solid rgba(194, 155, 84, 0.42) !important;
+}
+
+.rl-split-header .event-badge,
+.village-shop-box .event-badge {
+  background: rgba(127, 29, 29, 0.55) !important;
+  border: 1px solid rgba(248, 113, 113, 0.55) !important;
+  color: #fde68a !important;
+}
+
+.rl-split-setup-box .rl-setup-label {
+  color: #fde68a !important;
+  border-bottom: 1px solid rgba(185, 28, 28, 0.55);
+  padding-bottom: 3px;
+  margin-bottom: 7px !important;
+  letter-spacing: 0.08em;
+}
+
+.rl-split-right {
+  background: linear-gradient(180deg, rgba(24, 17, 12, 0.86) 0%, rgba(14, 10, 8, 0.92) 100%) !important;
+  border: 1.5px solid rgba(194, 155, 84, 0.42) !important;
+  border-radius: calc(6px * var(--u)) !important;
+}
+
+.rl-hero-tile,
+.rl-relic-tile,
+.rl-pill-choice,
+.rl-prev-relic-card,
+.rl-prev-rules-card,
+.vshop-item-card {
+  background: rgba(20, 14, 10, 0.9) !important;
+  border-color: rgba(168, 132, 74, 0.38) !important;
+  border-radius: calc(6px * var(--u)) !important;
+}
+
+.rl-hero-tile.selected,
+.rl-relic-tile.selected,
+.rl-pill-choice.selected {
+  border-color: #f59e0b !important;
+  background: linear-gradient(180deg, rgba(127, 29, 29, 0.45), rgba(34, 21, 12, 0.95)) !important;
+  box-shadow: 0 0 16px rgba(245, 158, 11, 0.45) !important;
+}
+
+.rl-relic-tile {
+  position: relative;
+}
+
+.rl-relic-tile.locked {
+  opacity: 0.58;
+  cursor: not-allowed;
+}
+
+.rl-tile-lock-sm {
+  position: absolute;
+  bottom: 2px;
+  right: 3px;
+  font-size: 11px;
+  filter: drop-shadow(0 1px 3px #000);
+}
+
+/* Halo de Chakra dynamique par Héros */
+.rl-prev-hero-art.hero-halo-naruto { background: radial-gradient(ellipse at bottom, rgba(249, 115, 22, 0.4) 0%, transparent 70%) !important; }
+.rl-prev-hero-art.hero-halo-lee    { background: radial-gradient(ellipse at bottom, rgba(34, 197, 94, 0.4) 0%, transparent 70%) !important; }
+.rl-prev-hero-art.hero-halo-tenten { background: radial-gradient(ellipse at bottom, rgba(234, 179, 8, 0.4) 0%, transparent 70%) !important; }
+.rl-prev-hero-art.hero-halo-sasuke { background: radial-gradient(ellipse at bottom, rgba(239, 68, 68, 0.45) 0%, transparent 70%) !important; }
+
+/* Bouton Défi du Jour façon Cachet Mission Rang S (Vermillon & Or) */
+.rl-daily-btn {
+  padding: calc(8px * var(--u)) calc(14px * var(--u)) !important;
+  font-size: calc(13px * var(--u)) !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.05em;
+  border-radius: calc(6px * var(--u)) !important;
+  border: 1.5px solid #f59e0b !important;
+  color: #fef3c7 !important;
+  background: linear-gradient(135deg, #991b1b 0%, #450a0a 100%) !important;
+  box-shadow: 0 4px 14px rgba(153, 27, 27, 0.55) !important;
+}
+
+/* Bouton Lancer l'Expédition façon Plaque Bandeau Frontal (Or & Acier, fini le vert générique) */
+.rl-launch-run-btn {
+  border-radius: calc(6px * var(--u)) !important;
+  border: 2px solid #fde68a !important;
+  background: linear-gradient(180deg, #b45309 0%, #7c2d12 58%, #451a03 100%) !important;
+  color: #fffbeb !important;
+  box-shadow: 0 0 20px rgba(245, 158, 11, 0.4), 0 6px 16px rgba(0, 0, 0, 0.75) !important;
+}
+
+.rl-launch-run-btn:hover {
+  filter: brightness(1.12);
+  transform: translateY(-2px);
+}
+
+/* Aperçu de la vraie carte au survol du Deck de départ */
+.rl-deck-chip {
+  cursor: help;
+  transition: border-color 0.14s ease, color 0.14s ease;
+}
+
+.rl-deck-chip:hover {
+  border-color: #f59e0b !important;
+  color: #fde68a !important;
+}
+
+#rl-deck-card-popover {
+  position: fixed;
+  z-index: 2000;
+  display: none;
+  pointer-events: none;
+  filter: drop-shadow(0 14px 28px rgba(0, 0, 0, 0.92));
+}

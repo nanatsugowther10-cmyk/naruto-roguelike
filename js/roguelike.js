@@ -1241,15 +1241,15 @@ const RoguelikeMode = {
       const duoPartner = heroDuo && typeof SUMMON_ALLIES_POOL !== "undefined" ? SUMMON_ALLIES_POOL.find(a => a.id === heroDuo.allyId) : null;
       const hStats = (meta.heroStats && meta.heroStats[hero.id]) || { wins: 0, bestRank: -1, bestScore: 0 };
 
-      // Compte les cartes de départ groupées
+      // Compte les cartes de départ groupées (avec id pour aperçu visuel au survol)
       const deckCounts = {};
       (hero.startingDeckIds || []).forEach(cid => {
         const cObj = typeof CARDS_POOL !== "undefined" ? CARDS_POOL.find(c => c.id === cid) : null;
-        const label = cObj ? cObj.name : cid;
-        deckCounts[label] = (deckCounts[label] || 0) + 1;
+        if (!deckCounts[cid]) deckCounts[cid] = { id: cid, name: cObj ? cObj.name : cid, cnt: 0 };
+        deckCounts[cid].cnt += 1;
       });
-      const deckSummaryHtml = Object.entries(deckCounts)
-        .map(([name, cnt]) => `<span class="rl-deck-chip">${cnt}× ${name}</span>`)
+      const deckSummaryHtml = Object.values(deckCounts)
+        .map(d => `<span class="rl-deck-chip" data-card-id="${d.id}">${d.cnt}× ${d.name}</span>`)
         .join("");
 
       const relicImgHtml = relic && relic.img
@@ -1258,7 +1258,7 @@ const RoguelikeMode = {
 
       preview.innerHTML = `
         <div class="rl-prev-hero-stage">
-          <div class="rl-prev-hero-art">
+          <div class="rl-prev-hero-art hero-halo-${hero.id}">
             <img id="rl-prev-hero-sprite" class="rl-prev-hero-sprite" alt="${hero.name}">
           </div>
           <div class="rl-prev-hero-info">
@@ -1307,6 +1307,36 @@ const RoguelikeMode = {
       if (sp && typeof resolveImgSrc === "function") {
         resolveImgSrc(sp, hero.sprite || "naruto.png", hero.icon);
       }
+
+      // Aperçu de la vraie carte au survol des puces du Deck de départ
+      let pop = document.getElementById("rl-deck-card-popover");
+      if (!pop) {
+        pop = document.createElement("div");
+        pop.id = "rl-deck-card-popover";
+        document.body.appendChild(pop);
+      }
+      preview.querySelectorAll(".rl-deck-chip[data-card-id]").forEach(chip => {
+        chip.onmouseenter = (ev) => {
+          const cid = chip.dataset.cardId;
+          const cObj = typeof CARDS_POOL !== "undefined" ? CARDS_POOL.find(c => c.id === cid) : null;
+          if (!cObj) return;
+          pop.innerHTML = `<div class="card card-${cObj.type || "attaque"}" style="pointer-events:none;transform:none;margin:0;">
+            <div class="card-top"><span class="card-title">${cObj.name}</span><span class="card-cost">${cObj.cost}</span></div>
+            <div class="card-art"><img class="card-img-el" alt=""><span class="card-art-placeholder">${cObj.icon || "🎴"}</span></div>
+            <div class="card-desc">${cObj.desc || ""}</div>
+            <div class="card-tag">${cObj.type || ""}</div>
+          </div>`;
+          const im = pop.querySelector("img");
+          if (im && typeof resolveImgSrc === "function") resolveImgSrc(im, cObj.img, cObj.icon);
+          const rect = chip.getBoundingClientRect();
+          pop.style.left = `${Math.min(window.innerWidth - 220, Math.max(12, rect.left))}px`;
+          pop.style.top = `${Math.max(12, rect.top - 265)}px`;
+          pop.style.display = "block";
+        };
+        chip.onmouseleave = () => {
+          pop.style.display = "none";
+        };
+      });
     };
 
     const renderChoices = () => {
@@ -1332,6 +1362,7 @@ const RoguelikeMode = {
           if (im && typeof resolveImgSrc === "function") resolveImgSrc(im, hero.sprite || "naruto.png", hero.icon);
           tile.onclick = () => {
             if (!unlocked) return;
+            if (typeof AudioEngine !== "undefined" && AudioEngine.play) AudioEngine.play("block");
             this.selectedHeroId = hero.id;
             renderChoices();
           };
@@ -1343,14 +1374,19 @@ const RoguelikeMode = {
       if (relicsBox && typeof RELICS_POOL !== "undefined") {
         relicsBox.replaceChildren();
         RELICS_POOL.filter(r => !r.blessedCurse).forEach(relic => {
+          const unlocked = typeof ShinobiMetaXP === "undefined" || !ShinobiMetaXP.isStarterRelicUnlocked || ShinobiMetaXP.isStarterRelicUnlocked(relic.id);
+          if (!unlocked && this.selectedStarterRelicId === relic.id) this.selectedStarterRelicId = "bandeau";
           const tile = document.createElement("button");
           tile.type = "button";
-          tile.className = "rl-relic-tile" + (this.selectedStarterRelicId === relic.id ? " selected" : "");
-          tile.title = `${relic.name} — ${relic.desc}`;
-          tile.innerHTML = relic.img
-            ? `<img src="assets/relics/${relic.img}" alt="${relic.name}">`
-            : `<span>${relic.icon || "🏺"}</span>`;
+          tile.disabled = !unlocked;
+          tile.className = "rl-relic-tile" + (this.selectedStarterRelicId === relic.id ? " selected" : "") + (!unlocked ? " locked" : "");
+          tile.title = unlocked ? `${relic.name} — ${relic.desc}` : `${relic.name} (À débloquer dans la Boutique du Village)`;
+          tile.innerHTML = (relic.img
+            ? `<img class="${unlocked ? "" : "vshop-silhouette"}" src="assets/relics/${relic.img}" alt="${relic.name}">`
+            : `<span>${relic.icon || "🏺"}</span>`) + (!unlocked ? '<span class="rl-tile-lock-sm">🔒</span>' : '');
           tile.onclick = () => {
+            if (!unlocked) return;
+            if (typeof AudioEngine !== "undefined" && AudioEngine.play) AudioEngine.play("block");
             this.selectedStarterRelicId = relic.id;
             renderChoices();
           };
@@ -1371,6 +1407,7 @@ const RoguelikeMode = {
           pill.innerText = unlocked ? `${r.rank} · ${r.title}` : `🔒 ${r.title}`;
           pill.onclick = () => {
             if (!unlocked) return;
+            if (typeof AudioEngine !== "undefined" && AudioEngine.play) AudioEngine.play("block");
             this.selectedRank = r.rank;
             renderChoices();
           };
@@ -1388,6 +1425,7 @@ const RoguelikeMode = {
           pill.title = mod.desc;
           pill.innerText = mod.name;
           pill.onclick = () => {
+            if (typeof AudioEngine !== "undefined" && AudioEngine.play) AudioEngine.play("block");
             this.selectedModifierId = mod.id;
             renderChoices();
           };
@@ -2196,14 +2234,69 @@ const RoguelikeMode = {
 
     renderFusion();
     modal.style.display = "flex";
+    this.bindMapDragPan(modal);
     requestAnimationFrame(() => {
-      this.drawMapInkLines(modal, selectableIds);
-      const vp = modal.querySelector("#rl-map-scroll-viewport");
-      const firstAvail = modal.querySelector(".rl-node-btn.available");
-      if (vp && firstAvail) {
-        firstAvail.scrollIntoView({ behavior: "smooth", block: "center" });
-      }
+      requestAnimationFrame(() => {
+        this.drawMapInkLines(modal, selectableIds);
+        const vp = modal.querySelector("#rl-map-scroll-viewport");
+        if (!vp) return;
+        const firstAvail = modal.querySelector(".rl-node-btn.available");
+        if (firstAvail) {
+          const vpRect = vp.getBoundingClientRect();
+          const nRect = firstAvail.getBoundingClientRect();
+          const targetTop = vp.scrollTop + (nRect.top - vpRect.top) - (vp.clientHeight * 0.52) + (nRect.height / 2);
+          vp.scrollTop = Math.max(0, Math.min(vp.scrollHeight - vp.clientHeight, targetTop));
+        } else {
+          vp.scrollTop = vp.scrollHeight;
+        }
+      });
     });
+  },
+
+  bindMapDragPan(modal) {
+    const vp = modal.querySelector("#rl-map-scroll-viewport");
+    if (!vp || vp.dataset.dragBound) return;
+    vp.dataset.dragBound = "1";
+    let isDown = false;
+    let startY = 0;
+    let startScroll = 0;
+    let moved = false;
+
+    const onDown = (clientY) => {
+      isDown = true;
+      moved = false;
+      startY = clientY;
+      startScroll = vp.scrollTop;
+      vp.classList.add("is-dragging");
+    };
+    const onMove = (clientY) => {
+      if (!isDown) return;
+      const dy = clientY - startY;
+      if (Math.abs(dy) > 6) moved = true;
+      vp.scrollTop = startScroll - dy;
+    };
+    const onUp = () => {
+      if (!isDown) return;
+      isDown = false;
+      vp.classList.remove("is-dragging");
+      if (moved) {
+        vp.dataset.justDragged = "1";
+        setTimeout(() => { vp.dataset.justDragged = ""; }, 80);
+      }
+    };
+
+    vp.addEventListener("mousedown", (e) => { if (e.button === 0) onDown(e.clientY); });
+    window.addEventListener("mousemove", (e) => onMove(e.clientY));
+    window.addEventListener("mouseup", onUp);
+    vp.addEventListener("touchstart", (e) => { if (e.touches[0]) onDown(e.touches[0].clientY); }, { passive: true });
+    vp.addEventListener("touchmove", (e) => { if (e.touches[0]) onMove(e.touches[0].clientY); }, { passive: true });
+    vp.addEventListener("touchend", onUp);
+    vp.addEventListener("click", (e) => {
+      if (vp.dataset.justDragged === "1") {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
   },
 
   drawMapInkLines(modal, selectableIds) {
@@ -3130,7 +3223,7 @@ const RoguelikeMode = {
     const mainMenu = document.getElementById("main-menu");
     if (mainMenu) {
       mainMenu.style.display = "flex";
-      mainMenu.style.zIndex = "999";
+      mainMenu.style.zIndex = "900";
     }
     if (typeof MenuController !== "undefined" && MenuController.backToRoot) {
       MenuController.backToRoot();
@@ -3357,7 +3450,7 @@ const RoguelikeMode = {
     const mainMenu = document.getElementById("main-menu");
     if (mainMenu) {
       mainMenu.style.display = "flex";
-      mainMenu.style.zIndex = "999";
+      mainMenu.style.zIndex = "900";
     }
     if (typeof MenuController !== "undefined" && MenuController.backToRoot) {
       MenuController.backToRoot();
