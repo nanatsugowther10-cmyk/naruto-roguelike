@@ -993,6 +993,7 @@ const STAGES = [
     title: "Étape 2/4 : Embuscade dans les Marais",
     sprite: "freres_demons.png",
     maxHp: 48,
+    strengthPerTurn: 1,
     bgClass: "bg-marais",
     pattern: [
       { intent: "Chaîne d'Acier (4x2 dmg)", multiHit: 2, hitDmg: 4 },
@@ -1005,6 +1006,8 @@ const STAGES = [
     title: "Étape 3/4 : Miroirs Démoniaques (Élite)",
     sprite: "haku.png",
     maxHp: 58,
+    rageOnHit: 1,
+    rageCapPerTurn: 4,
     bgClass: "bg-pont",
     pattern: [
       { intent: "Aiguilles Senbon (3x3 dmg) + 2 Fléaux", multiHit: 3, hitDmg: 3, addCurse: { key: "senbon", count: 2, message: "Haku crible ta pioche d'Aiguilles Senbon !" } },

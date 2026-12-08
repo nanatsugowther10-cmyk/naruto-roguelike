@@ -8,14 +8,14 @@ const FOREST_STAGES = [
     { name: 'Assaillant', icon: '🥷', maxHp: 36, pattern: [{ intent: 'Assaut · 8 dégâts', dmg: 8 }, { intent: 'Kunai · 6 dégâts', dmg: 6 }] },
     { name: 'Soutien', icon: '🛡️', maxHp: 28, medicHeal: 5, pattern: [{ intent: 'Protège son allié · 8 bouclier (+5 PV soin)', protect: 8 }, { intent: 'Shuriken · 4 dégâts (+5 PV soin)', dmg: 4 }] }] },
   { name: 'Équipe du Son', scroll: 'Terre', members: [
-    { name: 'Zaku', icon: '💨', maxHp: 38, pattern: [{ intent: 'Compression · 5 bouclier', shield: 5 }, { intent: 'Souffle · 11 dégâts, détruit les clones', dmg: 11, clearClones: true }] },
+    { name: 'Zaku', icon: '💨', maxHp: 38, vendettaStrength: 2, pattern: [{ intent: 'Compression · 5 bouclier', shield: 5 }, { intent: 'Souffle · 11 dégâts, détruit les clones', dmg: 11, clearClones: true }] },
     { name: 'Kin', icon: '🔔', maxHp: 26, pattern: [{ intent: 'Clochettes · ajoute une Distraction', distraction: true }, { intent: 'Senbon · 4 dégâts', dmg: 4 }] },
     { name: 'Dosu', icon: '🎵', maxHp: 34, pattern: [{ intent: 'Onde sonore · 5 dégâts', dmg: 5 }, { intent: 'Résonance · prochaine protection −4', resonance: true }] }] },
   { name: 'Équipe de la Pluie', scroll: 'Ciel', members: [
     { name: 'Oboro', icon: '🌧️', maxHp: 32, pattern: [{ intent: 'Genjutsu · 2 doubles protecteurs', decoys: 2 }, { intent: 'Attaque · 6 dégâts', dmg: 6 }] },
     { name: 'Kagari', icon: '🌧️', maxHp: 28, pattern: [{ intent: 'Kunai · 5 dégâts', dmg: 5 }, { intent: 'Attaque · 7 dégâts', dmg: 7 }] },
     { name: 'Mubi', icon: '🌧️', maxHp: 28, pattern: [{ intent: 'Attaque · 5 dégâts', dmg: 5 }, { intent: 'Garde · 7 bouclier', shield: 7 }] }] },
-  { name: 'Orochimaru', icon: '🐍', maxHp: 999, survival: 6, pattern: [
+  { name: 'Orochimaru', icon: '🐍', maxHp: 999, survival: 6, strengthEveryNTurns: 2, strengthOnUnbrokenChannel: 2, pattern: [
     { intent: 'Serpents · 10 dégâts', dmg: 10 },
     { intent: 'Étreinte · 14 dégâts', dmg: 14 },
     { intent: 'Assaut · 20 dégâts ; inflige 18 dégâts ce tour pour l’interrompre', dmg: 20, interrupt: 18 },
@@ -37,7 +37,7 @@ const EXAM_STAGES = [
       { intent: 'Couvre Kiba · 6 bouclier à son allié', protect: 6 },
       { intent: 'Assaut · 4 dégâts', dmg: 4 }] }
   ] },
-  { name: 'Neji Hyūga', round: 'Finale', icon: '👁️', maxHp: 96, pattern: [
+  { name: 'Neji Hyūga', round: 'Finale', icon: '👁️', maxHp: 96, strengthOnZeroCost: 1, zeroCostCapPerTurn: 2, pattern: [
     { intent: 'Jūken · 8 dégâts ; prochain tour : −1 chakra', dmg: 8, chakraSeal: 1 },
     { intent: 'Byakugan · 12 bouclier', shield: 12 },
     { intent: '64 Paumes · 4 × 4 dégâts ; inflige 16 dégâts ce tour pour interrompre', multiHit: 4, hitDmg: 4, interrupt: 16 }
@@ -130,6 +130,10 @@ const Forest = {
       burn: 0,
       marked: false,
       weakened: 0,
+      strength: 0,
+      rage: 0,
+      _vendettaTriggered: 0,
+      _zeroCostGainedThisTurn: 0,
       samehadaCharge: 0,
       turnCount: 1
     }));
@@ -161,7 +165,45 @@ const Forest = {
     const goal = STAGES[currentStageIndex].training;
     return goal && this.turns >= goal.turns && this.trainingChakra >= (goal.chakra || 0) && this.trainingBlocked >= (goal.blocked || 0);
   },
+  checkVendetta() {
+    if (!this.enemies || this.enemies.length < 2) return;
+    const deadCount = this.enemies.filter(x => x.hp <= 0).length;
+    if (deadCount <= 0) return;
+    this.enemies.forEach(e => {
+      if (e.hp > 0 && e.vendettaStrength > 0) {
+        const prev = e._vendettaTriggered || 0;
+        if (deadCount > prev) {
+          const gain = (deadCount - prev) * e.vendettaStrength;
+          e._vendettaTriggered = deadCount;
+          e.strength = (e.strength || 0) + gain;
+          if (typeof spawnFloatingText === 'function') {
+            spawnFloatingText('enemy-box', `🔥 ${e.name} +${gain} Force (Vendetta) !`, 'damage');
+          }
+          const logEl = document.getElementById('log');
+          if (logEl) logEl.innerText = `🔥 Vendetta ! ${e.name} gagne +${gain} Force permanente après la chute d'un allié !`;
+        }
+      }
+    });
+  },
+  onZeroCostPlayed() {
+    if (!this.active() || !this.enemies) return;
+    this.enemies.forEach(e => {
+      if (e.hp > 0 && e.strengthOnZeroCost > 0) {
+        const cap = e.zeroCostCapPerTurn || 2;
+        const cur = e._zeroCostGainedThisTurn || 0;
+        if (cur < cap) {
+          const gain = Math.min(e.strengthOnZeroCost, cap - cur);
+          e._zeroCostGainedThisTurn = cur + gain;
+          e.strength = (e.strength || 0) + gain;
+          if (typeof spawnFloatingText === 'function') {
+            spawnFloatingText('enemy-box', `👁️ ${e.name} +${gain} Force (${e._zeroCostGainedThisTurn}/${cap})`, 'damage');
+          }
+        }
+      }
+    });
+  },
   afterCard() {
+    this.checkVendetta();
     if (!this.alive().length) { this.completed = true; handleStageVictory(); }
     else { this.ensureTarget(); updateUI(); }
   },
@@ -236,11 +278,18 @@ const Forest = {
           ${e.medicHeal ? `<span class="ft-pill has-trait" title="Lien Médical : tant qu'il est vivant, soigne son allié de +${e.medicHeal} PV à la fin du tour.">💚 +${e.medicHeal} PV/tour</span>` : ''}
           ${e.samehadaVoracity ? `<span class="ft-pill has-trait" title="Voracité de Samehada : si tu dépenses 4+ Chakra dans le tour (${state.player.chakraSpentThisTurn || 0}/4), Kisame gagne +${e.samehadaVoracity} ATK sur son coup suivant.">🦈 ${e.samehadaCharge > 0 ? `+${e.samehadaCharge} ATK` : `${state.player.chakraSpentThisTurn || 0}/4 C`}</span>` : ''}
           ${e.shieldToHealRatio ? `<span class="ft-pill has-trait" title="Régénération Cellulaire : convertit 50% de son Bouclier non brisé en soin PV au début de son tour.">🧬 50% 🛡️→PV</span>` : ''}
+          ${e.strength > 0 ? `<span class="ft-pill has-str" title="Force permanente (+${e.strength}) : ajoutée à chaque coup infligé par cet ennemi.">💪 +${e.strength}</span>` : ''}
+          ${e.rage > 0 ? `<span class="ft-pill has-rage" title="Rage temporaire (+${e.rage}) : ajoutée à chaque coup ce tour puis réinitialisée.">💢 +${e.rage}</span>` : ''}
+          ${e.vendettaStrength ? `<span class="ft-pill has-trait" title="Vendetta : gagne +${e.vendettaStrength} Force permanente chaque fois qu'un allié tombe.">🔥 Vendetta +${e.vendettaStrength}</span>` : ''}
+          ${e.strengthOnZeroCost ? `<span class="ft-pill has-trait" title="Rythme du Byakugan : gagne +${e.strengthOnZeroCost} Force permanente chaque fois que tu joues une carte à 0 Chakra (max +${e.zeroCostCapPerTurn || 2}/tour).">👁️ 0C→+${e.strengthOnZeroCost} 💪 (${e._zeroCostGainedThisTurn || 0}/${e.zeroCostCapPerTurn || 2})</span>` : ''}
+          ${e.strengthEveryNTurns ? `<span class="ft-pill has-trait" title="Sceau Maudit Croissant : gagne +1 Force permanente tous les ${e.strengthEveryNTurns} tours et +${e.strengthOnUnbrokenChannel || 2} si une attaque interruptible n'est pas brisée.">🐍 +1 💪/${e.strengthEveryNTurns}t</span>` : ''}
         </div>` : '';
 
+      const atkBoost = !dead ? ((e.strength || 0) + (e.rage || 0)) : 0;
+      const boostNote = atkBoost > 0 && move && (move.dmg || move.multiHit) ? ` (+${atkBoost}/coup 💪)` : '';
       const chargeNote = !dead && e.samehadaCharge > 0 && move && (move.dmg || move.multiHit) ? ` (+${e.samehadaCharge} Samehada)` : '';
       const intentHtml = !dead && move
-        ? `<div class="ft-intent-pill ${intentCat}" title="Intention au prochain tour ennemi">${rawIntent}${chargeNote}${move.interrupt ? ` · Rupture ${this.turnDamage}/${move.interrupt}` : ''}</div>`
+        ? `<div class="ft-intent-pill ${intentCat}" title="Intention au prochain tour ennemi">${rawIntent}${boostNote}${chargeNote}${move.interrupt ? ` · Rupture ${this.turnDamage}/${move.interrupt}` : ''}</div>`
         : '';
 
       b.innerHTML = `
@@ -294,6 +343,7 @@ const Forest = {
         e.burn = Math.max(0, e.burn - 1);
       }
     }
+    this.checkVendetta();
     if (!this.alive().length) { busy = false; this.completed = true; handleStageVictory(); return; }
     const retained = [];
     for (const c of state.hand) {
@@ -335,6 +385,12 @@ const Forest = {
       const interrupted = m.interrupt && this.turnDamage >= m.interrupt;
       if (interrupted) document.getElementById('log').innerText = `${e.name} : technique interrompue !`;
       if (!interrupted) {
+        if (m.interrupt && e.strengthOnUnbrokenChannel > 0) {
+          e.strength = (e.strength || 0) + e.strengthOnUnbrokenChannel;
+          if (typeof spawnFloatingText === 'function') {
+            spawnFloatingText('enemy-box', `🐍 Sceau Maudit +${e.strengthOnUnbrokenChannel} Force !`, 'damage');
+          }
+        }
         if (m.chakraSeal) nextChakraSeal = Math.max(nextChakraSeal, m.chakraSeal);
         const hits = m.multiHit ? Array(m.multiHit).fill(m.hitDmg) : m.dmg ? [m.dmg] : [];
         if (hits.length > 0 && e.samehadaCharge > 0) {
@@ -342,6 +398,17 @@ const Forest = {
           e.samehadaCharge = 0;
         }
         for (const damage of hits) { hitPlayer(damage, { fromEnemy: true, attacker: e }); if (isGameOver) break; }
+      }
+      // Montée en Force périodique (Orochimaru : +1 Force tous les 2 tours ; autres : strengthPerTurn)
+      if (e.hp > 0 && !isGameOver) {
+        if (e.strengthEveryNTurns > 0 && ((this.turns + 1) % e.strengthEveryNTurns === 0)) {
+          e.strength = (e.strength || 0) + 1;
+          if (typeof spawnFloatingText === 'function') spawnFloatingText('enemy-box', `🐍 ${e.name} +1 Force !`, 'damage');
+        }
+        if (e.strengthPerTurn > 0) {
+          e.strength = (e.strength || 0) + e.strengthPerTurn;
+          if (typeof spawnFloatingText === 'function') spawnFloatingText('enemy-box', `💪 +${e.strengthPerTurn} Force`, 'damage');
+        }
       }
       // Soutien : Lien Médical (+5 PV à son allié vivant)
       if (e.medicHeal && e.hp > 0) {
@@ -365,7 +432,7 @@ const Forest = {
     state.player.chakraSpentThisTurn = 0; state.player.wireTrapDmg = nextWireTrap;
     state.player.lastCardTypeThisTurn = null; state.player.chainReturnUsedThisTurn = false;
     state.player.sacrificeMode = false;
-    this.enemies.forEach(e => { e.weakened = 0; });
+    this.enemies.forEach(e => { e.weakened = 0; e.rage = 0; e._zeroCostGainedThisTurn = 0; });
     if (typeof SummonAllySystem !== "undefined" && SummonAllySystem.onTurnStart) SummonAllySystem.onTurnStart();
     this.ensureTarget(); renderClones(); drawCards(draw); busy = false; updateUI();
   },

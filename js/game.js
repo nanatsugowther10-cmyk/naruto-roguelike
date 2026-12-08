@@ -415,6 +415,14 @@ const state = {
     burn: 0,
     marked: false,
     weakened: 0,
+    strength: 0,
+    rage: 0,
+    strengthPerTurn: 0,
+    rageOnHit: 0,
+    rageCapPerTurn: 0,
+    strengthOnZeroCost: 0,
+    zeroCostCapPerTurn: 0,
+    _zeroCostGainedThisTurn: 0,
     stealRyo: 0,
     stolenRyo: 0,
     mist: false,
@@ -776,6 +784,14 @@ function loadStage(index) {
   state.enemy.burn = 0;
   state.enemy.marked = false;
   state.enemy.weakened = 0;
+  state.enemy.strength = 0;
+  state.enemy.rage = 0;
+  state.enemy.strengthPerTurn = stage.strengthPerTurn || 0;
+  state.enemy.rageOnHit = stage.rageOnHit || 0;
+  state.enemy.rageCapPerTurn = stage.rageCapPerTurn || 0;
+  state.enemy.strengthOnZeroCost = stage.strengthOnZeroCost || 0;
+  state.enemy.zeroCostCapPerTurn = stage.zeroCostCapPerTurn || 0;
+  state.enemy._zeroCostGainedThisTurn = 0;
   state.enemy.stealRyo = stage.stealRyo || 0;
   state.enemy.stolenRyo = 0;
   state.enemy.mist = false;
@@ -893,6 +909,17 @@ function dealDamageToEnemy(amt, piercing = false, opts = {}) {
   if (!opts.isBurn && amt > 0 && state.enemy && state.enemy.hp > 0 && state.enemy.scalyHide > 0) {
     state.enemy.shield += state.enemy.scalyHide;
     spawnFloatingText("enemy-box", `🐍 +${state.enemy.scalyHide} 🛡️`, "shield");
+  }
+
+  // Haku : Miroirs Réactifs (+1 Rage temporaire par coup reçu, plafonné à +4 max/tour)
+  if (!opts.isBurn && amt > 0 && state.enemy && state.enemy.hp > 0 && state.enemy.rageOnHit > 0) {
+    const cap = state.enemy.rageCapPerTurn || 4;
+    const curRage = state.enemy.rage || 0;
+    if (curRage < cap) {
+      const gain = Math.min(state.enemy.rageOnHit, cap - curRage);
+      state.enemy.rage = curRage + gain;
+      spawnFloatingText("enemy-box", `💢 +${gain} Rage (${state.enemy.rage}/${cap})`, "damage");
+    }
   }
 
   // Rupture de canalisation
@@ -1037,9 +1064,10 @@ function hitPlayer(amt, opts = {}) {
   let finalAmt = amt;
   if (opts && opts.fromEnemy) {
     const attacker = opts.attacker || state.enemy;
-    if (attacker && attacker.weakened > 0) {
-      finalAmt = Math.max(1, finalAmt - attacker.weakened);
-    }
+    const strBonus = (attacker && attacker.strength) ? attacker.strength : 0;
+    const rageBonus = (attacker && attacker.rage) ? attacker.rage : 0;
+    const wk = (attacker && attacker.weakened) ? attacker.weakened : 0;
+    finalAmt = Math.max(1, finalAmt + strBonus + rageBonus - wk);
     if (state.player.stance === "vanguard") {
       finalAmt += 2;
     }
@@ -1108,7 +1136,7 @@ function checkPlayerDeath() {
 // 6. GESTION DU JEU DES CARTES
 // ==========================================
 function playCard(idx) {
-  if (isGameOver || busy) return;
+  if (isGameOver || busy || window.__VIEWPORT_PAUSED__) return;
   const card = state.hand[idx];
   if (!card) return;
 
@@ -1167,6 +1195,22 @@ function playCard(idx) {
   state.player.chakra -= effectiveCost;
   state.player.chakraSpentThisTurn = (state.player.chakraSpentThisTurn || 0) + effectiveCost;
   JuiceFX.popStat("chakra-display");
+
+  // Neji Hyūga : Rythme du Byakugan (+1 Force permanente sur carte à 0 Chakra, max +2/tour)
+  if (effectiveCost === 0) {
+    if (isForestActive && typeof Forest !== "undefined" && Forest.onZeroCostPlayed) {
+      Forest.onZeroCostPlayed();
+    } else if (state.enemy && state.enemy.hp > 0 && state.enemy.strengthOnZeroCost > 0) {
+      const cap = state.enemy.zeroCostCapPerTurn || 2;
+      const cur = state.enemy._zeroCostGainedThisTurn || 0;
+      if (cur < cap) {
+        const gain = Math.min(state.enemy.strengthOnZeroCost, cap - cur);
+        state.enemy._zeroCostGainedThisTurn = cur + gain;
+        state.enemy.strength = (state.enemy.strength || 0) + gain;
+        spawnFloatingText("enemy-box", `👁️ +${gain} Force (${state.enemy._zeroCostGainedThisTurn}/${cap})`, "damage");
+      }
+    }
+  }
 
   // Éclaireur rival : Piège à Fil (chaque carte jouée au-delà de la 3e dans le tour inflige 4 dégâts)
   if (state.player.wireTrapDmg > 0 && (state.player.cardsPlayedThisTurn || 0) >= 3) {
@@ -1581,6 +1625,7 @@ function playCard(idx) {
 // 7. FIN DU TOUR (AVEC BOSS PHASE 2 & SUIRYŪDAN)
 // ==========================================
 function endTurn() {
+  if (window.__VIEWPORT_PAUSED__) return;
   if (typeof Forest !== "undefined" && Forest.active && Forest.active()) {
     Forest.endTurn();
     return;
@@ -1745,7 +1790,15 @@ function endTurn() {
     state.player.chakraSpentThisTurn = 0;
     state.player.wireTrapDmg = 0;
     state.player.sacrificeMode = false;
-    if (state.enemy) state.enemy.weakened = 0;
+    if (state.enemy) {
+      state.enemy.weakened = 0;
+      state.enemy.rage = 0;
+      state.enemy._zeroCostGainedThisTurn = 0;
+      if (state.enemy.hp > 0 && state.enemy.strengthPerTurn > 0) {
+        state.enemy.strength = (state.enemy.strength || 0) + state.enemy.strengthPerTurn;
+        spawnFloatingText("enemy-box", `💪 +${state.enemy.strengthPerTurn} Force`, "damage");
+      }
+    }
     state.enemy.turnCount++;
 
     if (typeof SummonAllySystem !== "undefined" && SummonAllySystem.onTurnStart) SummonAllySystem.onTurnStart();
@@ -1995,13 +2048,16 @@ function updateUI() {
   if (intentEl) {
     const hitsCount = nextMove.multiHit ? nextMove.multiHit : (nextMove.dmg ? 1 : 0);
     const perHitRaw = nextMove.multiHit ? (nextMove.hitDmg || 0) : (nextMove.dmg || 0);
+    const str = (state.enemy && state.enemy.strength) || 0;
+    const rage = (state.enemy && state.enemy.rage) || 0;
     const wk = (state.enemy && state.enemy.weakened) || 0;
     const vgExtra = state.player.stance === "vanguard" ? 2 : 0;
-    const adjustedPerHit = perHitRaw > 0 ? Math.max(1, perHitRaw - wk) + vgExtra : 0;
+    const adjustedPerHit = perHitRaw > 0 ? Math.max(1, perHitRaw + str + rage - wk) + vgExtra : 0;
     const incomingRaw = hitsCount * adjustedPerHit;
+    const boostStr = (str + rage) > 0 && perHitRaw > 0 ? ` <span class="intent-boost-tag">+${str + rage}/coup 💪</span>` : "";
     if (incomingRaw > 0) {
       const netHpLoss = Math.max(0, incomingRaw - (state.player.shield || 0));
-      intentEl.innerHTML = `Prépare : ${nextMove.intent} <span class="intent-net-tag ${netHpLoss === 0 ? 'net-blocked' : 'net-danger'}">(${netHpLoss === 0 ? 'Bloqué' : `-${netHpLoss} PV nets`})</span>`;
+      intentEl.innerHTML = `Prépare : ${nextMove.intent}${boostStr} <span class="intent-net-tag ${netHpLoss === 0 ? 'net-blocked' : 'net-danger'}">(${netHpLoss === 0 ? 'Bloqué' : `-${netHpLoss} PV nets`})</span>`;
     } else {
       intentEl.innerText = `Prépare : ${nextMove.intent}`;
     }
@@ -2722,6 +2778,7 @@ const KeybindsConfig = {
 };
 
 document.addEventListener("keydown", (e) => {
+  if (window.__VIEWPORT_PAUSED__) return;
   if (e.altKey || e.ctrlKey || e.metaKey) return;
 
   if (KeybindsConfig.listeningAction) {

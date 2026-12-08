@@ -1373,3 +1373,163 @@ body.bg-boss-bridge {
   border-color: #f59e0b !important;
   box-shadow: 0 0 18px rgba(245, 158, 11, 0.55), inset 0 0 12px rgba(250, 204, 21, 0.16);
 }
+
+
+/* ---- UI Overhaul v2.8 (Lot 2B) : Scène 16:9 Dynamique + Bandes Noires + Pause Auto + Force/Rage ---- */
+
+/* 1. Scène 16:9 centrée avec bandes noires automatiques sur tous les ratios d'écran */
+html {
+  background: #000000 !important;
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+body {
+  position: relative !important;
+  width: var(--stage-w, 100vw) !important;
+  height: var(--stage-h, 100vh) !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  background-attachment: scroll !important;
+  box-shadow: 0 0 64px rgba(0, 0, 0, 0.96), 0 0 0 1px rgba(232, 178, 74, 0.14);
+}
+
+/* Maintient Pioche / Défausse et le bandeau vidéo strictement dans la scène 16:9 */
+body > #deck-info {
+  position: absolute !important;
+  inset: 0 !important;
+}
+
+#summon-video-banner {
+  width: var(--stage-w, 100vw) !important;
+  left: 50% !important;
+  right: auto !important;
+  transform: translate(-50%, -50%) !important;
+  height: min(clamp(280px, 56vh, 720px), calc(var(--stage-h, 100vh) * 0.64)) !important;
+}
+
+/* Neutralise les décalages fixes sous 900px : la scène 16:9 reste 100% proportionnelle jusqu'à 800×450 */
+@media (max-width: 900px) {
+  #combat-zone {
+    padding: 0 calc(200px * var(--u)) !important;
+  }
+  .forest-combat #combat-zone {
+    padding: 0 calc(96px * var(--u)) !important;
+  }
+  #hand .card {
+    zoom: var(--card-scale, 1) !important;
+    margin: 0 calc(-10px * var(--u)) !important;
+  }
+  #chakra-display {
+    left: calc(56px * var(--u)) !important;
+    bottom: calc(130px * var(--u)) !important;
+  }
+  #force-chakra-btn {
+    left: calc(56px * var(--u)) !important;
+    bottom: calc(84px * var(--u)) !important;
+  }
+  #end-turn-btn {
+    right: calc(56px * var(--u)) !important;
+    bottom: calc(96px * var(--u)) !important;
+    padding: calc(18px * var(--u)) calc(38px * var(--u)) !important;
+  }
+  body > #deck-info #btn-inspect-draw {
+    left: calc(56px * var(--u)) !important;
+  }
+  body > #deck-info #btn-inspect-discard {
+    right: calc(56px * var(--u)) !important;
+  }
+}
+
+/* Scroll interne garanti sur les modales pour les résolutions compactes (800×450+) */
+.modal-box,
+.roguelike-map-box,
+.rest-box {
+  max-height: calc(100vh - 28px);
+  overflow-y: auto;
+}
+
+/* 2. Écran de pause automatique si la fenêtre passe sous 800×450 px */
+#viewport-pause-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(2, 6, 16, 0.96);
+  backdrop-filter: blur(8px);
+  text-align: center;
+}
+
+.vp-pause-card {
+  max-width: 460px;
+  width: 100%;
+  padding: 24px 26px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #111827 0%, #090d16 100%);
+  border: 2px solid var(--gold);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+}
+
+.vp-pause-icon {
+  font-size: 40px;
+  margin-bottom: 8px;
+}
+
+.vp-pause-card h2 {
+  margin: 0 0 10px;
+  font-size: 20px;
+  color: #fde68a;
+}
+
+.vp-pause-card p {
+  margin: 0 0 14px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #cbd5e1;
+}
+
+.vp-pause-dims {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 800;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  color: #7dd3fc;
+}
+
+/* 3. Pilules Force & Rage ennemies + surlignage d'intention */
+.ft-pill.has-str {
+  background: rgba(180, 83, 9, 0.45);
+  border-color: #f59e0b;
+  color: #fef08a;
+  cursor: help;
+}
+
+.ft-pill.has-rage {
+  background: rgba(185, 28, 28, 0.5);
+  border-color: #ef4444;
+  color: #fecaca;
+  cursor: help;
+}
+
+.intent-boost-tag {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 0.88em;
+  font-weight: 900;
+  background: rgba(185, 28, 28, 0.45);
+  border: 1px solid #f97316;
+  color: #fef08a;
+}

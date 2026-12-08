@@ -4,12 +4,80 @@ try {
   const root = document.documentElement;
   const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-  // 1. Échelle adaptative 1920×1080 avec plancher lisible sur écrans compacts
+  // 1. Scène 16:9 verrouillée (bandes noires dynamiques) + Pause auto sous 800×450 px
+  const MIN_STAGE_W = 800;
+  const MIN_STAGE_H = 450;
+  let wasMusicPlayingBeforeViewportPause = false;
+  let wasVideoPlayingBeforeViewportPause = false;
+
+  const ensureViewportPauseOverlay = () => {
+    let ov = $("viewport-pause-overlay");
+    if (!ov) {
+      ov = document.createElement("div");
+      ov.id = "viewport-pause-overlay";
+      ov.setAttribute("role", "alertdialog");
+      ov.setAttribute("aria-modal", "true");
+      ov.innerHTML = `
+        <div class="vp-pause-card">
+          <div class="vp-pause-icon">⏸️</div>
+          <h2>Fenêtre trop petite — Jeu en pause</h2>
+          <p>Agrandis la fenêtre du navigateur (ou passe en mode paysage) pour reprendre ta partie.</p>
+          <div class="vp-pause-dims" id="vp-pause-dims"></div>
+        </div>
+      `;
+      document.body.appendChild(ov);
+    }
+    return ov;
+  };
+
   const fit = () => {
-    const scale = Math.max(0.56, Math.min(innerWidth / 1920, innerHeight / 1080));
-    root.style.setProperty("--u", scale.toFixed(4));
+    const vw = window.innerWidth || 1280;
+    const vh = window.innerHeight || 720;
+    const rawScale = Math.min(vw / 1920, vh / 1080);
+    const stageW = Math.max(320, Math.round(1920 * rawScale));
+    const stageH = Math.max(180, Math.round(1080 * rawScale));
+    const uScale = Math.max(0.4167, rawScale);
+
+    root.style.setProperty("--stage-w", `${stageW}px`);
+    root.style.setProperty("--stage-h", `${stageH}px`);
+    root.style.setProperty("--u", uScale.toFixed(4));
+
+    const tooSmall = vw < MIN_STAGE_W || vh < MIN_STAGE_H;
+    const prevPaused = !!window.__VIEWPORT_PAUSED__;
+    window.__VIEWPORT_PAUSED__ = tooSmall;
+    root.classList.toggle("viewport-paused", tooSmall);
+
+    const ov = ensureViewportPauseOverlay();
+    ov.style.display = tooSmall ? "flex" : "none";
+    const dimsEl = $("vp-pause-dims");
+    if (dimsEl) {
+      dimsEl.textContent = `Taille actuelle : ${vw} × ${vh} px · Minimum requis : ${MIN_STAGE_W} × ${MIN_STAGE_H} px`;
+    }
+
+    if (tooSmall && !prevPaused) {
+      if (typeof AudioEngine !== "undefined" && AudioEngine.musicAudio && !AudioEngine.musicAudio.paused) {
+        wasMusicPlayingBeforeViewportPause = true;
+        AudioEngine.musicAudio.pause();
+      }
+      const vid = $("summon-banner-video");
+      if (vid && !vid.paused) {
+        wasVideoPlayingBeforeViewportPause = true;
+        vid.pause();
+      }
+    } else if (!tooSmall && prevPaused) {
+      if (wasMusicPlayingBeforeViewportPause && !document.hidden && typeof AudioEngine !== "undefined" && AudioEngine.musicAudio) {
+        AudioEngine.musicAudio.play().catch(() => {});
+      }
+      wasMusicPlayingBeforeViewportPause = false;
+      if (wasVideoPlayingBeforeViewportPause && !document.hidden) {
+        const vid = $("summon-banner-video");
+        if (vid && vid.style.display !== "none") vid.play().catch(() => {});
+      }
+      wasVideoPlayingBeforeViewportPause = false;
+    }
   };
   addEventListener("resize", fit);
+  addEventListener("orientationchange", () => setTimeout(fit, 80));
   fit();
 
   // 2. Synchronisation d'état Roguelike & visibilité des piles Pioche/Défausse hors combat
@@ -288,6 +356,20 @@ try {
         }
         if (state.enemy.weakened > 0) {
           parts.push(`<span class="ft-pill has-weak" title="Affaibli : attaque ennemie réduite de -${state.enemy.weakened} dégâts ce tour.">⚡ -${state.enemy.weakened} ATK</span>`);
+        }
+        if (state.enemy.strength > 0) {
+          parts.push(`<span class="ft-pill has-str" title="Force permanente (+${state.enemy.strength}) : ajoutée à chaque coup infligé par cet ennemi.">💪 Force +${state.enemy.strength}</span>`);
+        }
+        if (state.enemy.rage > 0) {
+          const cap = state.enemy.rageCapPerTurn || 4;
+          parts.push(`<span class="ft-pill has-rage" title="Rage temporaire (+${state.enemy.rage}/${cap}) : ajoutée à chaque coup ce tour puis réinitialisée.">💢 Rage +${state.enemy.rage}/${cap}</span>`);
+        }
+        if (state.enemy.strengthPerTurn > 0) {
+          parts.push(`<span class="ft-pill has-trait" title="Fureur Sanguine : gagne +${state.enemy.strengthPerTurn} Force permanente à chaque fin de tour.">🔥 +${state.enemy.strengthPerTurn} 💪/tour</span>`);
+        }
+        if (state.enemy.rageOnHit > 0) {
+          const cap = state.enemy.rageCapPerTurn || 4;
+          parts.push(`<span class="ft-pill has-trait" title="Miroirs Réactifs : gagne +${state.enemy.rageOnHit} Rage jusqu'à la fin de son tour à chaque attaque reçue (plafonné à +${cap} max/tour).">❄️ Rage +${state.enemy.rageOnHit}/coup (max ${cap})</span>`);
         }
         if (state.enemy.stealRyo > 0) {
           const stRyo = state.enemy.stolenRyo || 0;
