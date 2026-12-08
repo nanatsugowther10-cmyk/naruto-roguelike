@@ -1,76 +1,228 @@
 // ==========================================
-// MÉTA-PROGRESSION SHINOBI (BARRE D'XP DE COMPTE & DÉBLOCAGES)
+// MÉTA-PROGRESSION SHINOBI · BOUTIQUE DU VILLAGE (POINTS DE MÉRITE)
 // ==========================================
 const ShinobiMetaXP = {
   STORAGE_KEY: "naruto_shinobi_meta_xp_v1",
+  activeTab: "all",
 
-  MILESTONES: [
+  // Catalogue libre (14 déblocages · 2 710 Points de Mérite au total)
+  SHOP_ITEMS: [
+    // --- HÉROS (Naruto gratuit de base) ---
     {
-      level: 1,
-      xpRequired: 0,
-      title: "Genin de Konoha",
-      rewardLabel: "Naruto Uzumaki (Kit de base) & Soutien Gamakichi",
-      unlockHeroes: ["naruto"],
-      unlockAllies: ["gamakichi"],
-      unlockCardIds: []
+      id: "hero_lee",
+      category: "heroes",
+      icon: "🥋",
+      title: "Rock Lee",
+      cost: 150,
+      desc: "Débloque le héros Rock Lee (68 PV · Ouverture des Portes & deck Taijutsu/Postures).",
+      unlockHeroes: ["lee"]
     },
     {
-      level: 2,
-      xpRequired: 120,
-      title: "Maîtrise du Multiclonage",
-      rewardLabel: "Cartes Clones avancées (Naruto) & Soutien Shikamaru",
-      unlockHeroes: [],
-      unlockAllies: ["shikamaru"],
+      id: "hero_tenten",
+      category: "heroes",
+      icon: "📜",
+      title: "Tenten",
+      cost: 250,
+      desc: "Débloque l'héroïne Tenten (58 PV · Arsenal d'Objets, AoE & synergie Éphémère).",
+      unlockHeroes: ["tenten"]
+    },
+    {
+      id: "hero_sasuke",
+      category: "heroes",
+      icon: "👁️",
+      title: "Sasuke Uchiwa",
+      cost: 400,
+      desc: "Débloque le héros Sasuke Uchiwa (60 PV · Réaction Katon × Raiton Orage Kirin & Sharingan).",
+      unlockHeroes: ["sasuke"]
+    },
+
+    // --- COMPAGNONS (Gamakichi gratuit de base) ---
+    {
+      id: "ally_shikamaru",
+      category: "allies",
+      icon: "🦌",
+      title: "Compagnon : Shikamaru Nara",
+      cost: 120,
+      desc: "CD 3t : +10 Bouclier, pioche 1 carte, 6 DMG (Rang II : +12 🛡️, +2 Cartes, 8 DMG).",
+      unlockAllies: ["shikamaru"]
+    },
+    {
+      id: "ally_sakura",
+      category: "allies",
+      icon: "🌸",
+      title: "Compagnon : Sakura Haruno",
+      cost: 180,
+      desc: "CD 3t : +8 PV, dissipe 1 Fléau, 8 DMG (Rang II : +12 PV, purifie tout, +6 🛡️, 10 DMG).",
+      unlockAllies: ["sakura"]
+    },
+    {
+      id: "ally_kakashi",
+      category: "allies",
+      icon: "⚡",
+      title: "Compagnon : Kakashi Hatake",
+      cost: 280,
+      desc: "CD 4t : Raikiri 16 DMG perçants + 1 Chakra (Rang II : CD 3t, 20 DMG perçants).",
+      unlockAllies: ["kakashi"]
+    },
+
+    // --- PACKS DE CARTES AVANCÉES ---
+    {
+      id: "pack_clones",
+      category: "packs",
+      icon: "👥",
+      title: "Pack Clones Avancés (Naruto)",
+      cost: 100,
+      desc: "Ajoute aux récompenses : Assaut Massif, Clone Piégé et Transfert d'Expérience.",
       unlockCardIds: ["assaut", "clone_explosif", "transfert_ombre"]
     },
     {
-      level: 3,
-      xpRequired: 280,
-      title: "Flamme de la Jeunesse",
-      rewardLabel: "Nouveau Héros : Rock Lee & Soutien Sakura Haruno",
-      unlockHeroes: ["lee"],
-      unlockAllies: ["sakura"],
-      unlockCardIds: []
-    },
-    {
-      level: 4,
-      xpRequired: 500,
-      title: "Arsenal & Sceau Écarlate",
-      rewardLabel: "Nouveau Héros : Tenten & Cartes Kyūbi avancées (Naruto)",
-      unlockHeroes: ["tenten"],
-      unlockAllies: [],
+      id: "pack_kyubi",
+      category: "packs",
+      icon: "🦊",
+      title: "Pack Sceau de Kyūbi (Naruto)",
+      cost: 160,
+      desc: "Ajoute aux récompenses : Volonté du Feu et Manteau du Démon.",
       unlockCardIds: ["volonte", "manteau_renard"]
     },
     {
-      level: 5,
-      xpRequired: 800,
-      title: "Éveil du Sharingan",
-      rewardLabel: "Nouveau Héros : Sasuke Uchiwa & Soutien Kakashi Hatake",
-      unlockHeroes: ["sasuke"],
-      unlockAllies: ["kakashi"],
-      unlockCardIds: []
+      id: "pack_lee_gates",
+      category: "packs",
+      icon: "🔥",
+      title: "Pack Portes Célestes (Lee)",
+      cost: 160,
+      desc: "Ajoute aux récompenses : Porte de la Vie, Porte de la Douleur, Lotus Verso et Paon Matinal.",
+      unlockCardIds: ["lee_porte_vie", "lee_porte_douleur", "lee_lotus_verso", "lee_paon_matinal"]
+    },
+    {
+      id: "pack_tenten_arsenal",
+      category: "packs",
+      icon: "🗡️",
+      title: "Pack Arsenal Ultime (Tenten)",
+      cost: 160,
+      desc: "Ajoute aux récompenses : Pluie des Mille Lames, Invocation d'Artillerie, Dragons Jumeaux et Trésor des Six Chemins.",
+      unlockCardIds: ["tenten_barrage", "tenten_artillerie", "tenten_dragon_lames", "tenten_six_chemins"]
+    },
+    {
+      id: "pack_sasuke_raiton",
+      category: "packs",
+      icon: "🌩️",
+      title: "Pack Raiton & Dragon (Sasuke)",
+      cost: 200,
+      desc: "Ajoute aux récompenses : Chidori, Chidori Nagashi, Katon Feu du Dragon et Anticipation Parfaite.",
+      unlockCardIds: ["sasuke_chidori", "sasuke_chidori_nagashi", "sasuke_flamme_dragon", "sasuke_anticipation"]
+    },
+
+    // --- CONTENU ROGUELIKE ---
+    {
+      id: "rl_blessed_curses",
+      category: "roguelike",
+      icon: "🎭",
+      title: "Pack Reliques « Malédiction Bénie »",
+      cost: 220,
+      desc: "Débloque les 4 reliques à haut risque (Masque ANBU, Marque Maudite, Kunai de Minato, Éventail de Madara).",
+      unlockFeature: "blessed_curses"
+    },
+    {
+      id: "rl_seal_senpo",
+      category: "roguelike",
+      icon: "🧭",
+      title: "Sceau de l'Initiative (Senpō · Tour 1)",
+      cost: 180,
+      desc: "Débloque la gravure Senpō dans l'Atelier de Fūinjutsu (ta technique gravée démarre toujours en main au Tour 1).",
+      unlockSealIds: ["seal_senpo"]
+    },
+    {
+      id: "rl_scroll_slot3",
+      category: "roguelike",
+      icon: "🎒",
+      title: "3e Emplacement de Parchemin Tactique",
+      cost: 350,
+      desc: "Augmente définitivement ta sacoche de Parchemins Tactiques de 2 à 3 emplacements en mode Roguelike.",
+      unlockFeature: "scroll_slot_3"
     }
+  ],
+
+  // Anciens paliers conservés uniquement pour la migration rétrocompatible des sauvegardes XP v1
+  LEGACY_MIGRATION_MAP: [
+    { xpRequired: 120, grantIds: ["ally_shikamaru", "pack_clones"] },
+    { xpRequired: 280, grantIds: ["hero_lee", "ally_sakura"] },
+    { xpRequired: 500, grantIds: ["hero_tenten", "pack_kyubi"] },
+    { xpRequired: 800, grantIds: ["hero_sasuke", "ally_kakashi"] }
   ],
 
   loadState() {
     try {
       const raw = localStorage.getItem(this.STORAGE_KEY);
       const parsed = raw ? JSON.parse(raw) : {};
+      let meritPoints = Math.max(0, Number(parsed.meritPoints) || 0);
+      let totalMeritEarned = Math.max(0, Number(parsed.totalMeritEarned) || 0);
+      let purchasedIds = Array.isArray(parsed.purchasedIds) ? [...new Set(parsed.purchasedIds)] : [];
+      let migrated = !!parsed.migratedToMeritShop;
+      const legacyXp = Math.max(0, Number(parsed.xp) || 0);
+      const unlockAllTest = parsed.unlockAllTest !== undefined ? !!parsed.unlockAllTest : false;
+
+      // Migration douce d'une ancienne sauvegarde XP -> Points de Mérite sans perdre aucun déblocage acquis
+      if (!migrated && legacyXp > 0) {
+        this.LEGACY_MIGRATION_MAP.forEach(m => {
+          if (legacyXp >= m.xpRequired) {
+            m.grantIds.forEach(id => {
+              if (!purchasedIds.includes(id)) purchasedIds.push(id);
+            });
+          }
+        });
+        // Crédite un pécule de conversion proportionnel à l'ancien XP pour pouvoir tester tout de suite la Boutique
+        const convertedPts = Math.min(900, Math.round(legacyXp * 0.45));
+        meritPoints += convertedPts;
+        totalMeritEarned = Math.max(totalMeritEarned, legacyXp);
+        migrated = true;
+        const migratedState = {
+          xp: totalMeritEarned,
+          meritPoints,
+          totalMeritEarned,
+          purchasedIds,
+          migratedToMeritShop: true,
+          unlockAllTest
+        };
+        try { localStorage.setItem(this.STORAGE_KEY, JSON.stringify(migratedState)); } catch (_) {}
+        return migratedState;
+      }
+
       return {
-        xp: Math.max(0, Number(parsed.xp) || 0),
-        // Mode test actif par défaut pour permettre de tout essayer tant que la phase de test est ouverte
-        unlockAllTest: parsed.unlockAllTest !== undefined ? !!parsed.unlockAllTest : true
+        xp: totalMeritEarned,
+        meritPoints,
+        totalMeritEarned,
+        purchasedIds,
+        migratedToMeritShop: true,
+        unlockAllTest
       };
     } catch (_) {
-      return { xp: 0, unlockAllTest: true };
+      return {
+        xp: 0,
+        meritPoints: 0,
+        totalMeritEarned: 0,
+        purchasedIds: [],
+        migratedToMeritShop: true,
+        unlockAllTest: false
+      };
     }
   },
 
   saveState(data) {
+    const clean = {
+      xp: Math.max(0, Number(data.totalMeritEarned ?? data.xp) || 0),
+      meritPoints: Math.max(0, Number(data.meritPoints) || 0),
+      totalMeritEarned: Math.max(0, Number(data.totalMeritEarned ?? data.xp) || 0),
+      purchasedIds: Array.isArray(data.purchasedIds) ? [...new Set(data.purchasedIds)] : [],
+      migratedToMeritShop: true,
+      unlockAllTest: !!data.unlockAllTest
+    };
     try {
-      localStorage.setItem(this.STORAGE_KEY, JSON.stringify(data));
+      localStorage.setItem(this.STORAGE_KEY, JSON.stringify(clean));
     } catch (_) {}
     this.updateMenuPill();
+    if (typeof TacticalScrollsBag !== "undefined" && TacticalScrollsBag.syncSlotCapacity) {
+      TacticalScrollsBag.syncSlotCapacity();
+    }
   },
 
   isTestUnlockAll() {
@@ -83,116 +235,264 @@ const ShinobiMetaXP = {
     this.saveState(st);
   },
 
-  getProgressInfo(xpOverride = null) {
+  hasPurchased(itemId) {
     const st = this.loadState();
-    const xp = xpOverride !== null ? xpOverride : st.xp;
-    let current = this.MILESTONES[0];
-    let next = null;
-
-    for (let i = 0; i < this.MILESTONES.length; i++) {
-      if (xp >= this.MILESTONES[i].xpRequired) {
-        current = this.MILESTONES[i];
-        next = this.MILESTONES[i + 1] || null;
-      }
-    }
-
-    const prevReq = current.xpRequired;
-    const nextReq = next ? next.xpRequired : current.xpRequired;
-    const pct = next
-      ? Math.min(100, Math.max(0, Math.round(((xp - prevReq) / Math.max(1, nextReq - prevReq)) * 100)))
-      : 100;
-
-    return { xp, current, next, prevReq, nextReq, pct, unlockAllTest: st.unlockAllTest };
+    return st.unlockAllTest || st.purchasedIds.includes(itemId);
   },
 
-  addRunXp(earnedXp) {
+  getAffordableItems(meritOverride = null) {
     const st = this.loadState();
-    const before = this.getProgressInfo(st.xp);
-    st.xp += Math.max(0, Math.round(earnedXp));
-    this.saveState(st);
-    const after = this.getProgressInfo(st.xp);
+    const pts = meritOverride !== null ? meritOverride : st.meritPoints;
+    return this.SHOP_ITEMS.filter(item => !st.purchasedIds.includes(item.id) && pts >= item.cost);
+  },
 
-    const newlyUnlocked = this.MILESTONES.filter(
-      m => m.xpRequired > before.xp && m.xpRequired <= after.xp
-    );
-
+  getProgressInfo() {
+    const st = this.loadState();
+    const ownedCount = st.purchasedIds.length;
+    const totalCount = this.SHOP_ITEMS.length;
+    const pct = totalCount > 0 ? Math.round((ownedCount / totalCount) * 100) : 100;
+    const rankLabel = ownedCount >= totalCount
+      ? "Hokage Légendaire"
+      : ownedCount >= 10
+        ? "Maître Sannin"
+        : ownedCount >= 6
+          ? "Jōnin d'Élite"
+          : ownedCount >= 3
+            ? "Chūnin Confirmé"
+            : "Genin de Konoha";
     return {
-      earnedXp: Math.max(0, Math.round(earnedXp)),
-      before,
-      after,
-      newlyUnlocked
+      xp: st.totalMeritEarned,
+      meritPoints: st.meritPoints,
+      totalMeritEarned: st.totalMeritEarned,
+      purchasedIds: st.purchasedIds,
+      ownedCount,
+      totalCount,
+      pct,
+      rankLabel,
+      unlockAllTest: st.unlockAllTest,
+      affordableCount: this.getAffordableItems(st.meritPoints).length,
+      // Champs rétrocompatibles
+      current: { level: Math.min(5, 1 + Math.floor(ownedCount / 3)), title: rankLabel },
+      next: ownedCount < totalCount ? { level: Math.min(5, 2 + Math.floor(ownedCount / 3)) } : null
     };
   },
 
+  // Formule transparente de Points de Mérite :
+  // (Étages × 12 + Élites × 25 + Boss × 80) × Multiplicateur de Rang Ninja (×1,0 à ×2,0)
+  calculateRunMerit({ floorsCleared = 0, elitesDefeated = 0, victory = false, scoreMult = 1.0 } = {}) {
+    const fl = Math.max(0, Number(floorsCleared) || 0);
+    const el = Math.max(0, Number(elitesDefeated) || 0);
+    const mult = Math.max(1.0, Number(scoreMult) || 1.0);
+    const floorsPts = fl * 12;
+    const elitesPts = el * 25;
+    const bossPts = victory ? 80 : 0;
+    const baseTotal = floorsPts + elitesPts + bossPts;
+    const earned = Math.max(20, Math.round(baseTotal * mult));
+    return { floorsCleared: fl, elitesDefeated: el, victory: !!victory, floorsPts, elitesPts, bossPts, baseTotal, mult, earned };
+  },
+
+  addRunMerit(earnedMerit, breakdown = null) {
+    const st = this.loadState();
+    const gain = Math.max(0, Math.round(earnedMerit));
+    const beforePts = st.meritPoints;
+    st.meritPoints += gain;
+    st.totalMeritEarned += gain;
+    this.saveState(st);
+    const afterInfo = this.getProgressInfo();
+    return {
+      earnedMerit: gain,
+      beforePts,
+      afterPts: st.meritPoints,
+      breakdown,
+      after: afterInfo,
+      affordableItems: this.getAffordableItems(st.meritPoints)
+    };
+  },
+
+  // Alias rétrocompatible (pour anciens appels éventuels)
+  addRunXp(earnedXp) {
+    const res = this.addRunMerit(earnedXp);
+    return {
+      earnedXp: res.earnedMerit,
+      before: { pct: res.after.pct, current: res.after.current },
+      after: res.after,
+      newlyUnlocked: []
+    };
+  },
+
+  purchaseItem(itemId) {
+    const item = this.SHOP_ITEMS.find(x => x.id === itemId);
+    if (!item) return false;
+    const st = this.loadState();
+    if (st.purchasedIds.includes(item.id)) return false;
+    if (st.meritPoints < item.cost) return false;
+    st.meritPoints -= item.cost;
+    st.purchasedIds.push(item.id);
+    this.saveState(st);
+    if (typeof AudioEngine !== "undefined" && AudioEngine.play) AudioEngine.play("break");
+    return true;
+  },
+
   isHeroUnlocked(heroId) {
-    const info = this.getProgressInfo();
-    if (info.unlockAllTest || heroId === "naruto") return true;
-    return this.MILESTONES.some(m => info.xp >= m.xpRequired && m.unlockHeroes.includes(heroId));
+    const st = this.loadState();
+    if (st.unlockAllTest || heroId === "naruto") return true;
+    const item = this.SHOP_ITEMS.find(x => Array.isArray(x.unlockHeroes) && x.unlockHeroes.includes(heroId));
+    if (!item) return true;
+    return st.purchasedIds.includes(item.id);
   },
 
   isAllyUnlocked(allyId) {
-    const info = this.getProgressInfo();
-    if (info.unlockAllTest || allyId === "gamakichi") return true;
-    return this.MILESTONES.some(m => info.xp >= m.xpRequired && m.unlockAllies.includes(allyId));
+    const st = this.loadState();
+    if (st.unlockAllTest || allyId === "gamakichi") return true;
+    const item = this.SHOP_ITEMS.find(x => Array.isArray(x.unlockAllies) && x.unlockAllies.includes(allyId));
+    if (!item) return true;
+    return st.purchasedIds.includes(item.id);
   },
 
   isCardUnlocked(cardId) {
-    const info = this.getProgressInfo();
-    if (info.unlockAllTest) return true;
-    const gatedMilestone = this.MILESTONES.find(m => m.unlockCardIds.includes(cardId));
-    if (!gatedMilestone) return true;
-    return info.xp >= gatedMilestone.xpRequired;
+    const st = this.loadState();
+    if (st.unlockAllTest) return true;
+    const item = this.SHOP_ITEMS.find(x => Array.isArray(x.unlockCardIds) && x.unlockCardIds.includes(cardId));
+    if (!item) return true;
+    return st.purchasedIds.includes(item.id);
+  },
+
+  isRelicUnlocked(relicOrId) {
+    const st = this.loadState();
+    if (st.unlockAllTest) return true;
+    const rObj = typeof relicOrId === "string"
+      ? (typeof RELICS_POOL !== "undefined" ? RELICS_POOL.find(r => r.id === relicOrId) : null)
+      : relicOrId;
+    if (rObj && rObj.blessedCurse) {
+      return st.purchasedIds.includes("rl_blessed_curses");
+    }
+    return true;
+  },
+
+  isSealUnlocked(sealId) {
+    const st = this.loadState();
+    if (st.unlockAllTest) return true;
+    const item = this.SHOP_ITEMS.find(x => Array.isArray(x.unlockSealIds) && x.unlockSealIds.includes(sealId));
+    if (!item) return true;
+    return st.purchasedIds.includes(item.id);
+  },
+
+  getMaxScrollSlots() {
+    return this.hasPurchased("rl_scroll_slot3") ? 3 : 2;
   },
 
   updateMenuPill() {
     const pill = document.getElementById("menu-meta-lvl-pill");
     if (!pill) return;
     const info = this.getProgressInfo();
-    pill.innerText = `Niv. ${info.current.level}`;
+    const alertDot = !info.unlockAllTest && info.affordableCount > 0 ? " · ✨" : "";
+    pill.innerText = `🏅 ${info.meritPoints} pts${alertDot}`;
   },
 
-  openModal() {
+  openModal(tabOverride = null) {
     const modal = document.getElementById("shinobi-reputation-modal");
     if (!modal) return;
-    const info = this.getProgressInfo();
+    if (tabOverride) this.activeTab = tabOverride;
+    this.renderShopModal();
+    modal.style.display = "flex";
+  },
 
+  renderShopModal() {
+    const info = this.getProgressInfo();
     const titleEl = document.getElementById("meta-modal-title");
     const subEl = document.getElementById("meta-modal-sub");
-    const fillEl = document.getElementById("meta-modal-xp-fill");
-    const txtEl = document.getElementById("meta-modal-xp-txt");
+    const walletBar = document.getElementById("village-shop-wallet-bar");
+    const tabsEl = document.getElementById("village-shop-tabs");
     const listEl = document.getElementById("meta-milestones-list");
 
-    if (titleEl) titleEl.innerText = `Niveau ${info.current.level} · ${info.current.title}`;
+    if (titleEl) {
+      titleEl.innerText = `🏯 Boutique du Village · ${info.rankLabel}`;
+    }
     if (subEl) {
       subEl.innerText = info.unlockAllTest
-        ? "Mode Test actif : tous les héros, alliés et cartes sont temporairement débloqués (désactivable dans Options)."
-        : "Termine des runs Roguelike pour faire grimper ta Réputation et débloquer de nouveaux kits.";
+        ? "Mode Test actif : tout le contenu est temporairement accessible sans achat (désactivable ci-dessous ou dans Options)."
+        : "Gagne des Points de Mérite en fin de run selon tes étages, élites, boss et Rang Ninja, puis choisis tes déblocages.";
     }
-    if (fillEl) fillEl.style.width = `${info.pct}%`;
-    if (txtEl) {
-      txtEl.innerText = info.next
-        ? `${info.xp} / ${info.nextReq} XP (Prochain palier : Niveau ${info.next.level})`
-        : `${info.xp} XP · Niveau Maximum atteint !`;
+
+    if (walletBar) {
+      walletBar.innerHTML = `
+        <div class="vshop-stat-pill vshop-merit">🏅 Solde : <strong>${info.meritPoints} pts</strong></div>
+        <div class="vshop-stat-pill">🔓 Débloqués : <strong>${info.ownedCount} / ${info.totalCount}</strong> (${info.pct}%)</div>
+        <button type="button" class="vshop-mode-toggle ${info.unlockAllTest ? "test-on" : ""}" id="vshop-toggle-test-btn" title="Bascule entre la progression normale et le mode test tout-débloqué">
+          ${info.unlockAllTest ? "🧪 Mode Test : ON (Tout ouvert)" : "🔒 Progression Normale"}
+        </button>
+      `;
+      const toggleBtn = walletBar.querySelector("#vshop-toggle-test-btn");
+      if (toggleBtn) {
+        toggleBtn.onclick = () => {
+          this.setTestUnlockAll(!info.unlockAllTest);
+          this.renderShopModal();
+        };
+      }
+    }
+
+    const tabs = [
+      { id: "all", label: `Tout (${this.SHOP_ITEMS.length})` },
+      { id: "heroes", label: "🥷 Héros (3)" },
+      { id: "allies", label: "🤝 Compagnons (3)" },
+      { id: "packs", label: "🎴 Packs Cartes (5)" },
+      { id: "roguelike", label: "🌀 Roguelike (3)" }
+    ];
+
+    if (tabsEl) {
+      tabsEl.replaceChildren();
+      tabs.forEach(t => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `vshop-tab-btn ${this.activeTab === t.id ? "active" : ""}`;
+        btn.innerText = t.label;
+        btn.onclick = () => {
+          this.activeTab = t.id;
+          this.renderShopModal();
+        };
+        tabsEl.appendChild(btn);
+      });
     }
 
     if (listEl) {
       listEl.replaceChildren();
-      this.MILESTONES.forEach(m => {
-        const reached = info.xp >= m.xpRequired;
-        const row = document.createElement("div");
-        row.className = `meta-milestone-row ${reached ? "unlocked" : "locked"}`;
-        row.innerHTML = `
-          <div class="meta-ms-left">
-            <span class="meta-ms-lvl">${reached ? "✅" : "🔒"} Niv. ${m.level} (${m.xpRequired} XP)</span>
-            <strong class="meta-ms-title">${m.title}</strong>
+      const filtered = this.activeTab === "all"
+        ? this.SHOP_ITEMS
+        : this.SHOP_ITEMS.filter(x => x.category === this.activeTab);
+
+      filtered.forEach(item => {
+        const owned = info.purchasedIds.includes(item.id);
+        const canBuy = !owned && info.meritPoints >= item.cost;
+        const card = document.createElement("div");
+        card.className = `vshop-item-card ${owned ? "owned" : canBuy ? "affordable" : "locked"}`;
+        card.innerHTML = `
+          <div class="vshop-item-head">
+            <span class="vshop-item-title">${item.icon} ${item.title}</span>
+            <span class="vshop-item-price ${owned ? "owned" : canBuy ? "affordable" : ""}">
+              ${owned ? "✅ Débloqué" : `🏅 ${item.cost} pts`}
+            </span>
           </div>
-          <div class="meta-ms-reward">${m.rewardLabel}</div>
+          <p class="vshop-item-desc">${item.desc}</p>
+          <div class="vshop-item-actions">
+            ${owned
+              ? `<span class="vshop-owned-tag">Actif dans tes runs</span>`
+              : `<button type="button" class="menu-btn ${canBuy ? "primary-btn" : ""} vshop-buy-btn" ${canBuy ? "" : "disabled"}>
+                  ${canBuy ? `Débloquer (${item.cost} pts)` : `Manque ${item.cost - info.meritPoints} pts`}
+                </button>`
+            }
+          </div>
         `;
-        listEl.appendChild(row);
+        const buyBtn = card.querySelector(".vshop-buy-btn");
+        if (buyBtn && canBuy) {
+          buyBtn.onclick = () => {
+            if (this.purchaseItem(item.id)) {
+              this.renderShopModal();
+            }
+          };
+        }
+        listEl.appendChild(card);
       });
     }
-
-    modal.style.display = "flex";
   },
 
   closeModal() {
@@ -238,29 +538,29 @@ const DevConsole = {
       <div class="event-badge" style="color:#4ade80;border-color:rgba(74,222,128,0.4);">Console Développeur · Raccourci Alt + S</div>
       <h2 style="color:#4ade80;">🛠️ Menu Dev &amp; Debug</h2>
       <p style="font-size:12.5px;color:#cbd5e1;">
-        XP Réputation : <strong>${info.xp} XP</strong> (Niv. ${info.current.level}) ·
+        Points de Mérite : <strong>${info.meritPoints} pts</strong> (Débloqués : ${info.ownedCount}/${info.totalCount}) ·
         Rang Max Débloqué : <strong>Rang ${rlMeta.maxUnlockedRank}</strong> ·
         Mode Test : <strong>${st.unlockAllTest ? "ON" : "OFF"}</strong>
       </p>
 
       <div class="rl-setup-section">
-        <div class="rl-setup-label">Méta-Progression &amp; Sauvegardes</div>
+        <div class="rl-setup-label">Boutique du Village &amp; Sauvegardes</div>
         <div class="rl-setup-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));">
           <button type="button" class="rl-choice-card" id="dev-reset-all" style="border-color:#ef4444;">
             <span class="rl-choice-title" style="color:#f87171;">🗑️ Reset Progression Complète</span>
-            <span class="rl-choice-desc">Remet l'XP à 0, reverrouille héros/alliés/rangs et efface la sauvegarde.</span>
+            <span class="rl-choice-desc">Remet les Points de Mérite à 0, reverrouille la Boutique et les Rangs.</span>
           </button>
           <button type="button" class="rl-choice-card" id="dev-unlock-all" style="border-color:#22c55e;">
             <span class="rl-choice-title" style="color:#4ade80;">🔓 Tout Débloquer</span>
-            <span class="rl-choice-desc">Passe à 1 000 XP (Niv. 5), débloque les 6 Rangs Ninja et active tout.</span>
+            <span class="rl-choice-desc">Achète toute la Boutique du Village, ajoute 500 pts et ouvre les 6 Rangs Ninja.</span>
           </button>
           <button type="button" class="rl-choice-card" id="dev-add-xp">
-            <span class="rl-choice-title">⭐ +250 XP Réputation</span>
-            <span class="rl-choice-desc">Ajoute 250 XP pour tester les paliers intermédiaires.</span>
+            <span class="rl-choice-title">🏅 +300 Points de Mérite</span>
+            <span class="rl-choice-desc">Crédite 300 Points de Mérite pour tester les achats en Boutique.</span>
           </button>
           <button type="button" class="rl-choice-card" id="dev-toggle-test">
             <span class="rl-choice-title">🧪 Basculer Mode Test (${st.unlockAllTest ? "Désactiver" : "Activer"})</span>
-            <span class="rl-choice-desc">Active/désactive le déblocage temporaire sans toucher à l'XP.</span>
+            <span class="rl-choice-desc">Active/désactive le tout-débloqué sans toucher aux Points de Mérite.</span>
           </button>
         </div>
       </div>
@@ -299,15 +599,21 @@ const DevConsole = {
         localStorage.removeItem("naruto_roguelike_meta");
         if (typeof clearSave === "function") clearSave();
       } catch (_) {}
-      ShinobiMetaXP.saveState({ xp: 0, unlockAllTest: false });
+      ShinobiMetaXP.saveState({ meritPoints: 0, totalMeritEarned: 0, purchasedIds: [], unlockAllTest: false });
       if (typeof RoguelikeMode !== "undefined" && RoguelikeMode.saveMeta) {
-        RoguelikeMode.saveMeta({ maxUnlockedRank: 0, bestScore: 0 });
+        RoguelikeMode.saveMeta({ maxUnlockedRank: 0, bestScore: 0, wins: 0, heroStats: {} });
       }
       this.open();
     };
 
     modal.querySelector("#dev-unlock-all").onclick = () => {
-      ShinobiMetaXP.saveState({ xp: 1000, unlockAllTest: true });
+      const allIds = ShinobiMetaXP.SHOP_ITEMS.map(x => x.id);
+      ShinobiMetaXP.saveState({
+        meritPoints: 500,
+        totalMeritEarned: 3000,
+        purchasedIds: allIds,
+        unlockAllTest: true
+      });
       if (typeof RoguelikeMode !== "undefined" && RoguelikeMode.saveMeta) {
         const cur = RoguelikeMode.loadMeta();
         RoguelikeMode.saveMeta({ ...cur, maxUnlockedRank: 5 });
@@ -316,7 +622,7 @@ const DevConsole = {
     };
 
     modal.querySelector("#dev-add-xp").onclick = () => {
-      ShinobiMetaXP.addRunXp(250);
+      ShinobiMetaXP.addRunMerit(300);
       this.open();
     };
 

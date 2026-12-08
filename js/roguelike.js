@@ -344,7 +344,7 @@ const ROGUELIKE_EXCLUSIVE_EVENTS = [
           state.player.hp = Math.min(state.player.hp, state.player.maxHp);
           const pct = RoguelikeMode.calcEventSuccessPct(45, 35);
           if (Math.random() * 100 < pct) {
-            const unowned = (typeof RELICS_POOL !== "undefined" ? RELICS_POOL : []).filter(r => !RoguelikeMode.ownedRelicIds.has(r.id));
+            const unowned = (typeof RELICS_POOL !== "undefined" ? RELICS_POOL : []).filter(r => !RoguelikeMode.ownedRelicIds.has(r.id) && (typeof ShinobiMetaXP === "undefined" || ShinobiMetaXP.isRelicUnlocked(r)));
             if (unowned.length > 0 && RoguelikeMode.ownedRelicIds.size < RoguelikeMode.maxRelicSlots) {
               const pick = unowned[Math.floor(Math.random() * unowned.length)];
               RoguelikeMode.grantRelic(pick);
@@ -504,7 +504,7 @@ const ROGUELIKE_EXCLUSIVE_EVENTS = [
             const sac = RunRNG.pick(removable, "events") || removable[0];
             state.deck.splice(sac.idx, 1);
           }
-          const cursedPool = (typeof RELICS_POOL !== "undefined" ? RELICS_POOL : []).filter(r => r.blessedCurse && !RoguelikeMode.ownedRelicIds.has(r.id));
+          const cursedPool = (typeof RELICS_POOL !== "undefined" ? RELICS_POOL : []).filter(r => r.blessedCurse && !RoguelikeMode.ownedRelicIds.has(r.id) && (typeof ShinobiMetaXP === "undefined" || ShinobiMetaXP.isRelicUnlocked(r)));
           if (cursedPool.length > 0 && RoguelikeMode.ownedRelicIds.size < RoguelikeMode.maxRelicSlots) {
             const pick = RunRNG.pick(cursedPool, "rewards") || cursedPool[0];
             RoguelikeMode.grantRelic(pick);
@@ -1230,7 +1230,7 @@ const RoguelikeMode = {
           const recordBadge = unlocked
             ? `<br><span style="color:#7dd3fc;font-size:11px;font-weight:700;">🏅 Victoires : ${hRec.wins} · Rang max : ${bestRankTitle} · Record : ${hRec.bestScore} pts</span>`
             : "";
-          card.innerHTML = `<span class="rl-choice-title">${unlocked ? hero.icon : "🔒"} ${hero.name} (${hero.maxHp} PV)</span><span class="rl-choice-desc">${unlocked ? `<strong>Actif :</strong> ${hero.activeAbility.name} — ${hero.activeAbility.desc}${duoTag}${recordBadge}` : "Débloqué via la Réputation Shinobi (XP)."}</span>`;
+          card.innerHTML = `<span class="rl-choice-title">${unlocked ? hero.icon : "🔒"} ${hero.name} (${hero.maxHp} PV)</span><span class="rl-choice-desc">${unlocked ? `<strong>Actif :</strong> ${hero.activeAbility.name} — ${hero.activeAbility.desc}${duoTag}${recordBadge}` : "À débloquer dans la Boutique du Village (Points de Mérite)."}</span>`;
           if (unlocked) {
             card.onclick = () => {
               this.selectedHeroId = hero.id;
@@ -1286,7 +1286,7 @@ const RoguelikeMode = {
           card.disabled = !unlocked;
           card.className = "rl-choice-card" + (this.selectedAllyId === ally.id ? " selected" : "");
           if (!unlocked) card.style.opacity = "0.42";
-          card.innerHTML = `<span class="rl-choice-title">${unlocked ? ally.icon : "🔒"} ${ally.name}</span><span class="rl-choice-desc">${unlocked ? ally.desc : "Débloqué via la Réputation Shinobi (XP)."}</span>`;
+          card.innerHTML = `<span class="rl-choice-title">${unlocked ? ally.icon : "🔒"} ${ally.name}</span><span class="rl-choice-desc">${unlocked ? ally.desc : "À débloquer dans la Boutique du Village (Points de Mérite)."}</span>`;
           if (unlocked) {
             card.onclick = () => {
               this.selectedAllyId = ally.id;
@@ -1638,9 +1638,29 @@ const RoguelikeMode = {
       this.setBodyBgClass(node.bg || "bg-cavern");
       const pool = node.eventSource === "exclusive" ? ROGUELIKE_EXCLUSIVE_EVENTS : STORY_EVENTS_POOL;
       const baseEv = pool[node.eventIdx % pool.length];
+      const rawChoices = baseEv.id === "rl_renfort_allie"
+        ? baseEv.choices.filter(ch => {
+            const allyKey = ["gamakichi", "shikamaru", "sakura", "kakashi"].find(k => (ch.title || "").toLowerCase().includes(k));
+            return !allyKey || typeof ShinobiMetaXP === "undefined" || ShinobiMetaXP.isAllyUnlocked(allyKey);
+          })
+        : baseEv.choices;
+      const finalRawChoices = baseEv.id === "rl_renfort_allie" && rawChoices.length < 2
+        ? [
+            ...rawChoices,
+            {
+              title: "Ravitaillement de terrain (+25 Ryō & +8 Chance)",
+              sub: "Débloque d'autres Compagnons (Shikamaru, Sakura, Kakashi) à la Boutique du Village.",
+              apply() {
+                RoguelikeMode.addRyo(25);
+                RoguelikeMode.addLuck(8);
+                AudioEngine.play("block");
+              }
+            }
+          ]
+        : rawChoices;
       const hydratedEv = {
         ...baseEv,
-        choices: baseEv.choices.map(ch => {
+        choices: finalRawChoices.map(ch => {
           let nextTitle = ch.title;
           let nextSub = ch.sub;
           if (typeof ch.baseChance === "number") {
@@ -1705,7 +1725,7 @@ const RoguelikeMode = {
         if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", `Butin confisqué : +${this.ambushBonusRyo} Ryō !`, "heal");
         this.ambushBonusRyo = 0;
       }
-      const unowned = (typeof RELICS_POOL !== "undefined" ? RELICS_POOL : []).filter(r => !this.ownedRelicIds.has(r.id));
+      const unowned = (typeof RELICS_POOL !== "undefined" ? RELICS_POOL : []).filter(r => !this.ownedRelicIds.has(r.id) && (typeof ShinobiMetaXP === "undefined" || ShinobiMetaXP.isRelicUnlocked(r)));
       if (unowned.length > 0 && this.ownedRelicIds.size < this.maxRelicSlots) {
         this.openEliteRelicReward(unowned);
         return;
@@ -1760,7 +1780,7 @@ const RoguelikeMode = {
       }
       this.updateRelicsHud();
 
-      const unowned = (typeof RELICS_POOL !== "undefined" ? RELICS_POOL : []).filter(r => !this.ownedRelicIds.has(r.id));
+      const unowned = (typeof RELICS_POOL !== "undefined" ? RELICS_POOL : []).filter(r => !this.ownedRelicIds.has(r.id) && (typeof ShinobiMetaXP === "undefined" || ShinobiMetaXP.isRelicUnlocked(r)));
       if (unowned.length > 0 && this.ownedRelicIds.size < this.maxRelicSlots) {
         this.openEliteRelicReward(unowned);
         return;
@@ -2142,7 +2162,7 @@ const RoguelikeMode = {
     };
     const bcBtn = modal.querySelector("#ab-blessed-curse");
     if (bcBtn) {
-      const cursedPool = (typeof RELICS_POOL !== "undefined" ? RELICS_POOL : []).filter(r => r.blessedCurse && !this.ownedRelicIds.has(r.id));
+      const cursedPool = (typeof RELICS_POOL !== "undefined" ? RELICS_POOL : []).filter(r => r.blessedCurse && !this.ownedRelicIds.has(r.id) && (typeof ShinobiMetaXP === "undefined" || ShinobiMetaXP.isRelicUnlocked(r)));
       const canTake = cursedPool.length > 0 && this.ownedRelicIds.size < this.maxRelicSlots;
       bcBtn.disabled = !canTake;
       if (!canTake) bcBtn.style.opacity = "0.45";
@@ -2376,7 +2396,8 @@ const RoguelikeMode = {
       document.body.appendChild(modal);
     }
 
-    const allSeals = typeof FUINJUTSU_SEALS !== "undefined" ? FUINJUTSU_SEALS : [];
+    const allSeals = (typeof FUINJUTSU_SEALS !== "undefined" ? FUINJUTSU_SEALS : [])
+      .filter(s => typeof ShinobiMetaXP === "undefined" || !ShinobiMetaXP.isSealUnlocked || ShinobiMetaXP.isSealUnlocked(s.id));
     const offeredSeals = RunRNG.shuffleCopy(allSeals, "rewards").slice(0, 3);
     let selectedSeal = offeredSeals[0] || null;
 
@@ -2476,7 +2497,7 @@ const RoguelikeMode = {
     });
 
     const unownedRelics = RunRNG.shuffleCopy(
-      (typeof RELICS_POOL !== "undefined" ? RELICS_POOL : []).filter(r => !this.ownedRelicIds.has(r.id)),
+      (typeof RELICS_POOL !== "undefined" ? RELICS_POOL : []).filter(r => !this.ownedRelicIds.has(r.id) && (typeof ShinobiMetaXP === "undefined" || ShinobiMetaXP.isRelicUnlocked(r))),
       "rewards"
     )
       .slice(0, 2)
@@ -2842,44 +2863,57 @@ const RoguelikeMode = {
     document.getElementById("overlay-title").style.color = victory ? "#22c55e" : "#ef4444";
     document.getElementById("overlay-sub").innerText =
       `Score final : ${finalScore} pts (×${rankObj.scoreMult}) · Étapes : ${this.completedIds.size} · Élites : ${this.elitesDefeated}${unlockNote}`;
-    const earnedXp = Math.max(25, Math.round(finalScore * 0.65) + (victory ? 80 : 20));
-    const xpResult = typeof ShinobiMetaXP !== "undefined" ? ShinobiMetaXP.addRunXp(earnedXp) : null;
-    let xpBannerHtml = "";
-    if (xpResult) {
-      const unlockHtml = xpResult.newlyUnlocked.length > 0
-        ? `<div class="run-xp-unlock-pill">🎉 Nouveau déblocage : ${xpResult.newlyUnlocked.map(u => `<strong>${u.title}</strong> (${u.rewardLabel})`).join(" · ")}</div>`
+    const meritCalc = (typeof ShinobiMetaXP !== "undefined" && ShinobiMetaXP.calculateRunMerit)
+      ? ShinobiMetaXP.calculateRunMerit({
+          floorsCleared: this.completedIds.size,
+          elitesDefeated: this.elitesDefeated,
+          victory,
+          scoreMult: rankObj.scoreMult
+        })
+      : { floorsCleared: this.completedIds.size, elitesDefeated: this.elitesDefeated, floorsPts: this.completedIds.size * 12, elitesPts: this.elitesDefeated * 25, bossPts: victory ? 80 : 0, mult: rankObj.scoreMult, earned: 25 };
+
+    const meritRes = (typeof ShinobiMetaXP !== "undefined" && ShinobiMetaXP.addRunMerit)
+      ? ShinobiMetaXP.addRunMerit(meritCalc.earned, meritCalc)
+      : null;
+
+    let meritBannerHtml = "";
+    let shopBtnHtml = "";
+    if (meritRes) {
+      const canAfford = meritRes.affordableItems ? meritRes.affordableItems.length : 0;
+      const affordHtml = canAfford > 0
+        ? `<div class="run-xp-unlock-pill">✨ ${canAfford} déblocage${canAfford > 1 ? "s" : ""} disponible${canAfford > 1 ? "s" : ""} à la Boutique du Village !</div>`
         : "";
-      xpBannerHtml = `
+      meritBannerHtml = `
         <div class="run-xp-summary-box">
           <div class="run-xp-header">
-            <span>🏆 Réputation Shinobi · Niveau ${xpResult.after.current.level} (${xpResult.after.current.title})</span>
-            <span class="run-xp-gain">+${xpResult.earnedXp} XP</span>
+            <span>🏅 Points de Mérite du Village · Solde : ${meritRes.afterPts} pts</span>
+            <span class="run-xp-gain">+${meritRes.earnedMerit} pts</span>
+          </div>
+          <div class="merit-breakdown-row">
+            <span>Étages (${meritCalc.floorsCleared}×12) : +${meritCalc.floorsPts}</span>
+            <span>Élites (${meritCalc.elitesDefeated}×25) : +${meritCalc.elitesPts}</span>
+            <span>Boss : +${meritCalc.bossPts}</span>
+            <span>Rang ${rankObj.title} : ×${meritCalc.mult}</span>
           </div>
           <div class="meta-xp-bar-bg">
-            <div id="run-end-xp-fill" class="meta-xp-bar-fill" style="width: ${xpResult.before.pct}%;"></div>
+            <div class="meta-xp-bar-fill" style="width: ${meritRes.after.pct}%;"></div>
           </div>
-          <div class="meta-xp-bar-txt">${xpResult.after.next ? `${xpResult.after.xp} / ${xpResult.after.nextReq} XP` : `${xpResult.after.xp} XP (Niveau Max)`}</div>
-          ${unlockHtml}
+          <div class="meta-xp-bar-txt">Boutique du Village : ${meritRes.after.ownedCount} / ${meritRes.after.totalCount} déblocages (${meritRes.after.pct}%)</div>
+          ${affordHtml}
         </div>
       `;
+      shopBtnHtml = `<button class="menu-btn" style="padding:12px 22px;border-color:#f59e0b;color:#fde68a;" onclick="ShinobiMetaXP.openModal()">🏯 Boutique du Village (${meritRes.afterPts} pts)</button>`;
     }
 
     const picker = document.getElementById("rewards-picker");
     picker.innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;">
-      ${xpBannerHtml}
+      ${meritBannerHtml}
       <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+        ${shopBtnHtml}
         <button class="menu-btn primary-btn" style="padding:12px 24px;" onclick="RoguelikeMode.startRun()">Nouveau Run</button>
         <button class="menu-btn" style="padding:12px 24px;" onclick="location.reload()">Menu Principal</button>
       </div>
     </div>`;
-    if (xpResult) {
-      requestAnimationFrame(() => {
-        setTimeout(() => {
-          const fill = document.getElementById("run-end-xp-fill");
-          if (fill) fill.style.width = `${xpResult.after.pct}%`;
-        }, 120);
-      });
-    }
   },
 
   abandonRun() {

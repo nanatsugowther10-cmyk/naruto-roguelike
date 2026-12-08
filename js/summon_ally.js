@@ -103,8 +103,25 @@ const TacticalScrollsBag = {
   maxSlots: 2,
   slots: [null, null],
 
+  getMaxSlots() {
+    if (typeof ShinobiMetaXP !== "undefined" && ShinobiMetaXP.getMaxScrollSlots) {
+      return ShinobiMetaXP.getMaxScrollSlots();
+    }
+    return this.maxSlots || 2;
+  },
+
+  syncSlotCapacity() {
+    const cap = this.getMaxSlots();
+    this.maxSlots = cap;
+    while (this.slots.length < cap) this.slots.push(null);
+    if (this.slots.length > cap) this.slots = this.slots.slice(0, cap);
+    this.render();
+  },
+
   reset() {
-    this.slots = [null, null];
+    const cap = this.getMaxSlots();
+    this.maxSlots = cap;
+    this.slots = Array(cap).fill(null);
     this.render();
   },
 
@@ -161,7 +178,7 @@ const TacticalScrollsBag = {
     const inCombat = typeof storyPhase !== "undefined" && storyPhase === "combat" && !isGameOver && !busy;
     bar.innerHTML = this.slots.map((item, i) => {
       if (!item) {
-        return `<span class="tactical-scroll-slot empty" title="Emplacement d'objet unique vide (2 max)">📜 Vide</span>`;
+        return `<span class="tactical-scroll-slot empty" title="Emplacement de Parchemin Tactique vide (${this.getMaxSlots()} max)">📜 Vide</span>`;
       }
       return `<button type="button" class="tactical-scroll-slot filled" data-slot="${i}" ${inCombat ? "" : "disabled"} title="${item.name} : ${item.desc}">${item.icon} ${item.name.split(" ")[0]}</button>`;
     }).join("");

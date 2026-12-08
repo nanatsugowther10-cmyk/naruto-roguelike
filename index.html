@@ -256,7 +256,7 @@
           🌀 Roguelike <span class="menu-badge-soon">Jouable</span>
         </button>
         <button class="menu-btn" type="button" onclick="ShinobiMetaXP.openModal()">
-          🏆 Réputation <span id="menu-meta-lvl-pill" class="menu-badge-soon">Niv. 1</span>
+          🏯 Boutique du Village <span id="menu-meta-lvl-pill" class="menu-badge-soon">🏅 0 pts</span>
         </button>
         <button class="menu-btn" onclick="openSettingsModal()">
           ⚙️ Options
@@ -321,19 +321,15 @@
   </div>
 
   <script src="js/jutsu_flow.js"></script>
-  <!-- MODALE RÉPUTATION SHINOBI (MÉTA-PROGRESSION XP) -->
+  <!-- MODALE BOUTIQUE DU VILLAGE (POINTS DE MÉRITE & DÉBLOCAGES LIBRES) -->
   <div id="shinobi-reputation-modal" style="display: none;" onclick="if(event.target===this) ShinobiMetaXP.closeModal()">
-    <div class="modal-box roguelike-map-box" style="max-width:740px;width:100%;">
-      <div class="event-badge" id="meta-modal-badge">Progression de Compte · Réputation Shinobi</div>
-      <h2 id="meta-modal-title">Rang de Réputation · Niveau 1</h2>
-      <p id="meta-modal-sub">Gagne de l'XP en terminant des runs Roguelike pour débloquer de nouveaux Shinobis, alliés et cartes d'archétypes.</p>
-      <div class="meta-xp-bar-wrap">
-        <div class="meta-xp-bar-bg">
-          <div id="meta-modal-xp-fill" class="meta-xp-bar-fill" style="width: 0%;"></div>
-        </div>
-        <div id="meta-modal-xp-txt" class="meta-xp-bar-txt">0 / 120 XP</div>
-      </div>
-      <div id="meta-milestones-list" class="meta-milestones-list"></div>
+    <div class="modal-box roguelike-map-box village-shop-box" style="max-width:880px;width:100%;">
+      <div class="event-badge" id="meta-modal-badge">Boutique du Village · Points de Mérite</div>
+      <h2 id="meta-modal-title">🏯 Boutique de Déblocages de Konoha</h2>
+      <p id="meta-modal-sub">Dépense tes Points de Mérite librement pour débloquer Shinobis, Compagnons, Packs de Cartes et Bonus Roguelike.</p>
+      <div id="village-shop-wallet-bar" class="village-shop-wallet-bar"></div>
+      <div id="village-shop-tabs" class="village-shop-tabs"></div>
+      <div id="meta-milestones-list" class="village-shop-grid"></div>
       <div class="rl-map-footer" style="margin-top:14px;">
         <button type="button" class="menu-btn primary-btn" style="padding:10px 24px;" onclick="ShinobiMetaXP.closeModal()">Fermer</button>
       </div>
