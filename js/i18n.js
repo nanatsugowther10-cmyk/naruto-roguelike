@@ -334,7 +334,22 @@ const ShinobiI18N = {
     "Hors combat": "Defeated",
     "Entraînement": "Training",
     "Continuer sans ajouter de carte": "Skip Reward",
-    "Retour au menu": "Back to Menu"
+    "Retour au menu": "Back to Menu",
+    "Vide": "Empty",
+    "Parchemin": "Scroll",
+    "ESPACE": "SPACE",
+    "PRÊT": "READY",
+    "Atelier de Fūinjutsu": "Fūinjutsu Seal Workshop",
+    "ART DES SCEAUX UZUMAKI · GRAVURE SUR TECHNIQUE": "UZUMAKI SEALING ART · TECHNIQUE ENGRAVING",
+    "Art des Sceaux Uzumaki · Gravure sur Technique": "Uzumaki Sealing Art · Technique Engraving",
+    "Choisis un Sceau d'encre puis sélectionne une technique compatible de ton deck pour le graver (1 sceau max par carte).": "Choose an ink Seal, then select a compatible technique in your deck to engrave it (max 1 seal per card).",
+    "1. Sceaux disponibles": "1. Available Seals",
+    "1. SCEAUX DISPONIBLES": "1. AVAILABLE SEALS",
+    "✨ SYNERGIE DUO SECRÈTE ACTIVÉE !": "✨ SECRET DUO SYNERGY ACTIVATED!",
+    "Lien des Crapauds": "Toad Bond",
+    "Lien des Crapauds (Naruto × Gamakichi)": "Toad Bond (Naruto × Gamakichi)",
+    "Mercenaires de Gatô": "Gato's Mercenaries",
+    "Continuer sans graver": "Leave Workshop",
   },
 
   // 10. Ordered Regex Patterns for Dynamic Parameterized Strings
@@ -395,7 +410,17 @@ const ShinobiI18N = {
     [/\bExamen Chūnin\b/g, "Chūnin Exams"],
     [/\bVallée de la Fin\b/g, "Valley of the End"],
     [/\bPays des Vagues\b/g, "Land of Waves"],
-    [/\bNami no Kuni\b/g, "Land of Waves"]
+    [/\bNami no Kuni\b/g, "Land of Waves"],
+    [/^2\. CARTES COMPATIBLES DANS TON DECK \((\d+)\)$/i, "2. COMPATIBLE CARDS IN YOUR DECK ($1)"],
+    [/^2\. Cartes compatibles dans ton deck \((\d+)\)$/i, "2. Compatible Cards in Your Deck ($1)"],
+    [/^Pillage (\d+)$/, "Plunder $1"],
+    [/Modificateur de salle \(([^)]+)\)\s*:/g, "Room Mutator ($1):"],
+    [/Terrain dégagé\s*:\s*toutes tes techniques de Taijutsu gagnent \+2 (dégâts|damage) pour ce combat\./g, "Open Ground: all Taijutsu cards gain +2 damage this combat."],
+    [/Adversaire renforcé \(\+18% (PV|HP)\), mais rapporte \+20 Ryō supplémentaires\./g, "Reinforced enemy (+18% HP), but awards +20 bonus Ryō."],
+    [/Débute le combat avec \+1 Clone actif gratuit\./g, "Start combat with +1 free active Clone."],
+    [/\+1 Chakra au Tour 1\./g, "+1 Chakra on Turn 1."],
+    [/Brume \(\+15 Ryō\)/g, "Mist (+15 Ryō)"],
+    [/Veine \(\+1 Chakra T1\)/g, "Chakra Vein (+1 T1)"],
   ],
 
   init() {

@@ -1717,7 +1717,23 @@ const RoguelikeMode = {
     });
 
     modal.style.display = "flex";
-    requestAnimationFrame(() => this.drawMapConnections(grid));
+    this.bindMapDragPan(modal);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (this.drawMapInkLines) this.drawMapInkLines(modal, selectableIds);
+        const vp = modal.querySelector("#rl-map-scroll-viewport");
+        if (!vp) return;
+        const firstAvail = modal.querySelector(".rl-node-btn.available");
+        if (firstAvail) {
+          const vpRect = vp.getBoundingClientRect();
+          const nRect = firstAvail.getBoundingClientRect();
+          const targetTop = vp.scrollTop + (nRect.top - vpRect.top) - (vp.clientHeight * 0.55) + (nRect.height / 2);
+          vp.scrollTop = Math.max(0, Math.min(vp.scrollHeight - vp.clientHeight, targetTop));
+        } else {
+          vp.scrollTop = vp.scrollHeight;
+        }
+      });
+    });
   },
 
   closeMapModal() {

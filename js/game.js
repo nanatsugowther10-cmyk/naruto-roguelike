@@ -917,12 +917,20 @@ const VFXCanvas = {
 };
 
 function triggerSpriteAnim(selector, cls, durationMs = 260) {
-  const el = document.querySelector(selector);
-  if (!el) return;
-  el.classList.remove(cls);
-  void el.offsetWidth;
-  el.classList.add(cls);
-  TimerManager.set(() => el.classList.remove(cls), durationMs);
+  const els = document.querySelectorAll(selector);
+  if (!els.length) return;
+  els.forEach(el => {
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+    setTimeout(() => el.classList.remove(cls), durationMs);
+  });
+}
+
+function clearAllSpriteAnimClasses() {
+  document.querySelectorAll(".hit-flash, .hit-recoil-right, .hit-recoil-left, .hero-lunge-right").forEach(el => {
+    el.classList.remove("hit-flash", "hit-recoil-right", "hit-recoil-left", "hero-lunge-right");
+  });
 }
 
 function triggerHitFeedback(targetBoxId, dmg = 0) {
@@ -935,7 +943,7 @@ function triggerHitFeedback(targetBoxId, dmg = 0) {
     const zone = document.getElementById("combat-zone");
     if (zone) {
       zone.classList.add("hitstop-flash");
-      TimerManager.set(() => zone.classList.remove("hitstop-flash"), 70);
+      setTimeout(() => zone.classList.remove("hitstop-flash"), 70);
     }
     if (typeof JuiceFX !== "undefined" && JuiceFX.addTrauma) JuiceFX.addTrauma(0.45);
   }
@@ -1086,6 +1094,7 @@ function drawCards(n) {
 }
 
 function loadStage(index) {
+  if (typeof clearAllSpriteAnimClasses === "function") clearAllSpriteAnimClasses();
   TimerManager.clearAll();
   JuiceFX.reset();
 
@@ -3380,3 +3389,23 @@ document.addEventListener("keydown", (e) => {
     if (typeof playCard === "function") playCard(cardIdx);
   }
 });
+
+
+// Auto-fade du bandeau #log après 3,8 s pour ne pas gêner la scène ni bloquer l'affichage
+(function initAutoFadeLog() {
+  const logEl = document.getElementById("log");
+  if (!logEl || typeof MutationObserver === "undefined") return;
+  let fadeTimer = null;
+  const scheduleFade = () => {
+    clearTimeout(fadeTimer);
+    if (!logEl.textContent || !logEl.textContent.trim()) {
+      logEl.classList.remove("log-faded");
+      return;
+    }
+    logEl.classList.remove("log-faded");
+    fadeTimer = setTimeout(() => {
+      logEl.classList.add("log-faded");
+    }, 3800);
+  };
+  new MutationObserver(scheduleFade).observe(logEl, { childList: true, characterData: true, subtree: true });
+})();
