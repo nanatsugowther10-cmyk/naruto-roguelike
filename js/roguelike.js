@@ -701,9 +701,16 @@ const ROGUELIKE_EXCLUSIVE_EVENTS = [
 ];
 
 const RoguelikeMode = {
+  SAVE_RUN_KEY: "naruto_roguelike_active_run_v1",
+  HISTORY_KEY: "naruto_roguelike_run_history_v1",
+  DAILY_KEY: "naruto_roguelike_daily_best_v1",
   active: false,
   pausedInMenu: false,
+  isDailyRun: false,
+  dailyDateKey: null,
   _pausedScreen: "combat",
+  runStats: null,
+  combatDmgTaken: 0,
   act: 1,
   floor: 0,
   maxFloors: 11,
@@ -1158,6 +1165,8 @@ const RoguelikeMode = {
     if (typeof AudioEngine !== "undefined" && AudioEngine.init) AudioEngine.init();
     this.pendingNode = null;
     this.trialMode = false;
+    this.isDailyRun = false;
+    this.dailyDateKey = null;
     const overlay = document.getElementById("overlay");
     if (overlay) overlay.style.display = "none";
     const mainMenu = document.getElementById("main-menu");
@@ -1186,7 +1195,10 @@ const RoguelikeMode = {
           <div class="event-badge" id="rl-meta-badge">Roguelike · Victoires : ${meta.wins} · Record : ${meta.bestScore} pts</div>
           <h2>Préparation de l'Expédition Shinobi</h2>
         </div>
-        <button type="button" class="menu-btn menu-btn-back rl-split-back-btn" onclick="RoguelikeMode.abandonRun()">← Menu</button>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button type="button" class="menu-btn rl-daily-btn" onclick="RoguelikeMode.launchDailyChallenge()" title="Seed fixe du jour avec héros, relique et modificateur imposés">📅 Défi du Jour</button>
+          <button type="button" class="menu-btn menu-btn-back rl-split-back-btn" onclick="RoguelikeMode.abandonRun()">← Menu</button>
+        </div>
       </div>
 
       <div class="rl-split-body">
@@ -1422,6 +1434,8 @@ const RoguelikeMode = {
     this.ambushBonusRyo = 0;
     this._pendingFreeFuinjutsu = false;
     this.combatStats = { clonesSummoned: 0 };
+    this.combatDmgTaken = 0;
+    this.runStats = { totalDmgDealt: 0, totalDmgTaken: 0, biggestHit: 0, cardDamageMap: {} };
     this.trialMode = false;
 
     isGameOver = false;
@@ -1595,6 +1609,7 @@ const RoguelikeMode = {
     }
     storyPhase = "roguelike_map";
     document.body.className = "bg-ruins";
+    this.saveRunState();
     this.updateRelicsHud();
     let modal = document.getElementById("roguelike-map-modal");
     if (!modal) {
@@ -2020,6 +2035,7 @@ const RoguelikeMode = {
 
   onCombatStartHooks() {
     this.combatStats = { clonesSummoned: 0 };
+    this.combatDmgTaken = 0;
     if (this.runTaijutsuBonus > 0) {
       state.player.taijutsuBonus = (state.player.taijutsuBonus || 0) + this.runTaijutsuBonus;
     }
@@ -2594,6 +2610,7 @@ const RoguelikeMode = {
             if (selectedSeal.id === "seal_hiraishin" && c.cost > 0) {
               c.cost = Math.max(0, c.cost - 1);
             }
+            if (typeof ShinobiAchievements !== "undefined") ShinobiAchievements.unlock("ach_seal_master");
             if (typeof AudioEngine !== "undefined" && AudioEngine.play) AudioEngine.play("break");
             modal.style.display = "none";
             this.completedIds.add(node.id);
@@ -2961,6 +2978,8 @@ const RoguelikeMode = {
 
   showRunSummary(victory) {
     this.active = false;
+    this.pausedInMenu = false;
+    this.clearRunState();
     this.closeMapModal();
 
     const rankObj = NINJA_RANKS[this.selectedRank] || NINJA_RANKS[0];
@@ -3044,9 +3063,59 @@ const RoguelikeMode = {
       shopBtnHtml = `<button class="menu-btn" style="padding:12px 22px;border-color:#f59e0b;color:#fde68a;" onclick="ShinobiMetaXP.openModal()">🏯 Boutique du Village (${meritRes.afterPts} pts)</button>`;
     }
 
+    if (typeof ShinobiAchievements !== "undefined") {
+      if (this.isDailyRun) ShinobiAchievements.unlock("ach_daily_done");
+      if (victory) {
+        ShinobiAchievements.unlock("ach_win_genin");
+        if (this.selectedRank >= 2) ShinobiAchievements.unlock("ach_win_rank2");
+      }
+    }
+    if (this.isDailyRun && this.dailyDateKey) {
+      try {
+        const curDaily = JSON.parse(localStorage.getItem(this.DAILY_KEY) || "{}");
+        if (finalScore > (curDaily[this.dailyDateKey] || 0)) {
+          curDaily[this.dailyDateKey] = finalScore;
+          localStorage.setItem(this.DAILY_KEY, JSON.stringify(curDaily));
+        }
+      } catch (_) {}
+    }
+
+    const st = this.runStats || { totalDmgDealt: 0, totalDmgTaken: 0, biggestHit: 0, cardDamageMap: {} };
+    let mvpName = "—";
+    let mvpDmg = 0;
+    Object.entries(st.cardDamageMap || {}).forEach(([cname, dmg]) => {
+      if (dmg > mvpDmg) { mvpDmg = dmg; mvpName = cname; }
+    });
+
+    const heroObj = this.getSelectedHero ? this.getSelectedHero() : null;
+    const historyList = this.saveRunToHistory({
+      date: new Date().toLocaleDateString("fr-FR"),
+      hero: heroObj ? heroObj.name.split(" ")[0] : "Naruto",
+      rank: rankObj.title,
+      victory: !!victory,
+      daily: !!this.isDailyRun,
+      score: finalScore,
+      floor: this.completedIds.size,
+      mvp: mvpDmg > 0 ? `${mvpName} (${mvpDmg})` : "—"
+    });
+
+    const statsCardHtml = `
+      <div class="run-mvp-stats-box">
+        <div class="run-mvp-pill">🏆 Carte MVP : <strong>${mvpName}</strong>${mvpDmg > 0 ? ` (${mvpDmg} DMG)` : ""}</div>
+        <div class="run-mvp-grid">
+          <span>⚔️ Dégâts infligés : <strong>${st.totalDmgDealt}</strong></span>
+          <span>💥 Plus gros coup : <strong>${st.biggestHit}</strong></span>
+          <span>🩸 Dégâts subis : <strong>${st.totalDmgTaken}</strong></span>
+          <span>🎴 Cartes au deck : <strong>${(state && state.deck) ? state.deck.length : 0}</strong></span>
+        </div>
+        ${historyList.length > 0 ? `<details class="run-history-details"><summary>📜 Historique des ${historyList.length} derniers runs</summary><div class="run-history-list">${historyList.map(h => `<div class="run-hist-row"><span>${h.victory ? "🏆" : "💀"} ${h.daily ? "📅 " : ""}<strong>${h.hero}</strong> · ${h.rank}</span><span>${h.score} pts · MVP : ${h.mvp}</span></div>`).join("")}</div></details>` : ""}
+      </div>
+    `;
+
     const picker = document.getElementById("rewards-picker");
-    picker.innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;">
+    picker.innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;">
       ${meritBannerHtml}
+      ${statsCardHtml}
       <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
         ${shopBtnHtml}
         <button class="menu-btn primary-btn" style="padding:12px 24px;" onclick="RoguelikeMode.startRun()">Nouveau Run</button>
@@ -3072,15 +3141,214 @@ const RoguelikeMode = {
     const merchantModal = document.getElementById("roguelike-merchant-modal");
     if (merchantModal) merchantModal.style.display = "none";
     this.pausedInMenu = false;
+    this.clearRunState();
     if (wasActive) {
       location.reload();
     }
+  },
+
+  recordDamageDealt(amt, cardName) {
+    if (!this.runStats) this.runStats = { totalDmgDealt: 0, totalDmgTaken: 0, biggestHit: 0, cardDamageMap: {} };
+    this.runStats.totalDmgDealt += amt;
+    if (amt > this.runStats.biggestHit) this.runStats.biggestHit = amt;
+    const key = cardName || "Technique";
+    this.runStats.cardDamageMap[key] = (this.runStats.cardDamageMap[key] || 0) + amt;
+  },
+
+  recordDamageTaken(amt) {
+    this.combatDmgTaken = (this.combatDmgTaken || 0) + amt;
+    if (!this.runStats) this.runStats = { totalDmgDealt: 0, totalDmgTaken: 0, biggestHit: 0, cardDamageMap: {} };
+    this.runStats.totalDmgTaken += amt;
+  },
+
+  saveRunToHistory(entry) {
+    try {
+      const raw = localStorage.getItem(this.HISTORY_KEY);
+      const list = raw ? JSON.parse(raw) : [];
+      const next = [entry, ...(Array.isArray(list) ? list : [])].slice(0, 10);
+      localStorage.setItem(this.HISTORY_KEY, JSON.stringify(next));
+      return next;
+    } catch (_) {
+      return [entry];
+    }
+  },
+
+  getDailyChallengeConfig() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    const dateKey = `${y}-${m}-${day}`;
+    const seedNum = Number(`${y}${m}${day}`);
+    const heroes = (typeof HEROES_POOL !== "undefined" && HEROES_POOL.length) ? HEROES_POOL : [{ id: "naruto" }];
+    const relics = (typeof RELICS_POOL !== "undefined" ? RELICS_POOL : []).filter(r => !r.blessedCurse);
+    const mods = ROGUELIKE_MODIFIERS;
+    return {
+      dateKey,
+      seedStr: `DAILY-${dateKey}`,
+      heroId: heroes[seedNum % heroes.length].id,
+      relicId: relics.length ? relics[(seedNum >> 2) % relics.length].id : "bandeau",
+      modifierId: mods[(seedNum >> 3) % mods.length].id
+    };
+  },
+
+  launchDailyChallenge() {
+    const cfgDaily = this.getDailyChallengeConfig();
+    this.selectedHeroId = cfgDaily.heroId;
+    this.selectedStarterRelicId = cfgDaily.relicId;
+    this.selectedModifierId = cfgDaily.modifierId;
+    this.selectedRank = 0;
+    this.customSeed = cfgDaily.seedStr;
+    this.isDailyRun = true;
+    this.dailyDateKey = cfgDaily.dateKey;
+    this.launchConfiguredRun();
+    this.customSeed = null;
+  },
+
+  saveRunState() {
+    if (!this.active) return;
+    try {
+      const fullDeck = [
+        ...(state.deck || []),
+        ...(state.hand || []),
+        ...(state.discard || []),
+        ...(state.exhausted || [])
+      ].filter(c => c && !c.temporary);
+      const payload = {
+        v: 1,
+        savedAt: Date.now(),
+        runSeed: this.runSeed,
+        isDailyRun: !!this.isDailyRun,
+        dailyDateKey: this.dailyDateKey || null,
+        selectedHeroId: this.selectedHeroId,
+        selectedAllyId: (typeof SummonAllySystem !== "undefined" && SummonAllySystem.activeAllyId) || this.selectedAllyId,
+        allyUsesInRun: (typeof SummonAllySystem !== "undefined" && SummonAllySystem.allyUsesInRun) || {},
+        selectedRank: this.selectedRank,
+        selectedModifierId: this.selectedModifierId,
+        selectedStarterRelicId: this.selectedStarterRelicId,
+        floor: this.floor,
+        maxFloors: this.maxFloors,
+        currentNodeId: this.currentNodeId,
+        completedIds: [...this.completedIds],
+        rows: this.rows,
+        runScore: this.runScore,
+        elitesDefeated: this.elitesDefeated,
+        ryo: this.ryo,
+        luck: this.luck,
+        maxRelicSlots: this.maxRelicSlots,
+        rerollsRemaining: this.rerollsRemaining,
+        ownedRelicIds: [...this.ownedRelicIds],
+        bannedCardIds: [...(this.bannedCardIds || [])],
+        banishesUsedInRun: this.banishesUsedInRun || 0,
+        evolvedRelicIds: [...(this.evolvedRelicIds || [])],
+        relicProgress: this.relicProgress || {},
+        soulChains: [...(this.soulChains || [])],
+        abyssPacts: [...(this.abyssPacts || [])],
+        tempBuffs: this.tempBuffs || [],
+        runTaijutsuBonus: this.runTaijutsuBonus || 0,
+        runStats: this.runStats || { totalDmgDealt: 0, totalDmgTaken: 0, biggestHit: 0, cardDamageMap: {} },
+        playerHp: state.player.hp,
+        playerMaxHp: state.player.maxHp,
+        playerMaxChakra: state.player.maxChakra,
+        deck: fullDeck,
+        scrollIds: (typeof TacticalScrollsBag !== "undefined" && TacticalScrollsBag.slots)
+          ? TacticalScrollsBag.slots.map(s => s ? s.id : null)
+          : []
+      };
+      localStorage.setItem(this.SAVE_RUN_KEY, JSON.stringify(payload));
+    } catch (_) {}
+  },
+
+  loadRunState() {
+    try {
+      const raw = localStorage.getItem(this.SAVE_RUN_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return (parsed && parsed.v === 1 && Array.isArray(parsed.rows) && parsed.rows.length > 0) ? parsed : null;
+    } catch (_) {
+      return null;
+    }
+  },
+
+  clearRunState() {
+    try { localStorage.removeItem(this.SAVE_RUN_KEY); } catch (_) {}
+  },
+
+  restoreSavedRun(saved) {
+    if (!saved) return false;
+    if (typeof TimerManager !== "undefined" && TimerManager.clearAll) TimerManager.clearAll();
+    if (typeof AudioEngine !== "undefined" && AudioEngine.init) AudioEngine.init();
+    this.active = true;
+    this.pausedInMenu = false;
+    this.pendingNode = null;
+    this.trialMode = false;
+    this.runSeed = (typeof RunRNG !== "undefined" && RunRNG.init) ? RunRNG.init(saved.runSeed || null) : saved.runSeed;
+    this.isDailyRun = !!saved.isDailyRun;
+    this.dailyDateKey = saved.dailyDateKey || null;
+    this.selectedHeroId = saved.selectedHeroId || "naruto";
+    this.selectedAllyId = saved.selectedAllyId || null;
+    this.selectedRank = Number(saved.selectedRank) || 0;
+    this.selectedModifierId = saved.selectedModifierId || "standard";
+    this.selectedStarterRelicId = saved.selectedStarterRelicId || "bandeau";
+    this.floor = Number(saved.floor) || 0;
+    this.maxFloors = Number(saved.maxFloors) || 11;
+    this.currentNodeId = saved.currentNodeId || null;
+    this.completedIds = new Set(saved.completedIds || []);
+    this.rows = saved.rows;
+    this.runScore = Number(saved.runScore) || 0;
+    this.elitesDefeated = Number(saved.elitesDefeated) || 0;
+    this.ryo = Number(saved.ryo) || 50;
+    this.luck = Number(saved.luck) || 0;
+    this.maxRelicSlots = Number(saved.maxRelicSlots) || 2;
+    this.rerollsRemaining = Number(saved.rerollsRemaining) || 0;
+    this.ownedRelicIds = new Set(saved.ownedRelicIds || []);
+    this.bannedCardIds = new Set(saved.bannedCardIds || []);
+    this.banishesUsedInRun = Number(saved.banishesUsedInRun) || 0;
+    this.evolvedRelicIds = new Set(saved.evolvedRelicIds || []);
+    this.relicProgress = saved.relicProgress || {};
+    this.soulChains = new Set(saved.soulChains || []);
+    this.abyssPacts = new Set(saved.abyssPacts || []);
+    this.activeMission = null;
+    this.tempBuffs = saved.tempBuffs || [];
+    this.runTaijutsuBonus = Number(saved.runTaijutsuBonus) || 0;
+    this.runStats = saved.runStats || { totalDmgDealt: 0, totalDmgTaken: 0, biggestHit: 0, cardDamageMap: {} };
+
+    isGameOver = false;
+    busy = false;
+    state.player.hp = Math.max(1, Number(saved.playerHp) || 60);
+    state.player.maxHp = Math.max(20, Number(saved.playerMaxHp) || 60);
+    state.player.maxChakra = Math.max(2, Number(saved.playerMaxChakra) || 3);
+    state.player.chakra = state.player.maxChakra;
+    state.deck = Array.isArray(saved.deck) ? saved.deck : [];
+    state.hand = [];
+    state.discard = [];
+    state.exhausted = [];
+
+    if (typeof SummonAllySystem !== "undefined") {
+      SummonAllySystem.allyUsesInRun = saved.allyUsesInRun || {};
+      SummonAllySystem.setAlly(this.selectedAllyId, false);
+    }
+    if (typeof TacticalScrollsBag !== "undefined") {
+      TacticalScrollsBag.reset();
+      (saved.scrollIds || []).forEach(sid => { if (sid) TacticalScrollsBag.addScroll(sid); });
+    }
+    const hero = this.getSelectedHero ? this.getSelectedHero() : null;
+    const narutoImg = document.getElementById("naruto-img");
+    if (narutoImg && hero && typeof resolveImgSrc === "function") resolveImgSrc(narutoImg, hero.sprite || "naruto.png", hero.icon);
+    const nameEl = document.querySelector("#naruto-box .fighter-name");
+    if (nameEl && hero) nameEl.innerText = hero.name;
+
+    const mainMenu = document.getElementById("main-menu");
+    if (mainMenu) mainMenu.style.display = "none";
+    this.openMapModal();
+    return true;
   },
 
   pauseToMainMenu() {
     if (!this.active) return;
     this.pausedInMenu = true;
     this._pausedScreen = (typeof storyPhase !== "undefined" && storyPhase === "roguelike_map") ? "map" : "combat";
+    this.saveRunState();
     this.closeMapModal();
     const specialModal = document.getElementById("roguelike-event-special-modal");
     if (specialModal) specialModal.style.display = "none";
@@ -3135,12 +3403,19 @@ const RoguelikeMode = {
 
     modal.querySelector("#rl-resume-yes").onclick = () => {
       modal.style.display = "none";
-      this.resumePausedRun();
+      if (this.active && this.pausedInMenu) {
+        this.resumePausedRun();
+      } else {
+        const saved = this.loadRunState();
+        if (saved) this.restoreSavedRun(saved);
+        else this.startRun();
+      }
     };
     modal.querySelector("#rl-resume-new").onclick = () => {
       modal.style.display = "none";
       this.active = false;
       this.pausedInMenu = false;
+      this.clearRunState();
       this.startRun();
     };
     modal.querySelector("#rl-resume-cancel").onclick = () => {
@@ -3150,10 +3425,21 @@ const RoguelikeMode = {
   }
 };
 
-// Active le bouton Roguelike dans le menu principal (avec reprise si run en cours)
+// Active le bouton Roguelike dans le menu principal (avec reprise en mémoire OU depuis localStorage après F5)
 if (typeof MenuController !== "undefined") {
   MenuController.selectRoguelike = function() {
-    if (RoguelikeMode.active && RoguelikeMode.pausedInMenu) {
+    const saved = RoguelikeMode.loadRunState ? RoguelikeMode.loadRunState() : null;
+    if ((RoguelikeMode.active && RoguelikeMode.pausedInMenu) || saved) {
+      if (!RoguelikeMode.active && saved) {
+        RoguelikeMode.selectedHeroId = saved.selectedHeroId || "naruto";
+        RoguelikeMode.selectedRank = Number(saved.selectedRank) || 0;
+        RoguelikeMode.floor = Number(saved.floor) || 0;
+        RoguelikeMode.maxFloors = Number(saved.maxFloors) || 11;
+        if (typeof state !== "undefined" && state.player) {
+          state.player.hp = saved.playerHp || 60;
+          state.player.maxHp = saved.playerMaxHp || 60;
+        }
+      }
       RoguelikeMode.openResumeOrNewModal();
     } else {
       RoguelikeMode.startRun();

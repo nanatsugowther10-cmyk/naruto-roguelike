@@ -253,7 +253,15 @@
     <div class="menu-content">
       <h1 class="menu-title">NARUTO</h1>
       <h2 class="menu-subtitle" id="menu-view-subtitle">Shinobi Deckbuilder</h2>
-      <p id="asset-loading-status" role="status" aria-live="polite">Préparation des images…</p>
+      <div id="asset-loading-wrap" class="asset-loading-wrap" role="status" aria-live="polite">
+        <div class="asset-loading-head">
+          <span id="asset-loading-status">Mise en cache des assets…</span>
+          <span id="asset-loading-pct">0%</span>
+        </div>
+        <div class="asset-loading-track">
+          <div id="asset-loading-fill" class="asset-loading-fill" style="width: 0%;"></div>
+        </div>
+      </div>
 
       <!-- VUE RACINE : ENTRÉES PRINCIPALES -->
       <div class="menu-buttons" id="menu-root-view">

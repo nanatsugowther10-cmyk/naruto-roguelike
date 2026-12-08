@@ -431,12 +431,15 @@ const ShinobiMetaXP = {
       }
     }
 
+    const achCount = typeof ShinobiAchievements !== "undefined" ? ShinobiAchievements.getUnlockedIds().length : 0;
+    const achTotal = typeof ShinobiAchievements !== "undefined" ? ShinobiAchievements.LIST.length : 10;
     const tabs = [
       { id: "all", label: `Tout (${this.SHOP_ITEMS.length})` },
       { id: "heroes", label: "🥷 Héros (3)" },
       { id: "allies", label: "🤝 Compagnons (3)" },
       { id: "packs", label: "🎴 Packs Cartes (5)" },
-      { id: "roguelike", label: "🌀 Roguelike (3)" }
+      { id: "roguelike", label: "🌀 Roguelike (3)" },
+      { id: "achievements", label: `🏅 Hauts Faits (${achCount}/${achTotal})` }
     ];
 
     if (tabsEl) {
@@ -456,6 +459,28 @@ const ShinobiMetaXP = {
 
     if (listEl) {
       listEl.replaceChildren();
+      if (this.activeTab === "achievements" && typeof ShinobiAchievements !== "undefined") {
+        const unlockedSet = new Set(ShinobiAchievements.getUnlockedIds());
+        ShinobiAchievements.LIST.forEach(ach => {
+          const done = unlockedSet.has(ach.id);
+          const card = document.createElement("div");
+          card.className = `vshop-item-card ${done ? "owned" : "locked"}`;
+          card.innerHTML = `
+            <div class="vshop-item-body">
+              <div class="vshop-item-art art-emoji">${ach.icon}</div>
+              <div class="vshop-item-content">
+                <div class="vshop-item-head">
+                  <span class="vshop-item-title">${ach.title}</span>
+                  <span class="vshop-item-price ${done ? "owned" : "affordable"}">${done ? "✅ Accompli" : `+${ach.merit} pts`}</span>
+                </div>
+                <p class="vshop-item-desc">${ach.desc}</p>
+              </div>
+            </div>
+          `;
+          listEl.appendChild(card);
+        });
+        return;
+      }
       const filtered = this.activeTab === "all"
         ? this.SHOP_ITEMS
         : this.SHOP_ITEMS.filter(x => x.category === this.activeTab);
@@ -699,3 +724,68 @@ document.addEventListener("keydown", (e) => {
     DevConsole.toggle();
   }
 });
+
+
+// ==========================================
+// HAUTS FAITS SHINOBI (BONUS POINTS DE MÉRITE EN DIRECT)
+// ==========================================
+const ShinobiAchievements = {
+  STORAGE_KEY: "naruto_shinobi_achievements_v1",
+
+  LIST: [
+    { id: "ach_untouchable", icon: "🛡️", title: "Intouchable", desc: "Remporte un combat Roguelike sans subir le moindre dégât aux PV.", merit: 40 },
+    { id: "ach_heavy_hit", icon: "💥", title: "Frappe Dévastatrice", desc: "Inflige au moins 25 dégâts directs en un seul coup.", merit: 40 },
+    { id: "ach_kirin", icon: "⚡", title: "Maître de la Foudre", desc: "Déclenche une réaction élémentaire Orage Kirin (Katon × Raiton).", merit: 45 },
+    { id: "ach_seal_master", icon: "🖋️", title: "Calligraphe Uzumaki", desc: "Grave un Sceau de Fūinjutsu sur une technique.", merit: 35 },
+    { id: "ach_rich_shinobi", icon: "💰", title: "Trésorier de Konoha", desc: "Accumule au moins 150 Ryō en même temps durant un run.", merit: 40 },
+    { id: "ach_cursed_bearer", icon: "🎭", title: "Pacte Interdit", desc: "Équipe une Relique « Malédiction Bénie » durant un run.", merit: 50 },
+    { id: "ach_survivor", icon: "🩸", title: "Volonté Indomptable", desc: "Remporte un combat Roguelike avec 10 PV ou moins restants.", merit: 50 },
+    { id: "ach_daily_done", icon: "📅", title: "Shinobi Assidu", desc: "Termine un Défi du Jour (victoire ou défaite).", merit: 45 },
+    { id: "ach_win_genin", icon: "🏆", title: "Première Expédition", desc: "Remporte un run Roguelike complet.", merit: 80 },
+    { id: "ach_win_rank2", icon: "👑", title: "Élite du Village", desc: "Remporte un run Roguelike au Rang 2 (Tokubetsu Jōnin) ou supérieur.", merit: 120 }
+  ],
+
+  getUnlockedIds() {
+    try {
+      const raw = localStorage.getItem(this.STORAGE_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (_) {
+      return [];
+    }
+  },
+
+  unlock(achId) {
+    const ach = this.LIST.find(x => x.id === achId);
+    if (!ach) return false;
+    const ids = this.getUnlockedIds();
+    if (ids.includes(achId)) return false;
+    ids.push(achId);
+    try { localStorage.setItem(this.STORAGE_KEY, JSON.stringify(ids)); } catch (_) {}
+    if (typeof ShinobiMetaXP !== "undefined" && ShinobiMetaXP.addRunMerit) {
+      ShinobiMetaXP.addRunMerit(ach.merit);
+    }
+    this.showToast(ach);
+    return true;
+  },
+
+  showToast(ach) {
+    let toast = document.getElementById("achievement-toast");
+    if (!toast) {
+      toast = document.createElement("div");
+      toast.id = "achievement-toast";
+      document.body.appendChild(toast);
+    }
+    toast.innerHTML = `
+      <div class="ach-toast-icon">${ach.icon}</div>
+      <div class="ach-toast-body">
+        <div class="ach-toast-tag">🏅 HAUT FAIT DÉBLOQUÉ · +${ach.merit} PTS MÉRITE</div>
+        <div class="ach-toast-title">${ach.title}</div>
+      </div>
+    `;
+    toast.classList.add("visible");
+    if (typeof AudioEngine !== "undefined" && AudioEngine.play) AudioEngine.play("break");
+    clearTimeout(this._toastTimer);
+    this._toastTimer = setTimeout(() => toast.classList.remove("visible"), 4500);
+  }
+};

@@ -153,7 +153,27 @@ function preloadAllAssets() {
     ...STAGES.flatMap(stage => stage.members ? stage.members.map(enemy => enemy.sprite) : [stage.sprite])
   ];
   const paths = [...new Set(names.map(imagePath).filter(Boolean))];
-  assetsPromise = Promise.all(paths.map(loadImageAsset)).then(results => {
+  const totalAssets = Math.max(1, paths.length);
+  let loadedAssets = 0;
+  const updateLoadingBar = () => {
+    const pct = Math.min(100, Math.round((loadedAssets / totalAssets) * 100));
+    const fill = document.getElementById("asset-loading-fill");
+    const pctEl = document.getElementById("asset-loading-pct");
+    const stEl = document.getElementById("asset-loading-status");
+    const wrap = document.getElementById("asset-loading-wrap");
+    if (fill) fill.style.width = `${pct}%`;
+    if (pctEl) pctEl.textContent = `${pct}%`;
+    if (stEl) stEl.textContent = pct >= 100 ? "Cache prêt" : `Mise en cache (${loadedAssets}/${totalAssets})…`;
+    if (wrap && pct >= 100) {
+      setTimeout(() => wrap.classList.add("is-ready"), 320);
+    }
+  };
+  updateLoadingBar();
+  assetsPromise = Promise.all(paths.map(p => loadImageAsset(p).then(res => {
+    loadedAssets++;
+    updateLoadingBar();
+    return res;
+  }))).then(results => {
     assetsReady = true;
     document.querySelectorAll("[data-requires-assets]").forEach(btn => { btn.disabled = false; });
     const status = document.getElementById("asset-loading-status");
@@ -1258,6 +1278,13 @@ function dealDamageToEnemy(amt, piercing = false, opts = {}) {
     spawnFloatingText("enemy-box", `-${directHpDmg}`, "damage");
     EventBus.emit("combat:hit", { targetBoxId: "enemy-box", amount: directHpDmg });
     triggerHitFeedback("enemy-box", directHpDmg);
+    if (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && RoguelikeMode.recordDamageDealt) {
+      const srcName = (state && state._lastPlayedCard && state._lastPlayedCard.name) ? state._lastPlayedCard.name : "Technique";
+      RoguelikeMode.recordDamageDealt(directHpDmg, srcName);
+    }
+    if (directHpDmg >= 25 && typeof ShinobiAchievements !== "undefined") {
+      ShinobiAchievements.unlock("ach_heavy_hit");
+    }
   }
 
   // Serpent géant : Mue Écailleuse (+3 Bouclier après chaque attaque reçue, hors Brûlure)
@@ -1362,6 +1389,7 @@ function prioritizeInnateCardsInDeck() {
 
 function isSasukeActive() {
   return typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && RoguelikeMode.selectedHeroId === "sasuke";
+      if (typeof ShinobiAchievements !== "undefined") ShinobiAchievements.unlock("ach_kirin");
 }
 
 function setPlayerStance(newStance) {
@@ -1513,6 +1541,9 @@ function hitPlayer(amt, opts = {}) {
     spawnFloatingText("naruto-box", `-${directHpDmg}`, "damage");
     EventBus.emit("combat:hit", { targetBoxId: "naruto-box", amount: directHpDmg });
     triggerHitFeedback("naruto-box", directHpDmg);
+    if (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && RoguelikeMode.recordDamageTaken) {
+      RoguelikeMode.recordDamageTaken(directHpDmg);
+    }
     triggerRelicHook("onDamage", state);
     // Mercenaires de Gatô : Pillage de Ryō si l'attaque perce le bouclier
     if (opts && opts.fromEnemy && typeof RoguelikeMode !== "undefined" && RoguelikeMode.active) {

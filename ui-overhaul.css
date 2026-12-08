@@ -3190,3 +3190,88 @@ body > #deck-info .pile-btn.scroll-pile-btn {
   color: #fde68a;
   font-size: calc(12.5px * var(--u));
 }
+
+
+/* ---- UI Overhaul v3.6 : Barre de Chargement Cache, Hauts Faits Toast, Défi du Jour & Stats MVP ---- */
+.asset-loading-wrap {
+  width: 100%;
+  margin: 0 0 calc(18px * var(--u));
+  transition: opacity 0.45s ease, max-height 0.45s ease, margin 0.45s ease;
+  max-height: 60px;
+  overflow: hidden;
+}
+.asset-loading-wrap.is-ready {
+  opacity: 0;
+  max-height: 0;
+  margin-bottom: 0;
+  pointer-events: none;
+}
+.asset-loading-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: calc(12.5px * var(--u));
+  font-weight: 700;
+  color: #fde68a;
+  margin-bottom: 5px;
+  text-shadow: 0 2px 4px #000;
+}
+.asset-loading-track {
+  width: 100%;
+  height: calc(7px * var(--u));
+  border-radius: 99px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(232, 178, 74, 0.4);
+  overflow: hidden;
+}
+.asset-loading-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #d97706 0%, #f59e0b 55%, #fef08a 100%);
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.75);
+  transition: width 0.14s ease-out;
+}
+#achievement-toast {
+  position: fixed;
+  top: calc(76px * var(--u));
+  right: calc(28px * var(--u));
+  z-index: 9500;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(45, 28, 10, 0.96));
+  border: 1.5px solid #f59e0b;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.85), 0 0 18px rgba(245, 158, 11, 0.35);
+  opacity: 0;
+  transform: translateX(30px);
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+#achievement-toast.visible {
+  opacity: 1;
+  transform: translateX(0);
+}
+.ach-toast-icon { font-size: 28px; line-height: 1; }
+.ach-toast-tag { font-size: 10.5px; font-weight: 900; letter-spacing: 0.08em; color: #fde047; }
+.ach-toast-title { font-size: 14px; font-weight: 800; color: #f8fafc; }
+.rl-daily-btn {
+  border-color: #38bdf8 !important;
+  color: #bae6fd !important;
+  background: linear-gradient(135deg, rgba(12, 74, 110, 0.55), rgba(15, 23, 42, 0.92)) !important;
+}
+.run-mvp-stats-box {
+  width: min(620px, 92vw);
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: rgba(10, 15, 28, 0.92);
+  border: 1px solid rgba(232, 178, 74, 0.38);
+  text-align: left;
+}
+.run-mvp-pill { font-size: 14px; color: #fde68a; margin-bottom: 8px; text-align: center; }
+.run-mvp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 14px; font-size: 12.5px; color: #cbd5e1; }
+.run-history-details { margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(148, 163, 184, 0.22); font-size: 12px; color: #94a3b8; }
+.run-history-details summary { cursor: pointer; font-weight: 800; color: #e2e8f0; }
+.run-history-list { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; max-height: 120px; overflow-y: auto; }
+.run-hist-row { display: flex; justify-content: space-between; gap: 8px; padding: 3px 6px; border-radius: 6px; background: rgba(15, 23, 42, 0.72); color: #cbd5e1; }
