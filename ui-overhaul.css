@@ -1331,3 +1331,45 @@ body.bg-boss-bridge {
   background: rgba(180, 83, 9, 0.28);
   border-color: rgba(245, 158, 11, 0.6);
 }
+
+
+/* ---- UI Overhaul v2.7 (Lot 2) : Traits Ennemis Tactiques & Éveil Compagnon Rang II ---- */
+.ft-pill.has-trait {
+  background: rgba(15, 23, 42, 0.92);
+  border-color: rgba(250, 204, 21, 0.65);
+  color: #fde68a;
+  cursor: help;
+}
+
+.ft-pill.has-trap {
+  background: rgba(127, 29, 29, 0.55);
+  border: 1px solid #f87171;
+  color: #fecaca;
+  cursor: help;
+}
+
+.ally-rank-badge {
+  position: absolute;
+  top: -5px;
+  left: -5px;
+  padding: 1px 6px;
+  border-radius: 99px;
+  font-size: 9.5px;
+  font-weight: 900;
+  background: rgba(15, 23, 42, 0.94);
+  color: #cbd5e1;
+  border: 1px solid #475569;
+  z-index: 3;
+}
+
+.ally-rank-badge.rank2 {
+  background: linear-gradient(135deg, #f59e0b, #b45309);
+  color: #fffbeb;
+  border-color: #fde047;
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.75);
+}
+
+#ally-support-slot.ally-rank2 {
+  border-color: #f59e0b !important;
+  box-shadow: 0 0 18px rgba(245, 158, 11, 0.55), inset 0 0 12px rgba(250, 204, 21, 0.16);
+}

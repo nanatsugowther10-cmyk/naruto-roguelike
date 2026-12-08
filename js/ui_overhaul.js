@@ -253,6 +253,20 @@ try {
         } else {
           stanceEl.style.display = "none";
         }
+        let trapEl = $("player-wiretrap-badge");
+        if (!trapEl) {
+          trapEl = document.createElement("span");
+          trapEl.id = "player-wiretrap-badge";
+          trapEl.className = "ft-pill has-trap";
+          pRow.appendChild(trapEl);
+        }
+        if (state.player.wireTrapDmg > 0) {
+          trapEl.textContent = `🕸️ Piège (${state.player.cardsPlayedThisTurn || 0}/3)`;
+          trapEl.title = `Piège à Fil : chaque carte jouée au-delà de la 3e ce tour t'inflige ${state.player.wireTrapDmg} dégâts.`;
+          trapEl.style.display = "inline-flex";
+        } else {
+          trapEl.style.display = "none";
+        }
       }
 
       const eRow = document.querySelector("#enemy-box .status-pills-row");
@@ -274,6 +288,10 @@ try {
         }
         if (state.enemy.weakened > 0) {
           parts.push(`<span class="ft-pill has-weak" title="Affaibli : attaque ennemie réduite de -${state.enemy.weakened} dégâts ce tour.">⚡ -${state.enemy.weakened} ATK</span>`);
+        }
+        if (state.enemy.stealRyo > 0) {
+          const stRyo = state.enemy.stolenRyo || 0;
+          parts.push(`<span class="ft-pill has-trait" title="Pillage : vole ${state.enemy.stealRyo} Ryō si son coup perce ton bouclier (restitués à sa défaite ; +5 Ryō si bourse intacte).">💰 ${stRyo > 0 ? `Volé : ${stRyo}` : `Pillage ${state.enemy.stealRyo}`}</span>`);
         }
         eStatusWrap.innerHTML = parts.join("");
       }

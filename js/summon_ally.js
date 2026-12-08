@@ -177,7 +177,9 @@ const TacticalScrollsBag = {
 // ==========================================
 const SummonAllySystem = {
   SKIP_KEY: "naruto_skip_summon_video",
+  EVOLVE_THRESHOLD: 3,
   activeAllyId: null,
+  allyUsesInRun: {},
   cooldownRemaining: 0,
   isPlayingBanner: false,
   _bannerTimer: null,
@@ -219,6 +221,43 @@ const SummonAllySystem = {
       <div class="duo-toast-badge">✨ SYNERGIE DUO SECRÈTE ACTIVÉE !</div>
       <div class="duo-toast-title">${duo.name}</div>
       <div class="duo-toast-desc">${duo.desc}</div>
+    `;
+    toast.classList.add("visible");
+    clearTimeout(this._duoToastTimer);
+    this._duoToastTimer = setTimeout(() => {
+      toast.classList.remove("visible");
+    }, 5500);
+  },
+
+  resetRun() {
+    this.allyUsesInRun = {};
+    this.setAlly(null, false);
+  },
+
+  getAllyUses(allyId = null) {
+    const id = allyId || this.activeAllyId;
+    if (!id) return 0;
+    return this.allyUsesInRun[id] || 0;
+  },
+
+  getAllyRank(allyId = null) {
+    return this.getAllyUses(allyId) >= this.EVOLVE_THRESHOLD ? 2 : 1;
+  },
+
+  showAllyAwakeningBanner(ally) {
+    if (!ally) return;
+    if (typeof AudioEngine !== "undefined" && AudioEngine.play) AudioEngine.play("break");
+    if (typeof JuiceFX !== "undefined" && JuiceFX.addTrauma) JuiceFX.addTrauma(0.45);
+    let toast = document.getElementById("duo-discovery-toast");
+    if (!toast) {
+      toast = document.createElement("div");
+      toast.id = "duo-discovery-toast";
+      document.body.appendChild(toast);
+    }
+    toast.innerHTML = `
+      <div class="duo-toast-badge">★ ÉVEIL DE COMPAGNON · RANG II !</div>
+      <div class="duo-toast-title">${ally.icon} ${ally.evolvedName || `${ally.name} II`}</div>
+      <div class="duo-toast-desc">${ally.evolvedDesc || ally.desc}</div>
     `;
     toast.classList.add("visible");
     clearTimeout(this._duoToastTimer);
@@ -339,17 +378,24 @@ const SummonAllySystem = {
     const ready = this.cooldownRemaining === 0;
     const locked = (typeof isGameOver !== "undefined" && isGameOver) || (typeof busy !== "undefined" && busy) || this.isPlayingBanner;
 
+    const rank = this.getAllyRank(ally.id);
+    const uses = this.getAllyUses(ally.id);
+    const displayName = rank === 2 ? (ally.evolvedName || `${ally.name} II`) : ally.name;
+    const displayDesc = rank === 2 ? (ally.evolvedDesc || ally.desc) : `${ally.desc} (Éveil Rang II après ${this.EVOLVE_THRESHOLD} invocations : ${uses}/${this.EVOLVE_THRESHOLD})`;
+
     slot.classList.toggle("ally-ready", ready && !locked);
     slot.classList.toggle("ally-cooldown", !ready);
+    slot.classList.toggle("ally-rank2", rank === 2);
 
     slot.innerHTML = `
-      <div class="ally-sidekick-stage" title="${ally.name} — ${ally.desc}">
-        <img id="ally-slot-img" class="ally-sidekick-sprite" alt="${ally.name}">
+      <div class="ally-sidekick-stage" title="${displayName} — ${displayDesc}">
+        <img id="ally-slot-img" class="ally-sidekick-sprite" alt="${displayName}">
         <span class="ally-sidekick-emoji" style="display:none;">${ally.icon || "🌀"}</span>
+        <span class="ally-rank-badge ${rank === 2 ? "rank2" : ""}" title="${rank === 2 ? "Compagnon Éveillé (Rang II)" : `Invocations : ${uses}/${this.EVOLVE_THRESHOLD} avant Éveil Rang II`}">${rank === 2 ? "★ II" : `${uses}/${this.EVOLVE_THRESHOLD}`}</span>
         <span class="ally-cd-badge ${ready ? "ready" : ""}">${ready ? "PRÊT" : `CD ${this.cooldownRemaining}`}</span>
       </div>
-      <button type="button" class="ally-trigger-btn" id="ally-trigger-btn" title="${ally.desc}" ${(!ready || locked) ? "disabled" : ""}>
-        ${ready ? `⚡ ${ally.name.split(" ")[0]}` : `⏳ ${this.cooldownRemaining}t`}
+      <button type="button" class="ally-trigger-btn" id="ally-trigger-btn" title="${displayDesc}" ${(!ready || locked) ? "disabled" : ""}>
+        ${ready ? `${rank === 2 ? "★" : "⚡"} ${ally.name.split(" ")[0]}` : `⏳ ${this.cooldownRemaining}t`}
       </button>
       ${this.getActiveDuoSynergy() ? `<div class="ally-duo-badge" title="${this.getActiveDuoSynergy().name} : ${this.getActiveDuoSynergy().desc}">${this.getActiveDuoSynergy().shortLabel}</div>` : ""}
     `;
@@ -384,7 +430,9 @@ const SummonAllySystem = {
     const ally = this.getActiveAlly();
     if (!ally || this.cooldownRemaining > 0) return;
 
-    this.cooldownRemaining = ally.cooldown || 3;
+    const rankBefore = this.getAllyRank(ally.id);
+    const activeCd = (rankBefore === 2 && ally.evolvedCooldown) ? ally.evolvedCooldown : (ally.cooldown || 3);
+    this.cooldownRemaining = activeCd;
     this.renderSlot();
 
     const executeAllyEffect = () => {
@@ -395,15 +443,30 @@ const SummonAllySystem = {
       if (typeof Forest !== "undefined" && Forest.active && Forest.active()) {
         Forest.ensureTarget();
       }
-      if (ally.activate) {
+      if (rankBefore === 2 && ally.activateEvolved) {
+        ally.activateEvolved(state);
+      } else if (ally.activate) {
         ally.activate(state);
       }
+
+      const prevUses = this.allyUsesInRun[ally.id] || 0;
+      this.allyUsesInRun[ally.id] = prevUses + 1;
+      const justAwakened = prevUses < this.EVOLVE_THRESHOLD && this.allyUsesInRun[ally.id] >= this.EVOLVE_THRESHOLD;
+      if (justAwakened) {
+        if (ally.evolvedCooldown && this.cooldownRemaining > ally.evolvedCooldown) {
+          this.cooldownRemaining = ally.evolvedCooldown;
+        }
+        this.showAllyAwakeningBanner(ally);
+      }
+
       if (typeof RoguelikeMode !== "undefined" && RoguelikeMode.triggerSoulChain) {
         RoguelikeMode.triggerSoulChain("ally_summon");
       }
       const logEl = document.getElementById("log");
       if (logEl) {
-        logEl.innerText = `${ally.icon} Soutien de ${ally.name} ! ${ally.desc}`;
+        const labelName = rankBefore === 2 ? (ally.evolvedName || `${ally.name} II`) : ally.name;
+        const labelDesc = rankBefore === 2 ? (ally.evolvedDesc || ally.desc) : ally.desc;
+        logEl.innerText = `${ally.icon} Soutien de ${labelName} ! ${labelDesc}`;
       }
       this.renderSlot();
       if (typeof renderHand === "function") renderHand();

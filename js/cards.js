@@ -980,6 +980,7 @@ const STAGES = [
     title: "Étape 1/4 : Port de Nami no Kuni",
     sprite: "brigand.png",
     maxHp: 38,
+    stealRyo: 6,
     bgClass: "bg-port",
     pattern: [
       { intent: "Feinte au Sabre (5 dmg + 4 shield)", dmg: 5, shield: 4 },
@@ -1131,7 +1132,10 @@ const SUMMON_ALLIES_POOL = [
     sprite: "ally_gamakichi.png",
     videoSrc: "assets/videos/summon_gamakichi.mp4",
     cooldown: 2,
+    evolvedName: "Gamakichi II",
+    evolvedCooldown: 2,
     desc: "CD 2 tours : Invoque +2 Clones actifs et octroie +4 Bouclier.",
+    evolvedDesc: "RANG II (CD 2t) : Invoque +3 Clones actifs et octroie +6 Bouclier.",
     activate(state) {
       state.player.clones += 2;
       state.player.shield += 4;
@@ -1140,6 +1144,15 @@ const SUMMON_ALLIES_POOL = [
         RoguelikeMode.onCombatMetric("clonesSummoned", 2);
       }
       if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", "Gamakichi : +2 Clones · +4 🛡️", "heal");
+    },
+    activateEvolved(state) {
+      state.player.clones += 3;
+      state.player.shield += 6;
+      if (typeof renderClones === "function") renderClones();
+      if (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && RoguelikeMode.onCombatMetric) {
+        RoguelikeMode.onCombatMetric("clonesSummoned", 3);
+      }
+      if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", "★ Gamakichi II : +3 Clones · +6 🛡️", "heal");
     }
   },
   {
@@ -1150,7 +1163,10 @@ const SUMMON_ALLIES_POOL = [
     sprite: "ally_shikamaru.png",
     videoSrc: "assets/videos/summon_shikamaru.mp4",
     cooldown: 3,
+    evolvedName: "Shikamaru II",
+    evolvedCooldown: 3,
     desc: "CD 3 tours : Manipulation des Ombres (+10 Bouclier, pioche 1 carte et inflige 6 dégâts).",
+    evolvedDesc: "RANG II (CD 3t) : +12 Bouclier, pioche 2 cartes et inflige 8 dégâts.",
     activate(state) {
       state.player.shield += 10;
       if (typeof drawCards === "function") drawCards(1);
@@ -1158,6 +1174,14 @@ const SUMMON_ALLIES_POOL = [
         dealDamageToEnemy(6, false);
       }
       if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", "Ombre : +10 🛡️ · +1 Carte", "shield");
+    },
+    activateEvolved(state) {
+      state.player.shield += 12;
+      if (typeof drawCards === "function") drawCards(2);
+      if (typeof dealDamageToEnemy === "function" && state.enemy && state.enemy.hp > 0) {
+        dealDamageToEnemy(8, false);
+      }
+      if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", "★ Shikamaru II : +12 🛡️ · +2 Cartes", "shield");
     }
   },
   {
@@ -1168,7 +1192,10 @@ const SUMMON_ALLIES_POOL = [
     sprite: "ally_sakura.png",
     videoSrc: "assets/videos/summon_sakura.mp4",
     cooldown: 3,
+    evolvedName: "Sakura II",
+    evolvedCooldown: 3,
     desc: "CD 3 tours : Soigne +8 PV, dissipe 1 Fléau de ta main et inflige 8 dégâts.",
+    evolvedDesc: "RANG II (CD 3t) : Soigne +12 PV, dissipe TOUS les Fléaux en main, +6 Bouclier et 10 dégâts.",
     activate(state) {
       state.player.hp = Math.min(state.player.maxHp, state.player.hp + 8);
       const curseIdx = state.hand.findIndex(c => c.isCurse || c.temporary);
@@ -1180,6 +1207,20 @@ const SUMMON_ALLIES_POOL = [
         dealDamageToEnemy(8, false);
       }
       if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", "Sakura : +8 PV · Shannarō !", "heal");
+    },
+    activateEvolved(state) {
+      state.player.hp = Math.min(state.player.maxHp, state.player.hp + 12);
+      state.player.shield += 6;
+      for (let i = state.hand.length - 1; i >= 0; i--) {
+        if (state.hand[i].isCurse || state.hand[i].temporary) {
+          const removed = state.hand.splice(i, 1)[0];
+          if (!removed.temporary && state.exhausted) state.exhausted.push(removed);
+        }
+      }
+      if (typeof dealDamageToEnemy === "function" && state.enemy && state.enemy.hp > 0) {
+        dealDamageToEnemy(10, false);
+      }
+      if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", "★ Sakura II : +12 PV · +6 🛡️ · Purifié !", "heal");
     }
   },
   {
@@ -1190,7 +1231,10 @@ const SUMMON_ALLIES_POOL = [
     sprite: "ally_kakashi.png",
     videoSrc: "assets/videos/summon_kakashi.mp4",
     cooldown: 4,
+    evolvedName: "Kakashi II",
+    evolvedCooldown: 3,
     desc: "CD 4 tours : Raikiri (16 dégâts perçants) et rend +1 Chakra ce tour.",
+    evolvedDesc: "RANG II (CD 3t) : Raikiri Suprême (20 dégâts perçants) et rend +1 Chakra ce tour.",
     activate(state) {
       state.player.chakra += 1;
       if (typeof dealDamageToEnemy === "function" && state.enemy && state.enemy.hp > 0) {
@@ -1200,6 +1244,16 @@ const SUMMON_ALLIES_POOL = [
         }
       }
       if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", "Kakashi : +1 Chakra · Raikiri !", "heal");
+    },
+    activateEvolved(state) {
+      state.player.chakra += 1;
+      if (typeof dealDamageToEnemy === "function" && state.enemy && state.enemy.hp > 0) {
+        dealDamageToEnemy(20, true);
+        if (typeof triggerKirinReaction === "function" && state.enemy.hp > 0) {
+          triggerKirinReaction(state.enemy);
+        }
+      }
+      if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", "★ Kakashi II : +1 Chakra · Raikiri 20 !", "heal");
     }
   }
 ];

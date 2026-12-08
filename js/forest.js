@@ -1,12 +1,12 @@
 // Chapter 2 uses the existing card engine; each opponent owns independent HP and intentions.
 const FOREST_STAGES = [
   { name: 'Éclaireur rival', icon: '🥷', maxHp: 48, pattern: [
-    { intent: 'Kunai · 7 dégâts', dmg: 7 }, { intent: 'Préparation · 6 bouclier', shield: 6 }, { intent: 'Embuscade · 13 dégâts', dmg: 13 }] },
-  { name: 'Serpent géant', icon: '🐍', maxHp: 62, pattern: [
+    { intent: 'Kunai · 7 dégâts', dmg: 7 }, { intent: 'Piège à Fil · 6 bouclier (4e+ carte = -4 PV)', shield: 6, wireTrap: 4 }, { intent: 'Embuscade · 13 dégâts', dmg: 13 }] },
+  { name: 'Serpent géant', icon: '🐍', maxHp: 62, scalyHide: 3, pattern: [
     { intent: 'Morsure · 9 dégâts', dmg: 9 }, { intent: 'Constriction · 6 dégâts, prochaine pioche −1', dmg: 6, constrict: true }, { intent: 'Repli · 8 bouclier', shield: 8 }] },
   { name: 'Équipe rivale', members: [
     { name: 'Assaillant', icon: '🥷', maxHp: 36, pattern: [{ intent: 'Assaut · 8 dégâts', dmg: 8 }, { intent: 'Kunai · 6 dégâts', dmg: 6 }] },
-    { name: 'Soutien', icon: '🛡️', maxHp: 28, pattern: [{ intent: 'Protège son allié · 8 bouclier', protect: 8 }, { intent: 'Shuriken · 4 dégâts', dmg: 4 }] }] },
+    { name: 'Soutien', icon: '🛡️', maxHp: 28, medicHeal: 5, pattern: [{ intent: 'Protège son allié · 8 bouclier (+5 PV soin)', protect: 8 }, { intent: 'Shuriken · 4 dégâts (+5 PV soin)', dmg: 4 }] }] },
   { name: 'Équipe du Son', scroll: 'Terre', members: [
     { name: 'Zaku', icon: '💨', maxHp: 38, pattern: [{ intent: 'Compression · 5 bouclier', shield: 5 }, { intent: 'Souffle · 11 dégâts, détruit les clones', dmg: 11, clearClones: true }] },
     { name: 'Kin', icon: '🔔', maxHp: 26, pattern: [{ intent: 'Clochettes · ajoute une Distraction', distraction: true }, { intent: 'Senbon · 4 dégâts', dmg: 4 }] },
@@ -118,9 +118,21 @@ const Forest = {
     this.enemies = []; this.target = 0; this.turns = 0; this.turnDamage = 0; this.trainingChakra = 0; this.trainingBlocked = 0; this.completed = false;
     state.player.resonance = 0;
     state.player.chakraSeal = 0;
+    state.player.wireTrapDmg = 0;
+    state.player.chakraSpentThisTurn = 0;
     document.body.classList.toggle('forest-combat', !!stage.forest);
     if (!stage.forest) { document.getElementById('forest-targets')?.remove(); return; }
-    this.enemies = (stage.members || [stage]).map(e => ({ ...e, hp: e.maxHp, shield: 0, decoys: 0, burn: 0, marked: false, weakened: 0, turnCount: 1 }));
+    this.enemies = (stage.members || [stage]).map(e => ({
+      ...e,
+      hp: e.maxHp,
+      shield: 0,
+      decoys: 0,
+      burn: 0,
+      marked: false,
+      weakened: 0,
+      samehadaCharge: 0,
+      turnCount: 1
+    }));
     this.ensureTarget();
   },
   getFrontlineIndex() {
@@ -177,6 +189,9 @@ const Forest = {
     if (state.player.chakraSeal) {
       const p = document.createElement('p'); p.textContent = `Tenketsu bloqués : −${state.player.chakraSeal} chakra pour ce tour. Le maximum permanent ne change pas.`; root.appendChild(p);
     }
+    if (state.player.wireTrapDmg > 0) {
+      const p = document.createElement('p'); p.textContent = `🕸️ Piège à Fil actif : chaque carte jouée au-delà de la 3e ce tour inflige ${state.player.wireTrapDmg} dégâts (${state.player.cardsPlayedThisTurn || 0}/3 cartes sûres).`; root.appendChild(p);
+    }
     const frontIdx = this.getFrontlineIndex();
     const multiAlive = this.alive().length > 1;
     this.enemies.forEach((e, i) => {
@@ -217,10 +232,15 @@ const Forest = {
           ${e.burn > 0 ? `<span class="ft-pill has-burn" title="Brûlure (${e.burn}) : subit ${e.burn} dégâts en fin de tour. Frappe avec un Raiton pour déclencher Orage Kirin !">🔥 ${e.burn}</span>` : ''}
           ${e.marked ? `<span class="ft-pill has-mark" title="Marque Sharingan : la prochaine attaque contre cette cible inflige +50% dégâts.">👁️ +50%</span>` : ''}
           ${e.weakened > 0 ? `<span class="ft-pill has-weak" title="Affaibli : attaque réduite de -${e.weakened} dégâts ce tour.">⚡ -${e.weakened}</span>` : ''}
+          ${e.scalyHide ? `<span class="ft-pill has-trait" title="Mue Écailleuse : gagne +${e.scalyHide} Bouclier après chaque attaque reçue. Privilégie les grosses frappes ou les coups perçants !">🐍 +${e.scalyHide} 🛡️/coup</span>` : ''}
+          ${e.medicHeal ? `<span class="ft-pill has-trait" title="Lien Médical : tant qu'il est vivant, soigne son allié de +${e.medicHeal} PV à la fin du tour.">💚 +${e.medicHeal} PV/tour</span>` : ''}
+          ${e.samehadaVoracity ? `<span class="ft-pill has-trait" title="Voracité de Samehada : si tu dépenses 4+ Chakra dans le tour (${state.player.chakraSpentThisTurn || 0}/4), Kisame gagne +${e.samehadaVoracity} ATK sur son coup suivant.">🦈 ${e.samehadaCharge > 0 ? `+${e.samehadaCharge} ATK` : `${state.player.chakraSpentThisTurn || 0}/4 C`}</span>` : ''}
+          ${e.shieldToHealRatio ? `<span class="ft-pill has-trait" title="Régénération Cellulaire : convertit 50% de son Bouclier non brisé en soin PV au début de son tour.">🧬 50% 🛡️→PV</span>` : ''}
         </div>` : '';
 
+      const chargeNote = !dead && e.samehadaCharge > 0 && move && (move.dmg || move.multiHit) ? ` (+${e.samehadaCharge} Samehada)` : '';
       const intentHtml = !dead && move
-        ? `<div class="ft-intent-pill ${intentCat}" title="Intention au prochain tour ennemi">${rawIntent}${move.interrupt ? ` · Rupture ${this.turnDamage}/${move.interrupt}` : ''}</div>`
+        ? `<div class="ft-intent-pill ${intentCat}" title="Intention au prochain tour ennemi">${rawIntent}${chargeNote}${move.interrupt ? ` · Rupture ${this.turnDamage}/${move.interrupt}` : ''}</div>`
         : '';
 
       b.innerHTML = `
@@ -269,7 +289,7 @@ const Forest = {
         const bDmg = e.burn;
         const prevT = state.enemy;
         state.enemy = e;
-        dealDamageToEnemy(bDmg, true);
+        dealDamageToEnemy(bDmg, true, { isBurn: true });
         state.enemy = prevT;
         e.burn = Math.max(0, e.burn - 1);
       }
@@ -285,8 +305,24 @@ const Forest = {
     if (isGameOver) { busy = false; return; }
     let draw = 4;
     let nextChakraSeal = 0;
+    let nextWireTrap = 0;
+    const spentChakra = state.player.chakraSpentThisTurn || 0;
     for (const e of [...this.alive()]) {
       if (e.hp <= 0) continue;
+      // Kabuto : Régénération Cellulaire active (50% du bouclier restant -> PV)
+      if (e.shieldToHealRatio && e.shield > 0) {
+        const healAmt = Math.ceil(e.shield * e.shieldToHealRatio);
+        e.hp = Math.min(e.maxHp, e.hp + healAmt);
+        e.shield = 0;
+        if (typeof spawnFloatingText === 'function') spawnFloatingText('enemy-box', `🧬 Régén. +${healAmt} PV`, 'heal');
+        const logEl = document.getElementById('log');
+        if (logEl) logEl.innerText = `🧬 ${e.name} convertit son bouclier non brisé en +${healAmt} PV !`;
+      }
+      // Kisame : Voracité de Samehada (si 4+ Chakra dépensés dans le tour -> +5 ATK)
+      if (e.samehadaVoracity && spentChakra >= 4) {
+        e.samehadaCharge = (e.samehadaCharge || 0) + e.samehadaVoracity;
+        if (typeof spawnFloatingText === 'function') spawnFloatingText('enemy-box', `🦈 Samehada +${e.samehadaVoracity} ATK !`, 'damage');
+      }
       const m = this.move(e);
       if (m.shield) e.shield += m.shield;
       if (m.protect) { const ally = this.alive().find(a => a !== e); if (ally) ally.shield += m.protect; }
@@ -294,13 +330,27 @@ const Forest = {
       if (m.distraction) state.discard.push({ id: 'distraction', name: 'Distraction', cost: 1, isCurse: true, temporary: true, type: 'curse', icon: '🔔', desc: 'Coûte 1 chakra. Disparaît lorsque jouée ; retirée après le combat.' });
       if (m.resonance) state.player.resonance = 4;
       if (m.constrict) draw = 3;
+      if (m.wireTrap) nextWireTrap = Math.max(nextWireTrap, m.wireTrap);
       if (m.clearClones) state.player.clones = 0;
       const interrupted = m.interrupt && this.turnDamage >= m.interrupt;
       if (interrupted) document.getElementById('log').innerText = `${e.name} : technique interrompue !`;
       if (!interrupted) {
         if (m.chakraSeal) nextChakraSeal = Math.max(nextChakraSeal, m.chakraSeal);
         const hits = m.multiHit ? Array(m.multiHit).fill(m.hitDmg) : m.dmg ? [m.dmg] : [];
+        if (hits.length > 0 && e.samehadaCharge > 0) {
+          hits[0] += e.samehadaCharge;
+          e.samehadaCharge = 0;
+        }
         for (const damage of hits) { hitPlayer(damage, { fromEnemy: true, attacker: e }); if (isGameOver) break; }
+      }
+      // Soutien : Lien Médical (+5 PV à son allié vivant)
+      if (e.medicHeal && e.hp > 0) {
+        const ally = this.alive().find(a => a !== e);
+        if (ally && ally.hp < ally.maxHp) {
+          const healed = Math.min(e.medicHeal, ally.maxHp - ally.hp);
+          ally.hp += healed;
+          if (typeof spawnFloatingText === 'function') spawnFloatingText('enemy-box', `💚 ${ally.name} +${healed} PV`, 'heal');
+        }
       }
       if (isGameOver) { busy = false; renderClones(); return; }
     }
@@ -312,6 +362,7 @@ const Forest = {
     state.player.chakra = Math.max(0, state.player.maxChakra + (state.player.nextTurnChakraBonus || 0) - nextChakraSeal);
     state.player.nextTurnChakraBonus = 0;
     state.player.cardsPlayedThisTurn = 0; state.player.nextAttackFree = false;
+    state.player.chakraSpentThisTurn = 0; state.player.wireTrapDmg = nextWireTrap;
     state.player.lastCardTypeThisTurn = null; state.player.chainReturnUsedThisTurn = false;
     state.player.sacrificeMode = false;
     this.enemies.forEach(e => { e.weakened = 0; });

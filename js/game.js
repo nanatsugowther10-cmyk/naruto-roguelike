@@ -404,7 +404,9 @@ const state = {
     sacrificeUsedThisCombat: false,
     sacrificeMode: false,
     lastCardTypeThisTurn: null,
-    chainReturnUsedThisTurn: false
+    chainReturnUsedThisTurn: false,
+    chakraSpentThisTurn: 0,
+    wireTrapDmg: 0
   },
   enemy: {
     hp: 38,
@@ -413,6 +415,8 @@ const state = {
     burn: 0,
     marked: false,
     weakened: 0,
+    stealRyo: 0,
+    stolenRyo: 0,
     mist: false,
     denseMist: false,
     turnCount: 1,
@@ -772,6 +776,8 @@ function loadStage(index) {
   state.enemy.burn = 0;
   state.enemy.marked = false;
   state.enemy.weakened = 0;
+  state.enemy.stealRyo = stage.stealRyo || 0;
+  state.enemy.stolenRyo = 0;
   state.enemy.mist = false;
   state.enemy.denseMist = false;
   state.enemy.turnCount = 1;
@@ -805,6 +811,8 @@ function loadStage(index) {
   state.player.sacrificeMode = false;
   state.player.lastCardTypeThisTurn = null;
   state.player.chainReturnUsedThisTurn = false;
+  state.player.chakraSpentThisTurn = 0;
+  state.player.wireTrapDmg = 0;
   state.enemy.lastAttackDmg = 8;
   renderClones();
   if (typeof JutsuFlow !== "undefined" && JutsuFlow.resetCombat) JutsuFlow.resetCombat();
@@ -856,7 +864,7 @@ function checkBossPhaseTransition() {
   }
 }
 
-function dealDamageToEnemy(amt, piercing = false) {
+function dealDamageToEnemy(amt, piercing = false, opts = {}) {
   if (typeof Forest !== "undefined" && Forest.absorbDecoy && Forest.absorbDecoy(amt)) return;
   triggerShake("enemy-box");
   let directHpDmg = amt;
@@ -879,6 +887,12 @@ function dealDamageToEnemy(amt, piercing = false) {
     state.enemy.hp = Math.max(0, state.enemy.hp - directHpDmg);
     spawnFloatingText("enemy-box", `-${directHpDmg}`, "damage");
     EventBus.emit("combat:hit", { targetBoxId: "enemy-box", amount: directHpDmg });
+  }
+
+  // Serpent géant : Mue Écailleuse (+3 Bouclier après chaque attaque reçue, hors Brûlure)
+  if (!opts.isBurn && amt > 0 && state.enemy && state.enemy.hp > 0 && state.enemy.scalyHide > 0) {
+    state.enemy.shield += state.enemy.scalyHide;
+    spawnFloatingText("enemy-box", `🐍 +${state.enemy.scalyHide} 🛡️`, "shield");
   }
 
   // Rupture de canalisation
@@ -1055,6 +1069,17 @@ function hitPlayer(amt, opts = {}) {
     spawnFloatingText("naruto-box", `-${directHpDmg}`, "damage");
     EventBus.emit("combat:hit", { targetBoxId: "naruto-box", amount: directHpDmg });
     triggerRelicHook("onDamage", state);
+    // Mercenaires de Gatô : Pillage de Ryō si l'attaque perce le bouclier
+    if (opts && opts.fromEnemy && typeof RoguelikeMode !== "undefined" && RoguelikeMode.active) {
+      const attacker = opts.attacker || state.enemy;
+      if (attacker && attacker.stealRyo > 0 && RoguelikeMode.ryo > 0) {
+        const stolen = Math.min(attacker.stealRyo, RoguelikeMode.ryo);
+        RoguelikeMode.ryo -= stolen;
+        attacker.stolenRyo = (attacker.stolenRyo || 0) + stolen;
+        if (RoguelikeMode.updateRelicsHud) RoguelikeMode.updateRelicsHud();
+        spawnFloatingText("enemy-box", `💰 -${stolen} Ryō volés !`, "miss");
+      }
+    }
   }
   checkPlayerDeath();
 }
@@ -1140,7 +1165,20 @@ function playCard(idx) {
   state._lastPlayedCard = playedCard;
 
   state.player.chakra -= effectiveCost;
+  state.player.chakraSpentThisTurn = (state.player.chakraSpentThisTurn || 0) + effectiveCost;
   JuiceFX.popStat("chakra-display");
+
+  // Éclaireur rival : Piège à Fil (chaque carte jouée au-delà de la 3e dans le tour inflige 4 dégâts)
+  if (state.player.wireTrapDmg > 0 && (state.player.cardsPlayedThisTurn || 0) >= 3) {
+    const trapDmg = state.player.wireTrapDmg;
+    spawnFloatingText("naruto-box", `🕸️ Piège à Fil (-${trapDmg})`, "damage");
+    hitPlayer(trapDmg);
+    if (isGameOver) {
+      if (state.limbo && !state.limbo.temporary) state.discard.push(state.limbo);
+      state.limbo = null;
+      return;
+    }
+  }
 
   if (isForestActive) Forest.recordChakraSpent(effectiveCost);
   if (effectiveCost === 0 && state.player.nextAttackFree && (card.type === "attaque" || card.type === "taijutsu")) {
@@ -1565,7 +1603,7 @@ function endTurn() {
   // Dégâts de Brûlure (Katon) en fin de tour joueur
   if (state.enemy && state.enemy.hp > 0 && state.enemy.burn > 0) {
     const burnDmg = state.enemy.burn;
-    dealDamageToEnemy(burnDmg, true);
+    dealDamageToEnemy(burnDmg, true, { isBurn: true });
     state.enemy.burn = Math.max(0, state.enemy.burn - 1);
     spawnFloatingText("enemy-box", `🔥 Brûlure -${burnDmg}`, "damage");
   }
@@ -1704,6 +1742,8 @@ function endTurn() {
     state.player.nextAttackFree = false;
     state.player.lastCardTypeThisTurn = null;
     state.player.chainReturnUsedThisTurn = false;
+    state.player.chakraSpentThisTurn = 0;
+    state.player.wireTrapDmg = 0;
     state.player.sacrificeMode = false;
     if (state.enemy) state.enemy.weakened = 0;
     state.enemy.turnCount++;

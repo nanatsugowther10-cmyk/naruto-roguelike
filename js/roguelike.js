@@ -1046,7 +1046,8 @@ const RoguelikeMode = {
 
     this.selectedAllyId = null;
     if (typeof SummonAllySystem !== "undefined") {
-      SummonAllySystem.setAlly(null, false);
+      if (SummonAllySystem.resetRun) SummonAllySystem.resetRun();
+      else SummonAllySystem.setAlly(null, false);
     }
     if (typeof TacticalScrollsBag !== "undefined") {
       TacticalScrollsBag.reset();
@@ -1365,9 +1366,19 @@ const RoguelikeMode = {
       const drop = TACTICAL_SCROLLS_POOL[Math.floor(Math.random() * TACTICAL_SCROLLS_POOL.length)];
       TacticalScrollsBag.addScroll(drop.id);
     }
+    // Restitution du butin volé par les Mercenaires de Gatô (+5 Ryō si bourse intacte)
+    let pillageBonus = 0;
+    if (state.enemy && state.enemy.stolenRyo > 0) {
+      pillageBonus = state.enemy.stolenRyo;
+      state.enemy.stolenRyo = 0;
+      if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", `💰 +${pillageBonus} Ryō récupérés !`, "heal");
+    } else if (state.enemy && state.enemy.stealRyo > 0) {
+      pillageBonus = 5;
+      if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", "💰 Bourse protégée (+5 Ryō)", "heal");
+    }
     // Gains de Ryō selon la difficulté du combat + prime éventuelle du mutateur de salle
     const clearedMut = node.mutatorId && typeof ROOM_MUTATORS !== "undefined" ? ROOM_MUTATORS.find(m => m.id === node.mutatorId) : null;
-    const ryoGain = (node.type === "boss" ? 55 : node.type === "elite" ? 35 : 20) + (clearedMut ? (clearedMut.bonusRyo || 0) : 0);
+    const ryoGain = (node.type === "boss" ? 55 : node.type === "elite" ? 35 : 20) + (clearedMut ? (clearedMut.bonusRyo || 0) : 0) + pillageBonus;
     this.addRyo(ryoGain);
     this.updateRelicsHud();
 

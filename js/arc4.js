@@ -59,8 +59,9 @@ const ARC4_STAGES = [
     icon: "🦈",
     round: "Éclaireur Akatsuki",
     maxHp: 115,
+    samehadaVoracity: 5,
     bgClass: "bg-arc4",
-    objective: "Samehada absorbe ton chakra : utilise tes cartes de rétention ou tes clones pour garder le rythme.",
+    objective: "Voracité de Samehada : si tu dépenses 4+ Chakra dans le tour, Kisame gagne +5 dégâts sur son coup suivant.",
     pattern: [
       { intent: "Samehada · 8 dégâts ; prochain tour : −1 chakra", dmg: 8, chakraSeal: 1 },
       { intent: "Prison Aqueuse · 14 bouclier", shield: 14 },
@@ -87,8 +88,9 @@ const ARC4_STAGES = [
     icon: "👓",
     round: "Bras droit d'Orochimaru",
     maxHp: 105,
+    shieldToHealRatio: 0.5,
     bgClass: "bg-arc4",
-    objective: "Perce sa régénération cellulaire avant qu'il n'accumule trop de bouclier.",
+    objective: "Régénération Cellulaire : au tour de Kabuto, 50% de son Bouclier non brisé le soigne en PV ! Brise sa garde.",
     pattern: [
       { intent: "Scalpel de Chakra · 3 × 4 dégâts", multiHit: 3, hitDmg: 4 },
       { intent: "Régénération Cellulaire · 16 bouclier", shield: 16 },
