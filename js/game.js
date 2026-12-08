@@ -594,7 +594,334 @@ function triggerRush(fighterBoxId, isPlayer = true) {
   box.classList.add(animClass);
 }
 
+// ==========================================
+// MOTEUR VFX CANVAS 60FPS (KATON, RAITON, RASENGAN, TAIJUTSU, SHURIKEN, BOUCLIER)
+// ==========================================
+const VFXCanvas = {
+  canvas: null,
+  ctx: null,
+  particles: [],
+  bolts: [],
+  rings: [],
+  projectiles: [],
+  rafId: null,
+
+  ensureCanvas() {
+    const zone = document.getElementById("combat-zone");
+    if (!zone) return null;
+    if (!this.canvas || !this.canvas.parentNode) {
+      this.canvas = document.createElement("canvas");
+      this.canvas.id = "vfx-canvas";
+      this.canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:45;";
+      zone.appendChild(this.canvas);
+      this.ctx = this.canvas.getContext("2d");
+    }
+    const r = zone.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) {
+      const w = Math.round(r.width);
+      const h = Math.round(r.height);
+      if (this.canvas.width !== w || this.canvas.height !== h) {
+        this.canvas.width = w;
+        this.canvas.height = h;
+      }
+    }
+    return this.ctx;
+  },
+
+  getBoxCenter(boxId) {
+    const zone = document.getElementById("combat-zone");
+    if (!zone) return { x: 400, y: 200 };
+    const zr = zone.getBoundingClientRect();
+    let el = null;
+    if (boxId === "enemy-box") {
+      el = zone.querySelector("#forest-targets .forest-target[aria-pressed='true'] .enemy-portrait")
+        || zone.querySelector("#enemy-img")
+        || document.getElementById("enemy-box");
+    } else {
+      el = document.getElementById("naruto-img") || document.getElementById(boxId);
+    }
+    if (!el) return { x: zr.width * (boxId === "enemy-box" ? 0.75 : 0.25), y: zr.height * 0.5 };
+    const er = el.getBoundingClientRect();
+    return {
+      x: (er.left - zr.left) + er.width * 0.5,
+      y: (er.top - zr.top) + er.height * 0.48
+    };
+  },
+
+  startLoop() {
+    if (this.rafId || typeof requestAnimationFrame !== "function") return;
+    const step = () => {
+      this.rafId = null;
+      const ctx = this.ensureCanvas();
+      if (!ctx || !this.canvas) return;
+      ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+      // 1. Projectiles (Katon fireball, Rasengan orb, Shuriken/Kunai)
+      for (let i = this.projectiles.length - 1; i >= 0; i--) {
+        const p = this.projectiles[i];
+        p.t += p.speed;
+        const progress = Math.min(1, p.t);
+        const cx = p.x0 + (p.x1 - p.x0) * progress;
+        const cy = p.y0 + (p.y1 - p.y0) * progress - Math.sin(progress * Math.PI) * (p.arc || 0);
+
+        // Trail particle
+        if (p.trailColor) {
+          this.particles.push({
+            x: cx + (Math.random() - 0.5) * 10,
+            y: cy + (Math.random() - 0.5) * 10,
+            vx: (Math.random() - 0.5) * 2,
+            vy: (Math.random() - 0.5) * 2 - (p.kind === "katon" ? 1.2 : 0),
+            r: p.radius * (0.4 + Math.random() * 0.45),
+            life: 1,
+            decay: 0.07,
+            color: p.trailColor
+          });
+        }
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        if (p.kind === "katon") {
+          const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, p.radius * 1.4);
+          grad.addColorStop(0, "#fffbeb");
+          grad.addColorStop(0.35, "#fb923c");
+          grad.addColorStop(0.75, "#dc2626");
+          grad.addColorStop(1, "rgba(220,38,38,0)");
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(0, 0, p.radius * 1.4, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (p.kind === "rasengan") {
+          const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, p.radius * 1.35);
+          grad.addColorStop(0, "#ffffff");
+          grad.addColorStop(0.45, "#38bdf8");
+          grad.addColorStop(0.85, "#0284c7");
+          grad.addColorStop(1, "rgba(2,132,199,0)");
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(0, 0, p.radius * 1.35, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "rgba(224,242,254,0.85)";
+          ctx.lineWidth = 2;
+          ctx.rotate(p.t * 18);
+          ctx.beginPath();
+          ctx.arc(0, 0, p.radius * 0.9, 0, Math.PI * 1.35);
+          ctx.stroke();
+        } else {
+          // Shuriken / Kunai steel flash
+          ctx.rotate(p.t * 24);
+          ctx.strokeStyle = "#f8fafc";
+          ctx.fillStyle = "#94a3b8";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let k = 0; k < 4; k++) {
+            const ang = (k * Math.PI) / 2;
+            ctx.lineTo(Math.cos(ang) * p.radius, Math.sin(ang) * p.radius);
+            ctx.lineTo(Math.cos(ang + 0.45) * (p.radius * 0.35), Math.sin(ang + 0.45) * (p.radius * 0.35));
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        if (progress >= 1) {
+          if (p.onArrive) p.onArrive(p.x1, p.y1);
+          this.projectiles.splice(i, 1);
+        }
+      }
+
+      // 2. Lightning bolts (Raiton / Chidori / Kirin)
+      for (let i = this.bolts.length - 1; i >= 0; i--) {
+        const b = this.bolts[i];
+        b.life -= b.decay;
+        if (b.life <= 0) {
+          this.bolts.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, b.life);
+        ctx.strokeStyle = b.glow || "#38bdf8";
+        ctx.lineWidth = b.width * 2.4;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        b.pts.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+        ctx.stroke();
+
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = b.width;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 3. Shockwave rings
+      for (let i = this.rings.length - 1; i >= 0; i--) {
+        const rg = this.rings[i];
+        rg.r += rg.grow;
+        rg.life -= rg.decay;
+        if (rg.life <= 0) {
+          this.rings.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, rg.life);
+        ctx.strokeStyle = rg.color;
+        ctx.lineWidth = rg.width * rg.life;
+        ctx.beginPath();
+        ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 4. Particles (embers, sparks, smoke, chakra)
+      for (let i = this.particles.length - 1; i >= 0; i--) {
+        const pt = this.particles[i];
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        pt.vx *= 0.96;
+        pt.vy = pt.vy * 0.96 + (pt.gravity || 0);
+        pt.life -= pt.decay;
+        if (pt.life <= 0) {
+          this.particles.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pt.life);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, Math.max(1, pt.r * pt.life), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      if (this.particles.length || this.bolts.length || this.rings.length || this.projectiles.length) {
+        this.rafId = requestAnimationFrame(step);
+      }
+    };
+    this.rafId = requestAnimationFrame(step);
+  },
+
+  burst(x, y, count, colors, opts = {}) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = (opts.minSpd || 1.5) + Math.random() * (opts.maxSpd || 5.5);
+      this.particles.push({
+        x: x + (Math.random() - 0.5) * (opts.spread || 18),
+        y: y + (Math.random() - 0.5) * (opts.spread || 18),
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd + (opts.vyBias || 0),
+        r: (opts.minR || 3) + Math.random() * (opts.maxR || 6),
+        life: 1,
+        decay: (opts.decay || 0.032) + Math.random() * 0.02,
+        gravity: opts.gravity || 0,
+        color: colors[i % colors.length]
+      });
+    }
+  },
+
+  spawnLightning(x0, y0, x1, y1, segments = 7) {
+    const pts = [{ x: x0, y: y0 }];
+    for (let i = 1; i < segments; i++) {
+      const t = i / segments;
+      pts.push({
+        x: x0 + (x1 - x0) * t + (Math.random() - 0.5) * 42,
+        y: y0 + (y1 - y0) * t + (Math.random() - 0.5) * 42
+      });
+    }
+    pts.push({ x: x1, y: y1 });
+    this.bolts.push({ pts, life: 1, decay: 0.075, width: 3.2, glow: "#38bdf8" });
+  },
+
+  play(type, targetBoxId = "enemy-box") {
+    if (document.body && document.body.classList && document.body.classList.contains("reduce-motion")) return;
+    if (!this.ensureCanvas()) return;
+    const from = this.getBoxCenter(targetBoxId === "enemy-box" ? "naruto-box" : "enemy-box");
+    const to = this.getBoxCenter(targetBoxId);
+
+    if (type === "katon") {
+      this.projectiles.push({
+        kind: "katon",
+        x0: from.x + 35, y0: from.y - 10,
+        x1: to.x, y1: to.y,
+        t: 0, speed: 0.11, radius: 22, arc: 26,
+        trailColor: "#f97316",
+        onArrive: (x, y) => {
+          this.rings.push({ x, y, r: 12, grow: 6.5, life: 1, decay: 0.06, width: 5, color: "#fb923c" });
+          this.burst(x, y, 26, ["#fffbeb", "#fde047", "#f97316", "#dc2626"], { maxSpd: 7, vyBias: -2.4, minR: 4, maxR: 8 });
+        }
+      });
+    } else if (type === "raiton") {
+      this.spawnLightning(from.x + 30, from.y - 15, to.x, to.y, 8);
+      this.spawnLightning(to.x, to.y - 170, to.x, to.y + 10, 6);
+      this.rings.push({ x: to.x, y: to.y, r: 10, grow: 7.5, life: 1, decay: 0.07, width: 4, color: "#7dd3fc" });
+      this.burst(to.x, to.y, 24, ["#ffffff", "#e0f2fe", "#38bdf8", "#0284c7"], { maxSpd: 8.5, minR: 2, maxR: 5 });
+    } else if (type === "rasengan") {
+      this.projectiles.push({
+        kind: "rasengan",
+        x0: from.x + 30, y0: from.y,
+        x1: to.x, y1: to.y,
+        t: 0, speed: 0.13, radius: 20, arc: 8,
+        trailColor: "#7dd3fc",
+        onArrive: (x, y) => {
+          this.rings.push({ x, y, r: 14, grow: 8.5, life: 1, decay: 0.055, width: 6, color: "#38bdf8" });
+          this.rings.push({ x, y, r: 6, grow: 5.5, life: 1, decay: 0.06, width: 3, color: "#ffffff" });
+          this.burst(x, y, 28, ["#ffffff", "#bae6fd", "#38bdf8"], { maxSpd: 8, minR: 3, maxR: 6 });
+        }
+      });
+    } else if (type === "taijutsu" || type === "slash") {
+      this.rings.push({ x: to.x, y: to.y, r: 10, grow: 7, life: 1, decay: 0.075, width: 5, color: "#fbbf24" });
+      this.burst(to.x, to.y, 18, ["#fef08a", "#f59e0b", "#ffffff"], { maxSpd: 6.5, minR: 2.5, maxR: 5 });
+    } else if (type === "fuma") {
+      this.projectiles.push({
+        kind: "shuriken",
+        x0: from.x + 30, y0: from.y - 12,
+        x1: to.x, y1: to.y,
+        t: 0, speed: 0.16, radius: 14, arc: 14,
+        trailColor: "#cbd5e1",
+        onArrive: (x, y) => {
+          this.burst(x, y, 14, ["#ffffff", "#e2e8f0", "#fbbf24"], { maxSpd: 6, minR: 2, maxR: 4 });
+        }
+      });
+    } else if (type === "smoke") {
+      this.burst(to.x, to.y + 10, 20, ["rgba(241,245,249,0.85)", "rgba(203,213,225,0.75)", "rgba(148,163,184,0.65)"], { minSpd: 0.8, maxSpd: 3.2, vyBias: -1.4, minR: 12, maxR: 22, decay: 0.025, spread: 40 });
+    } else if (type === "shield") {
+      this.rings.push({ x: to.x, y: to.y, r: 28, grow: 4.5, life: 1, decay: 0.055, width: 5, color: "#38bdf8" });
+      this.burst(to.x, to.y, 14, ["#bae6fd", "#38bdf8", "#ffffff"], { minSpd: 1, maxSpd: 3.5, vyBias: -1.2, minR: 3, maxR: 5, spread: 36 });
+    } else if (type === "kyubi" || type === "seal") {
+      this.rings.push({ x: to.x, y: to.y, r: 22, grow: 5.5, life: 1, decay: 0.055, width: 4, color: "#ef4444" });
+      this.burst(to.x, to.y, 22, ["#ef4444", "#f97316", "#fde047"], { minSpd: 1.2, maxSpd: 4.5, vyBias: -2.8, minR: 4, maxR: 8, spread: 38 });
+    }
+    this.startLoop();
+  }
+};
+
+function triggerSpriteAnim(selector, cls, durationMs = 260) {
+  const el = document.querySelector(selector);
+  if (!el) return;
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
+  TimerManager.set(() => el.classList.remove(cls), durationMs);
+}
+
+function triggerHitFeedback(targetBoxId, dmg = 0) {
+  const spriteSel = targetBoxId === "enemy-box"
+    ? "#forest-targets .forest-target[aria-pressed='true'] .enemy-portrait, #enemy-img"
+    : "#naruto-img";
+  triggerSpriteAnim(spriteSel, "hit-flash", 190);
+  triggerSpriteAnim(spriteSel, targetBoxId === "enemy-box" ? "hit-recoil-right" : "hit-recoil-left", 240);
+  if (dmg >= 14 && !(document.body && document.body.classList && document.body.classList.contains("reduce-motion"))) {
+    const zone = document.getElementById("combat-zone");
+    if (zone) {
+      zone.classList.add("hitstop-flash");
+      TimerManager.set(() => zone.classList.remove("hitstop-flash"), 70);
+    }
+    if (typeof JuiceFX !== "undefined" && JuiceFX.addTrauma) JuiceFX.addTrauma(0.45);
+  }
+}
+
 function spawnVFX(type, targetBoxId = "enemy-box") {
+  if (typeof VFXCanvas !== "undefined" && VFXCanvas.play) VFXCanvas.play(type, targetBoxId);
   const targetBox = document.getElementById(targetBoxId);
   const combatZone = document.getElementById("combat-zone");
 
@@ -930,6 +1257,7 @@ function dealDamageToEnemy(amt, piercing = false, opts = {}) {
     state.enemy.hp = Math.max(0, state.enemy.hp - directHpDmg);
     spawnFloatingText("enemy-box", `-${directHpDmg}`, "damage");
     EventBus.emit("combat:hit", { targetBoxId: "enemy-box", amount: directHpDmg });
+    triggerHitFeedback("enemy-box", directHpDmg);
   }
 
   // Serpent géant : Mue Écailleuse (+3 Bouclier après chaque attaque reçue, hors Brûlure)
@@ -1184,6 +1512,7 @@ function hitPlayer(amt, opts = {}) {
     state.player.hp = Math.max(0, state.player.hp - directHpDmg);
     spawnFloatingText("naruto-box", `-${directHpDmg}`, "damage");
     EventBus.emit("combat:hit", { targetBoxId: "naruto-box", amount: directHpDmg });
+    triggerHitFeedback("naruto-box", directHpDmg);
     triggerRelicHook("onDamage", state);
     // Mercenaires de Gatô : Pillage de Ryō si l'attaque perce le bouclier
     if (opts && opts.fromEnemy && typeof RoguelikeMode !== "undefined" && RoguelikeMode.active) {
@@ -1495,7 +1824,10 @@ function playCard(idx, opts = {}) {
     if (state.player.shield > (state.player.maxShieldThisCombat || 0)) {
       state.player.maxShieldThisCombat = state.player.shield;
     }
-    if (gained > 0) EventBus.emit("combat:shield", { targetBoxId: "naruto-box" });
+    if (gained > 0) {
+      EventBus.emit("combat:shield", { targetBoxId: "naruto-box" });
+      spawnVFX("shield", "naruto-box");
+    }
   }
 
   if (card.applySharinganMark && state.enemy && state.enemy.hp > 0) {
@@ -1595,6 +1927,15 @@ function playCard(idx, opts = {}) {
     } else if (state.enemy.mist) {
       missChance = state.player.clones >= cfg.fumaCloneThreshold ? 0 : cfg.mistMissChance;
     }
+
+    // Animation dédiée par type/élément de carte + lunge du héros
+    triggerSpriteAnim("#naruto-img", "hero-lunge-right", 240);
+    if (card.element === "katon") spawnVFX("katon", "enemy-box");
+    else if (card.element === "raiton") spawnVFX("raiton", "enemy-box");
+    else if ((card.id || "").includes("rasengan") || card.id === "rendan") spawnVFX("rasengan", "enemy-box");
+    else if (card.type === "objet" || card.id === "fuma" || card.id === "feinte_kunai") spawnVFX("fuma", "enemy-box");
+    else if (card.type === "taijutsu") spawnVFX("taijutsu", "enemy-box");
+    else spawnVFX("slash", "enemy-box");
 
     const overheatAtkBonus = state.player.overheatBonus || 0;
     if (overheatAtkBonus > 0) {

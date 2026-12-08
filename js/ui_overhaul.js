@@ -492,6 +492,181 @@ try {
     };
     RoguelikeMode.updateRelicsHud();
   }
+  // 10. Lisibilité Tactique : Prévisualisation PV/Létal + Glossaire Mots-Clés + Total Dégâts Entrants
+  const KEYWORD_GLOSSARY = [
+    { match: c => c.setStance === "vanguard" || /avant-garde/i.test(c.desc || ""), label: "⚔️ Avant-garde", desc: "+25% dégâts sur tes attaques, mais tu subis +2 dégâts par coup ennemi." },
+    { match: c => c.setStance === "retreat" || /repli/i.test(c.desc || ""), label: "🛡️ Repli", desc: "+3 Bouclier sur tes défenses, mais -2 dégâts sur tes attaques." },
+    { match: c => c.element === "katon" || c.applyBurn || c.doubleBurn, label: "🔥 Katon / Brûlure", desc: "Inflige des dégâts perçants en fin de tour. Frappe avec un Raiton pour déclencher Orage Kirin !" },
+    { match: c => c.element === "raiton", label: "⚡ Raiton / Kirin", desc: "Sur une cible Brûlée : consomme la Brûlure pour +10 dégâts perçants et -4 ATK ennemie." },
+    { match: c => c.applySharinganMark, label: "👁️ Marque Sharingan", desc: "Ta prochaine attaque contre cette cible inflige +50% dégâts." },
+    { match: c => c.opening, label: "⚡ Ouverture", desc: "Bonus déclenché uniquement si cette carte est la 1ère jouée du tour." },
+    { match: c => c.exhaust, label: "🔥 Éphémère", desc: "Retirée du combat après utilisation (revient au combat suivant)." },
+    { match: c => c.retain, label: "🔒 Rétention", desc: "Reste dans ta main en fin de tour au lieu d'être défaussée." },
+    { match: c => c.innate || (c.seal && c.seal.id === "seal_senpo"), label: "🧭 Inné (T1)", desc: "Démarre toujours dans ta main au Tour 1 de chaque combat." },
+    { match: c => c.piercing, label: "🗡️ Perçant", desc: "Ignore complètement le Bouclier ennemi." }
+  ];
+
+  const clearCardHoverPreviews = () => {
+    document.querySelectorAll(".hp-dmg-preview").forEach(el => el.remove());
+    document.querySelectorAll(".lethal-preview-badge").forEach(el => el.remove());
+    const kwBox = $("card-keyword-tooltip");
+    if (kwBox) kwBox.style.display = "none";
+  };
+
+  const showHpPreviewOnBar = (barWrap, enemy, totalDmg, piercing) => {
+    if (!barWrap || !enemy || enemy.hp <= 0 || totalDmg <= 0) return;
+    const hpDmg = piercing ? totalDmg : Math.max(0, totalDmg - (enemy.shield || 0));
+    if (hpDmg <= 0) return;
+    const hpPct = Math.max(0, Math.min(100, (enemy.hp / enemy.maxHp) * 100));
+    const dmgPct = Math.min(hpPct, (hpDmg / enemy.maxHp) * 100);
+    const barBg = barWrap.querySelector(".hp-bar-bg, .ft-hp-bg");
+    if (barBg) {
+      const seg = document.createElement("div");
+      seg.className = "hp-dmg-preview";
+      seg.style.left = `${Math.max(0, hpPct - dmgPct)}%`;
+      seg.style.width = `${dmgPct}%`;
+      barBg.appendChild(seg);
+    }
+    if (hpDmg >= enemy.hp) {
+      const skull = document.createElement("span");
+      skull.className = "lethal-preview-badge";
+      skull.textContent = "💀 LÉTAL";
+      barWrap.appendChild(skull);
+    }
+  };
+
+  const showCardHoverPreviews = (card) => {
+    clearCardHoverPreviews();
+    if (!card || typeof state === "undefined" || !state.player) return;
+
+    // 1. Prévisualisation PV & Létal sur la/les cible(s)
+    if (typeof computeCardPreviewStats === "function") {
+      const prev = computeCardPreviewStats(card);
+      let totalDmg = prev.effectiveDmg || 0;
+      if (card.multiHitBase && totalDmg > 0) {
+        const hits = Math.min(card.maxMultiHits || 8, card.multiHitBase + (card.multiHitPerClone || 0) * (state.player.clones || 0));
+        totalDmg = totalDmg * hits;
+      }
+      if (totalDmg > 0) {
+        const isForest = typeof Forest !== "undefined" && Forest.active && Forest.active();
+        if (isForest && Forest.enemies) {
+          const cards = document.querySelectorAll("#forest-targets .forest-target");
+          Forest.enemies.forEach((e, idx) => {
+            if (!e || e.hp <= 0) return;
+            if (!card.aoe && idx !== Forest.target) return;
+            const wrap = cards[idx] ? cards[idx].querySelector(".ft-hp-wrap") : null;
+            showHpPreviewOnBar(wrap, e, totalDmg, !!card.piercing);
+          });
+        } else if (state.enemy && state.enemy.hp > 0) {
+          const wrap = document.querySelector("#enemy-box .hp-bar-wrap");
+          showHpPreviewOnBar(wrap, state.enemy, totalDmg, !!card.piercing);
+        }
+      }
+    }
+
+    // 2. Infobulle Mots-Clés
+    const hits = KEYWORD_GLOSSARY.filter(k => k.match(card));
+    if (hits.length > 0) {
+      let kwBox = $("card-keyword-tooltip");
+      if (!kwBox) {
+        kwBox = document.createElement("div");
+        kwBox.id = "card-keyword-tooltip";
+        document.body.appendChild(kwBox);
+      }
+      kwBox.innerHTML = hits.map(k => `<div class="kw-row"><strong>${k.label}</strong><span>${k.desc}</span></div>`).join("");
+      kwBox.style.display = "flex";
+    }
+  };
+
+  // Délégation d'événements propre sur #hand pour les aperçus au survol
+  const handContainer = $("hand");
+  if (handContainer) {
+    handContainer.addEventListener("mouseover", (e) => {
+      const cardEl = e.target.closest(".card");
+      if (!cardEl || typeof state === "undefined" || !Array.isArray(state.hand)) return;
+      const cards = [...handContainer.querySelectorAll(".card")];
+      const idx = cards.indexOf(cardEl);
+      if (idx >= 0 && state.hand[idx]) showCardHoverPreviews(state.hand[idx]);
+    });
+    handContainer.addEventListener("mouseout", (e) => {
+      if (!e.relatedTarget || !e.relatedTarget.closest("#hand .card")) {
+        clearCardHoverPreviews();
+      }
+    });
+    handContainer.addEventListener("click", clearCardHoverPreviews);
+  }
+
+  // 11. Total des dégâts entrants (multi-cibles & solo) + Aura Brûlure (.is-burning)
+  const syncThreatAndBurning = () => {
+    const narutoBox = $("naruto-box");
+    if (!narutoBox || typeof state === "undefined" || !state.player) return;
+    let threatEl = $("incoming-threat-badge");
+    if (!threatEl) {
+      threatEl = document.createElement("div");
+      threatEl.id = "incoming-threat-badge";
+      narutoBox.insertBefore(threatEl, narutoBox.firstChild);
+    }
+
+    const inCombat = typeof storyPhase !== "undefined" && storyPhase === "combat" && !(typeof isGameOver !== "undefined" && isGameOver);
+    const hideIntent = typeof hasOwnedRelic === "function" && hasOwnedRelic("relic_masque_anbu");
+    if (!inCombat || hideIntent) {
+      threatEl.style.display = "none";
+      return;
+    }
+
+    let totalIncoming = 0;
+    const vgExtra = state.player.stance === "vanguard" ? 2 : 0;
+    const isForest = typeof Forest !== "undefined" && Forest.active && Forest.active();
+    if (isForest && Forest.alive) {
+      Forest.alive().forEach(e => {
+        const m = Forest.move(e);
+        if (!m) return;
+        const str = (e.strength || 0) + (e.rage || 0);
+        const wk = e.weakened || 0;
+        if (m.multiHit) {
+          totalIncoming += m.multiHit * (Math.max(1, (m.hitDmg || 0) + str - wk) + vgExtra);
+        } else if (m.dmg) {
+          totalIncoming += Math.max(1, m.dmg + str + (e.samehadaCharge || 0) - wk) + vgExtra;
+        }
+      });
+      // Aura de brûlure sur les ennemis en feu
+      const cards = document.querySelectorAll("#forest-targets .forest-target");
+      Forest.enemies.forEach((e, idx) => {
+        if (cards[idx]) cards[idx].classList.toggle("is-burning", !!(e && e.hp > 0 && e.burn > 0));
+      });
+    } else if (state.enemy && state.enemy.hp > 0 && typeof STAGES !== "undefined") {
+      const stage = STAGES[currentStageIndex];
+      const pat = (stage && stage.hasPhase2 && state.enemy.inPhase2) ? stage.phase2Pattern : (stage ? stage.pattern : null);
+      const m = pat ? pat[(state.enemy.turnCount - 1) % pat.length] : null;
+      if (m) {
+        const str = (state.enemy.strength || 0) + (state.enemy.rage || 0);
+        const wk = state.enemy.weakened || 0;
+        if (m.multiHit) totalIncoming = m.multiHit * (Math.max(1, (m.hitDmg || 0) + str - wk) + vgExtra);
+        else if (m.dmg) totalIncoming = Math.max(1, m.dmg + str - wk) + vgExtra;
+      }
+      const eBox = $("enemy-box");
+      if (eBox) eBox.classList.toggle("is-burning", !!(state.enemy.burn > 0));
+    }
+
+    if (totalIncoming <= 0) {
+      threatEl.style.display = "none";
+      return;
+    }
+    const netLoss = Math.max(0, totalIncoming - (state.player.shield || 0));
+    threatEl.style.display = "inline-flex";
+    threatEl.className = netLoss === 0 ? "threat-safe" : "threat-danger";
+    threatEl.innerHTML = netLoss === 0
+      ? `🛡️ ${totalIncoming} entrants · <strong>Bloqué</strong>`
+      : `⚠️ ${totalIncoming} entrants · <strong>-${netLoss} PV nets</strong>`;
+  };
+
+  if (typeof updateUI === "function") {
+    const _uPrev = updateUI;
+    updateUI = function () {
+      _uPrev.apply(this, arguments);
+      syncThreatAndBurning();
+    };
+  }
 } catch (e) {
   console.warn("ui_overhaul:", e);
 }
