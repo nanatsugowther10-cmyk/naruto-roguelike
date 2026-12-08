@@ -33,9 +33,12 @@ const SecondWind = {
         spawnFloatingText("naruto-box", "SECOND SOUFFLE !", "heal");
         spawnFloatingText("naruto-box", "+8 Bouclier · +1 Chakra", "shield");
       }
+      const activeHeroName =
+        (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && RoguelikeMode.getSelectedHero && RoguelikeMode.getSelectedHero()?.name)
+        || "Naruto";
       const logEl = document.getElementById("log");
       if (logEl) {
-        logEl.innerText = "🔥 SECOND SOUFFLE ! Acculé, Naruto gagne +8 Bouclier et +1 Chakra !";
+        logEl.innerText = `🔥 SECOND SOUFFLE (≤35% PV · 1×/combat) ! Acculé, ${activeHeroName} gagne +8 Bouclier et +1 Chakra !`;
       }
       if (typeof updateUI === "function") updateUI();
     }

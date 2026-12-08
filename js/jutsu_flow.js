@@ -54,6 +54,9 @@ const JutsuFlow = {
       this.channelUsedThisTurn = true;
       state.player.hp = Math.max(1, state.player.hp - 5);
       state.player.chakra += 1;
+      if (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && RoguelikeMode.recordRelicProgress) {
+        RoguelikeMode.recordRelicProgress("selfDmgTaken", 5);
+      }
       triggerShake("naruto-box");
       spawnFloatingText("naruto-box", "-5 PV", "damage");
       spawnFloatingText("naruto-box", "+1 Chakra", "heal");
@@ -116,7 +119,7 @@ const JutsuFlow = {
         exhaust: true,
         temporary: true,
         type: "attaque",
-        img: "card_copie_sharingan.png",
+        img: "card_copie_sharingan.webp",
         icon: "👁️",
         desc: `[Sharingan] Copie la dernière attaque ennemie : inflige ${lastDmg} dégâts. Éphémère.`
       };

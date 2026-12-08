@@ -476,7 +476,7 @@ const RoguelikeMode = {
     const tier = this.getLuckTier();
     const w = tier.weights;
     const total = w.common + w.uncommon + w.rare + w.epic + w.legendary;
-    let roll = Math.random() * total;
+    let roll = RunRNG.float("rewards") * total;
     for (const key of ["common", "uncommon", "rare", "epic", "legendary"]) {
       roll -= w[key];
       if (roll <= 0) return key;
@@ -492,10 +492,10 @@ const RoguelikeMode = {
     const targetRarity = this.rollRarityByLuck();
     const rarityMatches = activePool.filter(c => (c.rarity || "uncommon") === targetRarity);
     const pickPool = rarityMatches.length > 0 ? rarityMatches : activePool;
-    const chosen = { ...pickPool[Math.floor(Math.random() * pickPool.length)] };
+    const chosen = { ...pickPool[Math.floor(RunRNG.float("rewards") * pickPool.length)] };
 
     const tier = this.getLuckTier();
-    if (!chosen.upgraded && Math.random() < tier.plusChance && typeof upgradeCard === "function") {
+    if (!chosen.upgraded && RunRNG.float("rewards") < tier.plusChance && typeof upgradeCard === "function") {
       if (["Coup de Poing", "Kawarimi", "Kage Bunshin"].includes(chosen.name)) {
         upgradeCard(chosen);
       } else {
@@ -534,7 +534,7 @@ const RoguelikeMode = {
     const entries = Object.entries(weightsObj).filter(([k, w]) => w > 0 && !forbiddenSet.has(k));
     if (entries.length === 0) return "combat";
     const total = entries.reduce((sum, [, w]) => sum + w, 0);
-    let roll = Math.random() * total;
+    let roll = RunRNG.float("map") * total;
     for (const [type, w] of entries) {
       roll -= w;
       if (roll <= 0) return type;
@@ -548,10 +548,10 @@ const RoguelikeMode = {
       const midPool = [1, 4, 5, 6, 10];
       const pool = rowIdx <= 2 ? earlyPool : midPool;
       const bgs = ["bg-port", "bg-forest", "bg-bridge"];
-      const mutator = (rowIdx >= 1 && typeof ROOM_MUTATORS !== "undefined" && Math.random() < 0.6)
-        ? ROOM_MUTATORS[Math.floor(Math.random() * ROOM_MUTATORS.length)]
+      const mutator = (rowIdx >= 1 && typeof ROOM_MUTATORS !== "undefined" && RunRNG.float("map") < 0.6)
+        ? ROOM_MUTATORS[Math.floor(RunRNG.float("map") * ROOM_MUTATORS.length)]
         : null;
-      return { stagePool: pool, bg: bgs[Math.floor(Math.random() * bgs.length)], mutatorId: mutator ? mutator.id : null };
+      return { stagePool: pool, bg: bgs[Math.floor(RunRNG.float("map") * bgs.length)], mutatorId: mutator ? mutator.id : null };
     }
     if (type === "elite") {
       const pool = rowIdx <= 3 ? [2, 7, 8] : [10, 11, 15, 16, 17];
@@ -565,7 +565,7 @@ const RoguelikeMode = {
     if (type === "mission") return { bg: "bg-exam" };
     if (type === "fuinjutsu") return { bg: "bg-waterfalls" };
     if (type === "fuja_hoin") return { bg: "bg-cavern" };
-    return { eventSource: "exclusive", eventIdx: Math.floor(Math.random() * ROGUELIKE_EXCLUSIVE_EVENTS.length), bg: "bg-waterfalls" };
+    return { eventSource: "exclusive", eventIdx: Math.floor(RunRNG.float("map") * ROGUELIKE_EXCLUSIVE_EVENTS.length), bg: "bg-waterfalls" };
   },
 
   generateMap() {
@@ -577,11 +577,11 @@ const RoguelikeMode = {
     const totalRows = 8;
     const rowWidths = [
       1,                                     // Rangée 0 : Combat d'ouverture unique
-      Math.random() < 0.55 ? 2 : 3,          // Rangée 1 : Échauffement (2-3 chemins)
-      Math.random() < 0.45 ? 2 : 3,          // Rangée 2 : Premiers choix tactiques
+      RunRNG.float("map") < 0.55 ? 2 : 3,          // Rangée 1 : Échauffement (2-3 chemins)
+      RunRNG.float("map") < 0.45 ? 2 : 3,          // Rangée 2 : Premiers choix tactiques
       3,                                     // Rangée 3 : Carrefour central large (3 chemins)
-      Math.random() < 0.5 ? 2 : 3,           // Rangée 4 : Montée en puissance
-      Math.random() < 0.55 ? 2 : 3,          // Rangée 5 : Dernières opportunités
+      RunRNG.float("map") < 0.5 ? 2 : 3,           // Rangée 4 : Montée en puissance
+      RunRNG.float("map") < 0.55 ? 2 : 3,          // Rangée 5 : Dernières opportunités
       2,                                     // Rangée 6 : Préparation finale avant Boss
       1                                      // Rangée 7 : Boss Final
     ];
@@ -742,7 +742,7 @@ const RoguelikeMode = {
           const primary = Math.round(mapped);
           const targets = new Set([primary]);
 
-          if (Math.random() < 0.65) {
+          if (RunRNG.float("map") < 0.65) {
             const neighbor = mapped >= primary
               ? Math.min(nNext - 1, primary + 1)
               : Math.max(0, primary - 1);
@@ -978,6 +978,7 @@ const RoguelikeMode = {
     this.active = true;
     this.pendingNode = null;
     this.currentNodeId = null;
+    this.runSeed = (typeof RunRNG !== "undefined" && RunRNG.init) ? RunRNG.init(this.customSeed || null) : null;
     this.runScore = 0;
     this.elitesDefeated = 0;
     this.ryo = 65;
@@ -1059,7 +1060,19 @@ const RoguelikeMode = {
     const relicsBar = document.getElementById("relics-bar");
     if (!relicsBar) return;
     const names = [...this.ownedRelicIds]
-      .map(id => (RELICS_POOL.find(r => r.id === id) || {}).name)
+      .map(id => {
+        const r = RELICS_POOL.find(x => x.id === id);
+        if (!r) return null;
+        const evo = typeof RELIC_EVOLUTIONS !== "undefined" ? RELIC_EVOLUTIONS[id] : null;
+        if (this.evolvedRelicIds && this.evolvedRelicIds.has(id) && evo) {
+          return `✨ ${evo.evolvedName}`;
+        }
+        if (evo) {
+          const cur = (this.relicProgress && this.relicProgress[id]) || 0;
+          return `${r.name} (${cur}/${evo.target})`;
+        }
+        return r.name;
+      })
       .filter(Boolean);
     const listStr = names.length ? names.join(" · ") : "Aucune";
     const missionStr = this.activeMission ? ` | 📜 ${this.activeMission.title}` : "";
@@ -1174,8 +1187,9 @@ const RoguelikeMode = {
     const luckTier = this.getLuckTier();
     document.getElementById("rl-map-title").innerText =
       `Rang ${rankObj.title} · PV ${state.player.hp}/${state.player.maxHp} · 💰 ${this.ryo} Ryō · 🍀 ${this.luck} (${luckTier.label})`;
+    const seedTag = this.runSeed ? ` · Seed : ${this.runSeed}` : "";
     document.getElementById("rl-map-sub").innerText =
-      `Étage ${this.floor}/${this.maxFloors} · Élites : ${this.elitesDefeated}/3 · Reliques : ${this.ownedRelicIds.size}/${this.maxRelicSlots} · Relances : ${this.rerollsRemaining}`;
+      `Étage ${this.floor}/${this.maxFloors} · Élites : ${this.elitesDefeated}/3 · Reliques : ${this.ownedRelicIds.size}/${this.maxRelicSlots} · Relances : ${this.rerollsRemaining}${seedTag}`;
 
     [...this.rows].reverse().forEach(rowNodes => {
       const rowEl = document.createElement("div");
@@ -1341,7 +1355,7 @@ const RoguelikeMode = {
     if (typeof hasAffinitySeal === "function" && hasAffinitySeal("kyubi") && state.player.hp <= Math.floor(state.player.maxHp / 2)) {
       state.player.hp = Math.min(state.player.maxHp, state.player.hp + 2);
     }
-    if (this.evolvedRelicIds && this.evolvedRelicIds.has("griffe_kyubi")) {
+    if (this.evolvedRelicIds && (this.evolvedRelicIds.has("relic_griffe_kyubi") || this.evolvedRelicIds.has("griffe_kyubi"))) {
       state.player.hp = Math.min(state.player.maxHp, state.player.hp + 3);
     }
     if (typeof SummonAllySystem !== "undefined" && SummonAllySystem.getActiveDuoSynergy && SummonAllySystem.getActiveDuoSynergy()?.id === "duo_lee_sakura") {
@@ -1555,7 +1569,7 @@ const RoguelikeMode = {
 
   getEvolvedRelicAttackBonus() {
     let bonus = 0;
-    if (this.evolvedRelicIds && this.evolvedRelicIds.has("griffe_kyubi")) bonus += 4;
+    if (this.evolvedRelicIds && (this.evolvedRelicIds.has("relic_griffe_kyubi") || this.evolvedRelicIds.has("griffe_kyubi"))) bonus += 4;
     return bonus;
   },
 
@@ -1746,7 +1760,7 @@ const RoguelikeMode = {
     }
 
     // Tire 3 missions selon la Chance & la progression
-    const available = [...HOKAGE_MISSIONS_POOL].sort(() => 0.5 - Math.random()).slice(0, 3);
+    const available = RunRNG.shuffleCopy(HOKAGE_MISSIONS_POOL, "events").slice(0, 3);
     const skipAnim = this.getSkipScrollAnim();
     const unrolled = [skipAnim, skipAnim, skipAnim];
     let selectedIdx = 0;
@@ -1866,7 +1880,7 @@ const RoguelikeMode = {
 
     modal.querySelector("#fh-choice-curse").onclick = () => {
       const upgradable = state.deck.filter(c => !c.isCurse && !c.upgraded);
-      upgradable.sort(() => 0.5 - Math.random()).slice(0, 2).forEach(c => {
+      RunRNG.shuffleCopy(upgradable, "rewards").slice(0, 2).forEach(c => {
         if (["Coup de Poing", "Kawarimi", "Kage Bunshin"].includes(c.name) && typeof upgradeCard === "function") {
           upgradeCard(c);
         } else {
@@ -1942,7 +1956,7 @@ const RoguelikeMode = {
     }
 
     const allSeals = typeof FUINJUTSU_SEALS !== "undefined" ? FUINJUTSU_SEALS : [];
-    const offeredSeals = [...allSeals].sort(() => 0.5 - Math.random()).slice(0, 3);
+    const offeredSeals = RunRNG.shuffleCopy(allSeals, "rewards").slice(0, 3);
     let selectedSeal = offeredSeals[0] || null;
 
     const renderWorkshop = () => {
@@ -2040,9 +2054,10 @@ const RoguelikeMode = {
       return { card: c, price, rarityMeta: rMeta, bought: false };
     });
 
-    const unownedRelics = (typeof RELICS_POOL !== "undefined" ? RELICS_POOL : [])
-      .filter(r => !this.ownedRelicIds.has(r.id))
-      .sort(() => 0.5 - Math.random())
+    const unownedRelics = RunRNG.shuffleCopy(
+      (typeof RELICS_POOL !== "undefined" ? RELICS_POOL : []).filter(r => !this.ownedRelicIds.has(r.id)),
+      "rewards"
+    )
       .slice(0, 2)
       .map(r => {
         const rMeta = RARITY_META[r.rarity || "uncommon"] || RARITY_META.uncommon;

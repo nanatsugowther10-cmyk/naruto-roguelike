@@ -5,6 +5,7 @@ const GAME_CONFIG = {
   startingHp: 60,
   startingChakra: 3,
   baseDrawCount: 4,
+  maxHandSize: 10,
   maxVisibleClones: 4,
   cloneDamagePerClone: 3,
   restHealAmount: 25,
@@ -23,6 +24,94 @@ const GAME_CONFIG = {
   denseMistCloneMissChance: 0.15,
   saveKey: "naruto_deckbuilder_save"
 };
+
+// ==========================================
+// 1B. PRNG DÉTERMINISTE SEEDÉ (SPLITMIX32 & FLUX ISOLÉS PAR SYSTÈME)
+// ==========================================
+const RunRNG = {
+  seedStr: null,
+  masterSeed: 0,
+  streams: {},
+
+  hashString(str) {
+    let h = 2166136261 >>> 0;
+    const s = String(str);
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return h >>> 0;
+  },
+
+  makeSplitMix32(seedUint) {
+    let a = seedUint >>> 0;
+    return function nextFloat() {
+      a = (a + 0x9e3779b9) >>> 0;
+      let t = a ^ (a >>> 16);
+      t = Math.imul(t, 0x21f0aaad) >>> 0;
+      t = t ^ (t >>> 15);
+      t = Math.imul(t, 0x735a2d97) >>> 0;
+      t = t ^ (t >>> 15);
+      return (t >>> 0) / 4294967296;
+    };
+  },
+
+  generateSeedCode() {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let code = "SNB-";
+    for (let i = 0; i < 6; i++) {
+      code += chars[Math.floor(Math.random() * chars.length)];
+    }
+    return code;
+  },
+
+  init(seedInput) {
+    const code = seedInput && String(seedInput).trim() ? String(seedInput).trim().toUpperCase() : this.generateSeedCode();
+    this.seedStr = code;
+    this.masterSeed = this.hashString(code);
+    this.streams = {};
+    ["map", "deck", "rewards", "events", "combat"].forEach(name => {
+      const subSeed = (this.masterSeed ^ this.hashString(`stream:${name}`)) >>> 0;
+      this.streams[name] = this.makeSplitMix32(subSeed);
+    });
+    return code;
+  },
+
+  float(streamName = "combat") {
+    if (this.seedStr && streamName) {
+      if (!this.streams[streamName]) {
+        const subSeed = (this.masterSeed ^ this.hashString(`stream:${streamName}`)) >>> 0;
+        this.streams[streamName] = this.makeSplitMix32(subSeed);
+      }
+      return this.streams[streamName]();
+    }
+    return Math.random();
+  },
+
+  int(maxExclusive, streamName = "combat") {
+    if (maxExclusive <= 1) return 0;
+    return Math.floor(this.float(streamName) * maxExclusive);
+  },
+
+  pick(arr, streamName = "combat") {
+    if (!Array.isArray(arr) || arr.length === 0) return undefined;
+    return arr[this.int(arr.length, streamName)];
+  },
+
+  shuffleInPlace(arr, streamName = "deck") {
+    if (!Array.isArray(arr)) return arr;
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = this.int(i + 1, streamName);
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  },
+
+  shuffleCopy(arr, streamName = "rewards") {
+    return this.shuffleInPlace(Array.isArray(arr) ? arr.slice() : [], streamName);
+  }
+};
+
 
 // ==========================================
 // 2. POOL DE CARTES DE BASE & TECHNIQUES
@@ -1128,7 +1217,7 @@ const AFFINITY_SEALS = [
 
 
 const RELIC_EVOLUTIONS = {
-  clochette: {
+  relic_clochette: {
     target: 10,
     metric: "openingsPlayed",
     evolvedName: "Clochette des Trois Sannin (Éveillée)",
@@ -1138,7 +1227,7 @@ const RELIC_EVOLUTIONS = {
       if (typeof drawCards === "function") drawCards(1);
     }
   },
-  griffe_kyubi: {
+  relic_griffe_kyubi: {
     target: 20,
     metric: "selfDmgTaken",
     evolvedName: "Manteau à Quatre Queues (Éveillée)",

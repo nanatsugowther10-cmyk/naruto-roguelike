@@ -56,7 +56,7 @@ if (_corePlayCard) {
       return;
     }
 
-    const beforeHandLen = state.hand.length;
+    const beforePlayedCount = state.player ? (state.player.cardsPlayedThisTurn || 0) : 0;
     const beforeEnemyHp = state.enemy ? state.enemy.hp : 0;
 
     let appliedDiscount = 0;
@@ -71,7 +71,7 @@ if (_corePlayCard) {
       card.cost += appliedDiscount;
     }
 
-    const played = state.hand.length < beforeHandLen;
+    const played = state.player && (state.player.cardsPlayedThisTurn || 0) > beforePlayedCount;
     if (played) {
       if (card.lowHpExtraChakra && state.player.hp <= Math.floor(state.player.maxHp / 2)) {
         state.player.chakra += card.lowHpExtraChakra;
@@ -79,7 +79,7 @@ if (_corePlayCard) {
         if (typeof updateUI === "function") updateUI();
       }
 
-      const playedCard = state.discard[state.discard.length - 1] || state.exhausted[state.exhausted.length - 1] || card;
+      const playedCard = state._lastPlayedCard || card;
       if (typeof FunEngine !== "undefined" && FunEngine.onCardPlayed) {
         FunEngine.onCardPlayed(playedCard);
         if (state.enemy && state.enemy.hp < beforeEnemyHp && (beforeEnemyHp - state.enemy.hp) >= 16 && typeof spawnFloatingText === "function") {

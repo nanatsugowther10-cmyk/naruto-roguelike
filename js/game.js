@@ -413,8 +413,10 @@ const state = {
   },
   deck: [],
   hand: [],
+  limbo: null,
   discard: [],
-  exhausted: []
+  exhausted: [],
+  _lastPlayedCard: null
 };
 
 // ==========================================
@@ -658,20 +660,35 @@ function renderClones() {
 // ==========================================
 // 5. GESTION DU COMBAT & DES NIVEAUX
 // ==========================================
-function shuffle(arr) {
+function shuffle(arr, streamName = "deck") {
+  if (typeof RunRNG !== "undefined" && RunRNG.shuffleInPlace) {
+    return RunRNG.shuffleInPlace(arr, streamName);
+  }
   for (let i = arr.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [arr[i], arr[j]] = [arr[j], arr[i]];
   }
+  return arr;
 }
 
 function drawCards(n) {
+  const maxHand = (cfg && cfg.maxHandSize) || 10;
+  let handFullNotified = false;
   for (let i = 0; i < n; i++) {
+    if (state.hand.length >= maxHand) {
+      if (!handFullNotified) {
+        handFullNotified = true;
+        if (typeof spawnFloatingText === "function") {
+          spawnFloatingText("naruto-box", `Main pleine (${maxHand} max)`, "miss");
+        }
+      }
+      break;
+    }
     if (state.deck.length === 0) {
       if (state.discard.length === 0) break;
       state.deck = state.discard.slice();
       state.discard = [];
-      shuffle(state.deck);
+      shuffle(state.deck, "deck");
     }
     if (state.deck.length > 0) {
       state.hand.push(state.deck.pop());
@@ -724,7 +741,12 @@ function loadStage(index) {
     AudioEngine.playMusic("second_level.m4a");
   }
 
-  // Remettre toutes les cartes en deck
+  // Remettre toutes les cartes en deck (y compris Limbo éventuel)
+  if (state.limbo) {
+    state.deck.push(state.limbo);
+    state.limbo = null;
+  }
+  state._lastPlayedCard = null;
   state.deck.push(...state.hand, ...state.discard, ...state.exhausted);
   state.hand = [];
   state.discard = [];
@@ -958,6 +980,11 @@ function playCard(idx) {
   const isForestActive = typeof Forest !== "undefined" && Forest.active && Forest.active();
   if (isForestActive) Forest.ensureTarget();
 
+  // Zone Limbo (anti-auto-repioche & conservation stricte des cartes pendant la résolution)
+  const playedCard = state.hand.splice(idx, 1)[0];
+  state.limbo = playedCard;
+  state._lastPlayedCard = playedCard;
+
   state.player.chakra -= effectiveCost;
   JuiceFX.popStat("chakra-display");
 
@@ -1024,11 +1051,18 @@ function playCard(idx) {
 
   if (card.selfDmg) {
     state.player.hp = Math.max(0, state.player.hp - card.selfDmg);
+    if (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && RoguelikeMode.recordRelicProgress) {
+      RoguelikeMode.recordRelicProgress("selfDmgTaken", card.selfDmg);
+    }
     triggerShake("naruto-box");
     spawnFloatingText("naruto-box", `-${card.selfDmg}`, "damage");
     EventBus.emit("combat:hit", { targetBoxId: "naruto-box", amount: card.selfDmg });
     triggerRelicHook("onDamage", state);
-    if (checkPlayerDeath()) return;
+    if (checkPlayerDeath()) {
+      if (state.limbo && !state.limbo.temporary) state.discard.push(state.limbo);
+      state.limbo = null;
+      return;
+    }
   }
 
   if (card.opening && state.player.cardsPlayedThisTurn === 0) {
@@ -1079,10 +1113,8 @@ function playCard(idx) {
   if (card.purgeHandCurses) {
     let purgedCount = 0;
     for (let i = state.hand.length - 1; i >= 0; i--) {
-      if (i === idx) continue;
       if (state.hand[i].isCurse || state.hand[i].temporary) {
         const removed = state.hand.splice(i, 1)[0];
-        if (i < idx) idx--;
         if (!removed.temporary) state.exhausted.push(removed);
         purgedCount++;
       }
@@ -1210,19 +1242,20 @@ function playCard(idx) {
     }
   }
 
-  const playedCard = state.hand.splice(idx, 1)[0];
+  // Sceau Nagare résolu AVANT la sortie du Limbo : impossible de se repiocher soi-même en boucle
+  if (playedCard.seal && playedCard.seal.id === "seal_nagare") {
+    drawCards(1);
+    spawnFloatingText("naruto-box", "Nagare : +1 Carte", "heal");
+  }
+
+  state.limbo = null;
   if (playedCard.temporary) {
-    // Distraction disappears when played and is never a permanent deck card.
+    // Carte temporaire / Distraction dissipée après usage.
   } else if (playedCard.exhaust) {
     state.exhausted.push(playedCard);
     spawnFloatingText("naruto-box", "Consumée", "heal");
   } else {
     state.discard.push(playedCard);
-  }
-
-  if (playedCard.seal && playedCard.seal.id === "seal_nagare") {
-    drawCards(1);
-    spawnFloatingText("naruto-box", "Nagare : +1 Carte", "heal");
   }
   if (playedCard.type === "taijutsu") state.player.taijutsuPlayedThisTurn = (state.player.taijutsuPlayedThisTurn || 0) + 1;
   if (playedCard.type === "objet") state.player.objectsPlayedThisTurn = (state.player.objectsPlayedThisTurn || 0) + 1;
@@ -1484,6 +1517,9 @@ function computeCardPreviewStats(card) {
     }
     if (card.type === "taijutsu" && state.player.taijutsuBonus) effectiveDmg += state.player.taijutsuBonus;
     effectiveDmg += getRelicLowHpAttackBonus() + getRelicHeavyCostAttackBonus(card);
+    if (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && RoguelikeMode.getEvolvedRelicAttackBonus) {
+      effectiveDmg += RoguelikeMode.getEvolvedRelicAttackBonus();
+    }
   }
 
   if (baseShield > 0 || (card.finisher && state.player.cardsPlayedThisTurn >= cfg.finisherMinCards)) {
@@ -1859,7 +1895,7 @@ function handleStageVictory() {
   document.getElementById("overlay-title").style.color = "#f59e0b";
   document.getElementById("overlay-sub").innerText = "Choisis une technique pour ton deck :";
 
-  const randomOptions = [...REWARD_OPTIONS].sort(() => 0.5 - Math.random()).slice(0, 3);
+  const randomOptions = (typeof RunRNG !== "undefined" ? RunRNG.shuffleCopy(REWARD_OPTIONS, "rewards") : shuffle(REWARD_OPTIONS.slice())).slice(0, 3);
 
   randomOptions.forEach(reward => {
     const el = document.createElement("div");

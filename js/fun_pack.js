@@ -38,25 +38,4 @@ const FunEngine = {
   }
 };
 
-// Raccourcis clavier pratiques (1-9 pour jouer une carte, E pour finir le tour)
-if (typeof document !== "undefined" && document.addEventListener) {
-  document.addEventListener("keydown", (ev) => {
-    if (isGameOver || busy) return;
-    const mainMenu = document.getElementById("main-menu");
-    if (mainMenu && mainMenu.style.display !== "none") return;
-    if (typeof EventEngine !== "undefined" && EventEngine.active) return;
-    if (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && storyPhase === "roguelike_map") return;
-    if (ev.target && ["INPUT", "SELECT", "TEXTAREA"].includes(ev.target.tagName)) return;
-
-    if (ev.key === "e" || ev.key === "E") {
-      if (storyPhase === "combat" && typeof endTurn === "function") {
-        endTurn();
-      }
-    } else if (/^[1-9]$/.test(ev.key)) {
-      const cardIdx = Number(ev.key) - 1;
-      if (storyPhase === "combat" && state.hand[cardIdx] && typeof playCard === "function") {
-        playCard(cardIdx);
-      }
-    }
-  });
-}
+// Note : Les raccourcis clavier configurables (1-9, Espace/E, F, A) sont gérés de façon unique dans js/game.js (KeybindsConfig).
