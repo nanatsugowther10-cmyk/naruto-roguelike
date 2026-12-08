@@ -1170,44 +1170,126 @@ const RoguelikeMode = {
     if (!modal) {
       modal = document.createElement("div");
       modal.id = "roguelike-setup-modal";
-      modal.style.cssText = "position:fixed;inset:0;z-index:210;display:flex;align-items:center;justify-content:center;background:rgba(4,7,12,0.86);padding:16px;overflow-y:auto;";
-      modal.innerHTML = `<div class="modal-box roguelike-map-box" style="max-width:780px;width:100%;">
-        <div class="event-badge" id="rl-meta-badge">Mode Roguelike · Records</div>
-        <h2>Configure ton Run Shinobi</h2>
-        <p>Choisis ton Rang Ninja (Ascension), ta relique de départ et ton modificateur de run.</p>
-        <div class="rl-setup-section">
-          <div class="rl-setup-label">0. Shinobi Jouable (Deck de départ & Actif Signature)</div>
-          <div class="rl-setup-grid" id="rl-hero-choices"></div>
-        </div>
-        <div class="rl-setup-section">
-          <div class="rl-setup-label">1. Rang Ninja · Ascension (<span id="rl-rank-unlocked-txt"></span>)</div>
-          <div class="rl-setup-grid" id="rl-ninja-ranks"></div>
-        </div>
-        <div class="rl-setup-section">
-          <div class="rl-setup-label">2. Relique de départ</div>
-          <div class="rl-setup-grid" id="rl-starter-relics"></div>
-        </div>
-        
-        <div class="rl-setup-section">
-          <div class="rl-setup-label">4. Modificateur de Run</div>
-          <div class="rl-setup-grid" id="rl-run-modifiers"></div>
-        </div>
-        <div class="rl-map-footer" style="gap:10px;margin-top:14px;">
-          <button type="button" class="menu-btn menu-btn-back" onclick="RoguelikeMode.abandonRun()">← Menu</button>
-          <button type="button" class="menu-btn primary-btn" style="padding:12px 26px;" onclick="RoguelikeMode.launchConfiguredRun()">Lancer le Run →</button>
-        </div>
-      </div>`;
+      modal.style.cssText = "position:fixed;inset:0;z-index:210;display:flex;align-items:center;justify-content:center;background:rgba(4,7,14,0.88);padding:16px;overflow-y:auto;";
       document.body.appendChild(modal);
     }
 
-    const badge = modal.querySelector("#rl-meta-badge");
-    if (badge) {
-      badge.innerText = `Roguelike · Victoires : ${meta.wins} · Meilleur score : ${meta.bestScore} pts`;
-    }
-    const unlockedTxt = modal.querySelector("#rl-rank-unlocked-txt");
-    if (unlockedTxt) {
-      unlockedTxt.innerText = `${meta.maxUnlockedRank + 1}/${NINJA_RANKS.length} débloqués`;
-    }
+    modal.innerHTML = `<div class="modal-box roguelike-map-box rl-split-setup-box">
+      <div class="rl-split-header">
+        <div>
+          <div class="event-badge" id="rl-meta-badge">Roguelike · Victoires : ${meta.wins} · Record : ${meta.bestScore} pts</div>
+          <h2>Préparation de l'Expédition Shinobi</h2>
+        </div>
+        <button type="button" class="menu-btn menu-btn-back rl-split-back-btn" onclick="RoguelikeMode.abandonRun()">← Menu</button>
+      </div>
+
+      <div class="rl-split-body">
+        <!-- COLONNE GAUCHE : SÉLECTEURS VISUELS COMPACTS -->
+        <div class="rl-split-left">
+          <div class="rl-setup-section">
+            <div class="rl-setup-label">1. Shinobi</div>
+            <div class="rl-hero-tiles" id="rl-hero-choices"></div>
+          </div>
+
+          <div class="rl-setup-section">
+            <div class="rl-setup-label">2. Relique de départ</div>
+            <div class="rl-relic-tiles" id="rl-starter-relics"></div>
+          </div>
+
+          <div class="rl-setup-section">
+            <div class="rl-setup-label">3. Rang Ninja (<span id="rl-rank-unlocked-txt">${meta.maxUnlockedRank + 1}/${NINJA_RANKS.length}</span>)</div>
+            <div class="rl-compact-pills" id="rl-ninja-ranks"></div>
+          </div>
+
+          <div class="rl-setup-section">
+            <div class="rl-setup-label">4. Modificateur de Run</div>
+            <div class="rl-compact-pills" id="rl-run-modifiers"></div>
+          </div>
+        </div>
+
+        <!-- COLONNE DROITE : PRÉVISUALISATION EN DIRECT (SPRITE + RELIQUE + RÉSUMÉ) -->
+        <div class="rl-split-right" id="rl-split-preview"></div>
+      </div>
+    </div>`;
+
+    const renderPreview = () => {
+      const preview = modal.querySelector("#rl-split-preview");
+      if (!preview) return;
+      const hero = (typeof HEROES_POOL !== "undefined" ? HEROES_POOL : []).find(h => h.id === this.selectedHeroId) || HEROES_POOL[0];
+      const relic = (typeof RELICS_POOL !== "undefined" ? RELICS_POOL : []).find(r => r.id === this.selectedStarterRelicId) || RELICS_POOL[0];
+      const rankObj = NINJA_RANKS[this.selectedRank] || NINJA_RANKS[0];
+      const modObj = ROGUELIKE_MODIFIERS.find(m => m.id === this.selectedModifierId) || ROGUELIKE_MODIFIERS[0];
+      const heroDuo = typeof DUO_SYNERGIES !== "undefined" ? DUO_SYNERGIES.find(d => d.heroId === hero.id) : null;
+      const duoPartner = heroDuo && typeof SUMMON_ALLIES_POOL !== "undefined" ? SUMMON_ALLIES_POOL.find(a => a.id === heroDuo.allyId) : null;
+      const hStats = (meta.heroStats && meta.heroStats[hero.id]) || { wins: 0, bestRank: -1, bestScore: 0 };
+
+      // Compte les cartes de départ groupées
+      const deckCounts = {};
+      (hero.startingDeckIds || []).forEach(cid => {
+        const cObj = typeof CARDS_POOL !== "undefined" ? CARDS_POOL.find(c => c.id === cid) : null;
+        const label = cObj ? cObj.name : cid;
+        deckCounts[label] = (deckCounts[label] || 0) + 1;
+      });
+      const deckSummaryHtml = Object.entries(deckCounts)
+        .map(([name, cnt]) => `<span class="rl-deck-chip">${cnt}× ${name}</span>`)
+        .join("");
+
+      const relicImgHtml = relic && relic.img
+        ? `<img class="rl-prev-relic-img" src="assets/relics/${relic.img}" alt="${relic.name}">`
+        : `<span class="rl-prev-relic-emoji">${(relic && relic.icon) || "🏺"}</span>`;
+
+      preview.innerHTML = `
+        <div class="rl-prev-hero-stage">
+          <div class="rl-prev-hero-art">
+            <img id="rl-prev-hero-sprite" class="rl-prev-hero-sprite" alt="${hero.name}">
+          </div>
+          <div class="rl-prev-hero-info">
+            <div class="rl-prev-hero-title-row">
+              <h3>${hero.name}</h3>
+              <span class="rl-prev-stat-pill">❤️ ${hero.maxHp} PV</span>
+              <span class="rl-prev-stat-pill">💠 ${hero.maxChakra} Chakra</span>
+            </div>
+            <div class="rl-prev-hero-sub">${hero.title}${hStats.wins > 0 ? ` · 🏆 ${hStats.wins} victoire${hStats.wins > 1 ? "s" : ""}` : ""}</div>
+            <div class="rl-prev-ability-box">
+              <strong>⚡ ${hero.activeAbility.name}</strong>
+              <span>${hero.activeAbility.desc}</span>
+            </div>
+            ${heroDuo ? `<div class="rl-prev-duo-box">✨ <strong>Duo ${duoPartner ? duoPartner.name : heroDuo.allyId} :</strong> ${heroDuo.desc}</div>` : ""}
+          </div>
+        </div>
+
+        <div class="rl-prev-card-row">
+          <div class="rl-prev-relic-card">
+            <div class="rl-prev-relic-art">${relicImgHtml}</div>
+            <div class="rl-prev-relic-text">
+              <div class="rl-prev-mini-label">Relique de départ</div>
+              <strong>${relic ? relic.name : "Aucune"}</strong>
+              <p>${relic ? relic.desc : ""}</p>
+            </div>
+          </div>
+
+          <div class="rl-prev-rules-card">
+            <div class="rl-prev-mini-label">Conditions du Run</div>
+            <div class="rl-prev-rule-line"><strong>🎖️ Rang ${rankObj.rank} · ${rankObj.title} (×${rankObj.scoreMult})</strong> — ${rankObj.desc}</div>
+            <div class="rl-prev-rule-line"><strong>🌀 ${modObj.name}</strong> — ${modObj.desc}</div>
+          </div>
+        </div>
+
+        <div class="rl-prev-deck-wrap">
+          <div class="rl-prev-mini-label">Deck de départ (${(hero.startingDeckIds || []).length} cartes)</div>
+          <div class="rl-deck-chips-row">${deckSummaryHtml}</div>
+        </div>
+
+        <div class="rl-split-launch-bar">
+          <button type="button" class="menu-btn primary-btn rl-launch-run-btn" onclick="RoguelikeMode.launchConfiguredRun()">⚔️ Lancer l'Expédition →</button>
+        </div>
+      `;
+
+      const sp = preview.querySelector("#rl-prev-hero-sprite");
+      if (sp && typeof resolveImgSrc === "function") {
+        resolveImgSrc(sp, hero.sprite || "naruto.png", hero.icon);
+      }
+    };
 
     const renderChoices = () => {
       const heroesBox = modal.querySelector("#rl-hero-choices");
@@ -1216,101 +1298,86 @@ const RoguelikeMode = {
         HEROES_POOL.forEach(hero => {
           const unlocked = typeof ShinobiMetaXP === "undefined" || ShinobiMetaXP.isHeroUnlocked(hero.id);
           if (!unlocked && this.selectedHeroId === hero.id) this.selectedHeroId = "naruto";
-          const card = document.createElement("button");
-          card.type = "button";
-          card.disabled = !unlocked;
-          card.className = "rl-choice-card" + (this.selectedHeroId === hero.id ? " selected" : "");
-          if (!unlocked) card.style.opacity = "0.42";
-          const heroDuo = typeof DUO_SYNERGIES !== "undefined" ? DUO_SYNERGIES.find(d => d.heroId === hero.id) : null;
-          const duoPartner = heroDuo && typeof SUMMON_ALLIES_POOL !== "undefined" ? SUMMON_ALLIES_POOL.find(a => a.id === heroDuo.allyId) : null;
-          const duoTag = unlocked && heroDuo
-            ? `<br><span style="color:#fde047;font-weight:700;">✨ Duo avec ${duoPartner ? duoPartner.name : heroDuo.allyId} :</span> <span style="color:#fef3c7;">${heroDuo.desc}</span>`
-            : "";
-          const hRec = (meta.heroStats && meta.heroStats[hero.id]) || { wins: 0, bestRank: -1, bestScore: 0 };
-          const bestRankTitle = hRec.bestRank >= 0 && NINJA_RANKS[hRec.bestRank] ? NINJA_RANKS[hRec.bestRank].title : "Aucun";
-          const recordBadge = unlocked
-            ? `<br><span style="color:#7dd3fc;font-size:11px;font-weight:700;">🏅 Victoires : ${hRec.wins} · Rang max : ${bestRankTitle} · Record : ${hRec.bestScore} pts</span>`
-            : "";
-          card.innerHTML = `<span class="rl-choice-title">${unlocked ? hero.icon : "🔒"} ${hero.name} (${hero.maxHp} PV)</span><span class="rl-choice-desc">${unlocked ? `<strong>Actif :</strong> ${hero.activeAbility.name} — ${hero.activeAbility.desc}${duoTag}${recordBadge}` : "À débloquer dans la Boutique du Village (Points de Mérite)."}</span>`;
-          if (unlocked) {
-            card.onclick = () => {
-              this.selectedHeroId = hero.id;
-              renderChoices();
-            };
-          }
-          heroesBox.appendChild(card);
+          const tile = document.createElement("button");
+          tile.type = "button";
+          tile.disabled = !unlocked;
+          tile.className = "rl-hero-tile" + (this.selectedHeroId === hero.id ? " selected" : "") + (!unlocked ? " locked" : "");
+          tile.title = unlocked ? `${hero.name} — ${hero.title}` : `${hero.name} (À débloquer dans la Boutique du Village)`;
+          tile.innerHTML = `
+            <div class="rl-hero-tile-art">
+              <img class="rl-hero-tile-img" alt="${hero.name}">
+              ${!unlocked ? '<span class="rl-tile-lock">🔒</span>' : ""}
+            </div>
+            <span class="rl-hero-tile-name">${hero.name.split(" ")[0]}</span>
+          `;
+          const im = tile.querySelector(".rl-hero-tile-img");
+          if (im && typeof resolveImgSrc === "function") resolveImgSrc(im, hero.sprite || "naruto.png", hero.icon);
+          tile.onclick = () => {
+            if (!unlocked) return;
+            this.selectedHeroId = hero.id;
+            renderChoices();
+          };
+          heroesBox.appendChild(tile);
+        });
+      }
+
+      const relicsBox = modal.querySelector("#rl-starter-relics");
+      if (relicsBox && typeof RELICS_POOL !== "undefined") {
+        relicsBox.replaceChildren();
+        RELICS_POOL.filter(r => !r.blessedCurse).forEach(relic => {
+          const tile = document.createElement("button");
+          tile.type = "button";
+          tile.className = "rl-relic-tile" + (this.selectedStarterRelicId === relic.id ? " selected" : "");
+          tile.title = `${relic.name} — ${relic.desc}`;
+          tile.innerHTML = relic.img
+            ? `<img src="assets/relics/${relic.img}" alt="${relic.name}">`
+            : `<span>${relic.icon || "🏺"}</span>`;
+          tile.onclick = () => {
+            this.selectedStarterRelicId = relic.id;
+            renderChoices();
+          };
+          relicsBox.appendChild(tile);
         });
       }
 
       const ranksBox = modal.querySelector("#rl-ninja-ranks");
-      ranksBox.replaceChildren();
-      NINJA_RANKS.forEach(r => {
-        const unlocked = r.rank <= meta.maxUnlockedRank;
-        const card = document.createElement("button");
-        card.type = "button";
-        card.disabled = !unlocked;
-        card.className = "rl-choice-card" + (this.selectedRank === r.rank ? " selected" : "");
-        if (!unlocked) card.style.opacity = "0.42";
-        card.innerHTML = `<span class="rl-choice-title">${unlocked ? "🎖️" : "🔒"} Rang ${r.rank} · ${r.title} (×${r.scoreMult})</span><span class="rl-choice-desc">${unlocked ? r.desc : "Remporte le rang précédent pour débloquer."}</span>`;
-        if (unlocked) {
-          card.onclick = () => {
+      if (ranksBox) {
+        ranksBox.replaceChildren();
+        NINJA_RANKS.forEach(r => {
+          const unlocked = r.rank <= meta.maxUnlockedRank;
+          const pill = document.createElement("button");
+          pill.type = "button";
+          pill.disabled = !unlocked;
+          pill.className = "rl-pill-choice" + (this.selectedRank === r.rank ? " selected" : "") + (!unlocked ? " locked" : "");
+          pill.title = unlocked ? `Rang ${r.rank} (${r.title}) : ${r.desc}` : "Termine le rang précédent pour débloquer";
+          pill.innerText = unlocked ? `${r.rank} · ${r.title}` : `🔒 ${r.title}`;
+          pill.onclick = () => {
+            if (!unlocked) return;
             this.selectedRank = r.rank;
             renderChoices();
           };
-        }
-        ranksBox.appendChild(card);
-      });
-
-      const relicsBox = modal.querySelector("#rl-starter-relics");
-      relicsBox.replaceChildren();
-      (typeof RELICS_POOL !== "undefined" ? RELICS_POOL : []).filter(r => !r.blessedCurse).forEach(relic => {
-        const card = document.createElement("button");
-        card.type = "button";
-        card.className = "rl-choice-card" + (this.selectedStarterRelicId === relic.id ? " selected" : "");
-        const iconHtml = relic.img ? `<img src="assets/relics/${relic.img}" class="relic-inline-icon" alt="${relic.name}">` : `<span>${relic.icon || "🏺"}</span>`;
-        card.innerHTML = `<span class="rl-choice-title" style="display:flex;align-items:center;gap:8px;">${iconHtml}<span>${relic.name}</span></span><span class="rl-choice-desc">${relic.desc}</span>`;
-        card.onclick = () => {
-          this.selectedStarterRelicId = relic.id;
-          renderChoices();
-        };
-        relicsBox.appendChild(card);
-      });
-
-      const alliesBox = modal.querySelector("#rl-starter-allies");
-      if (alliesBox && typeof SUMMON_ALLIES_POOL !== "undefined") {
-        alliesBox.replaceChildren();
-        SUMMON_ALLIES_POOL.forEach(ally => {
-          const unlocked = typeof ShinobiMetaXP === "undefined" || ShinobiMetaXP.isAllyUnlocked(ally.id);
-          if (!unlocked && this.selectedAllyId === ally.id) this.selectedAllyId = "gamakichi";
-          const card = document.createElement("button");
-          card.type = "button";
-          card.disabled = !unlocked;
-          card.className = "rl-choice-card" + (this.selectedAllyId === ally.id ? " selected" : "");
-          if (!unlocked) card.style.opacity = "0.42";
-          card.innerHTML = `<span class="rl-choice-title">${unlocked ? ally.icon : "🔒"} ${ally.name}</span><span class="rl-choice-desc">${unlocked ? ally.desc : "À débloquer dans la Boutique du Village (Points de Mérite)."}</span>`;
-          if (unlocked) {
-            card.onclick = () => {
-              this.selectedAllyId = ally.id;
-              renderChoices();
-            };
-          }
-          alliesBox.appendChild(card);
+          ranksBox.appendChild(pill);
         });
       }
 
       const modsBox = modal.querySelector("#rl-run-modifiers");
-      modsBox.replaceChildren();
-      ROGUELIKE_MODIFIERS.forEach(mod => {
-        const card = document.createElement("button");
-        card.type = "button";
-        card.className = "rl-choice-card" + (this.selectedModifierId === mod.id ? " selected" : "");
-        card.innerHTML = `<span class="rl-choice-title">${mod.name}</span><span class="rl-choice-desc">${mod.desc}</span>`;
-        card.onclick = () => {
-          this.selectedModifierId = mod.id;
-          renderChoices();
-        };
-        modsBox.appendChild(card);
-      });
+      if (modsBox) {
+        modsBox.replaceChildren();
+        ROGUELIKE_MODIFIERS.forEach(mod => {
+          const pill = document.createElement("button");
+          pill.type = "button";
+          pill.className = "rl-pill-choice" + (this.selectedModifierId === mod.id ? " selected" : "");
+          pill.title = mod.desc;
+          pill.innerText = mod.name;
+          pill.onclick = () => {
+            this.selectedModifierId = mod.id;
+            renderChoices();
+          };
+          modsBox.appendChild(pill);
+        });
+      }
+
+      renderPreview();
     };
 
     renderChoices();
