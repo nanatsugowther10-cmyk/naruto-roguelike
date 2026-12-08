@@ -2250,23 +2250,6 @@ const RoguelikeMode = {
 
     renderFusion();
     modal.style.display = "flex";
-    this.bindMapDragPan(modal);
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        this.drawMapInkLines(modal, selectableIds);
-        const vp = modal.querySelector("#rl-map-scroll-viewport");
-        if (!vp) return;
-        const firstAvail = modal.querySelector(".rl-node-btn.available");
-        if (firstAvail) {
-          const vpRect = vp.getBoundingClientRect();
-          const nRect = firstAvail.getBoundingClientRect();
-          const targetTop = vp.scrollTop + (nRect.top - vpRect.top) - (vp.clientHeight * 0.52) + (nRect.height / 2);
-          vp.scrollTop = Math.max(0, Math.min(vp.scrollHeight - vp.clientHeight, targetTop));
-        } else {
-          vp.scrollTop = vp.scrollHeight;
-        }
-      });
-    });
   },
 
   bindMapDragPan(modal) {
@@ -2339,10 +2322,11 @@ const RoguelikeMode = {
     this.rows.forEach(rowNodes => {
       rowNodes.forEach(node => {
         const p1 = posMap[node.id];
-        if (!p1 || !Array.isArray(node.nextIds)) return;
+        const targets = Array.isArray(node.next) ? node.next : (Array.isArray(node.nextIds) ? node.nextIds : []);
+        if (!p1 || !targets.length) return;
         const fromDone = this.completedIds.has(node.id);
         const isCurrent = node.id === this.currentNodeId;
-        node.nextIds.forEach(tid => {
+        targets.forEach(tid => {
           const p2 = posMap[tid];
           if (!p2) return;
           const toDone = this.completedIds.has(tid);

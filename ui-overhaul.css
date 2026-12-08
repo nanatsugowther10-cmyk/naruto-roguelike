@@ -3500,3 +3500,69 @@ body > #deck-info .pile-btn.scroll-pile-btn {
 #roguelike-merchant-modal .roguelike-map-box::-webkit-scrollbar {
   display: none !important;
 }
+
+
+/* ---- UI Overhaul v3.9 (step40 Global QA Fix : Lignes de Carte Visibles + Zéro Scrollbar sur Toutes les Modales) ---- */
+
+/* 1. Suppression propre des barres de défilement natives sur TOUTES les modales et grilles (scroll molette/tactile conservé) */
+.modal-box,
+.roguelike-map-box,
+.rest-box,
+.settings-body,
+.village-shop-grid,
+.keybinds-grid,
+.run-history-list,
+#inspector-grid,
+#rewards-picker,
+#upgrade-picker,
+#roguelike-setup-modal,
+#roguelike-merchant-modal,
+#roguelike-event-special-modal,
+#shinobi-reputation-modal,
+#settings-modal,
+#dev-console-modal {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+.modal-box::-webkit-scrollbar,
+.roguelike-map-box::-webkit-scrollbar,
+.rest-box::-webkit-scrollbar,
+.settings-body::-webkit-scrollbar,
+.village-shop-grid::-webkit-scrollbar,
+.keybinds-grid::-webkit-scrollbar,
+.run-history-list::-webkit-scrollbar,
+#inspector-grid::-webkit-scrollbar,
+#rewards-picker::-webkit-scrollbar,
+#upgrade-picker::-webkit-scrollbar,
+#roguelike-setup-modal::-webkit-scrollbar,
+#roguelike-merchant-modal::-webkit-scrollbar,
+#roguelike-event-special-modal::-webkit-scrollbar,
+#shinobi-reputation-modal::-webkit-scrollbar,
+#settings-modal::-webkit-scrollbar,
+#dev-console-modal::-webkit-scrollbar {
+  display: none !important;
+}
+
+/* 2. Lignes d'embranchement SVG bien visibles sur le parchemin sombre */
+.map-ink-line {
+  fill: none;
+  stroke: rgba(232, 198, 134, 0.52) !important;
+  stroke-width: 3 !important;
+  stroke-dasharray: 7 6 !important;
+  stroke-linecap: round;
+}
+
+.map-ink-line.ink-active {
+  stroke: #fbbf24 !important;
+  stroke-width: 4.2 !important;
+  stroke-dasharray: none !important;
+  filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.9)) !important;
+}
+
+.map-ink-line.ink-completed {
+  stroke: #4ade80 !important;
+  stroke-width: 3.6 !important;
+  stroke-dasharray: none !important;
+  filter: drop-shadow(0 0 6px rgba(74, 222, 128, 0.65)) !important;
+}
