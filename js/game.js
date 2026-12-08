@@ -137,7 +137,19 @@ function preloadAllAssets() {
     ...CARDS_POOL.map(card => card.img),
     ...(typeof RELICS_POOL !== "undefined" ? RELICS_POOL.map(r => r.img).filter(Boolean) : []),
     "assets/map/node_combat.png", "assets/map/node_elite.png", "assets/map/node_merchant.png",
-    "assets/map/node_event.png", "assets/map/node_fuja_hoin.png", "assets/map/node_fuinjutsu.png", "assets/map/node_rest.png", "assets/map/node_boss.png",
+    "assets/map/node_event.png", "assets/map/node_mission.png", "assets/map/node_fuja_hoin.png",
+    "assets/map/node_fuinjutsu.png", "assets/map/node_fusion.png", "assets/map/node_abyss.png",
+    "assets/map/node_rest.png", "assets/map/node_boss.png",
+    "assets/ui/bg_main_menu.webp", "assets/ui/bg_map_parchment.webp",
+    "assets/ui/ui_chakra_orb.png", "assets/ui/ui_scroll_draw.png", "assets/ui/ui_scroll_discard.png",
+    "assets/ui/ui_btn_chakra_force.png", "assets/ui/ui_btn_overheat.png", "assets/ui/ui_btn_end_turn.png",
+    "assets/ui/ui_intent_attack.png", "assets/ui/ui_intent_defend.png", "assets/ui/ui_intent_buff.png", "assets/ui/ui_intent_special.png",
+    "assets/events/event_ichiraku.webp", "assets/events/event_rouleau_interdit.webp", "assets/events/event_conseil_kakashi.webp",
+    "assets/events/event_renfort_allie.webp", "assets/events/event_pacte_kyubi.webp", "assets/events/event_entrainement_intensif.webp",
+    "assets/events/event_tsunade_dice.webp", "assets/events/event_orochimaru_market.webp", "assets/events/event_gai_dojo.webp",
+    "assets/events/event_scroll_forge.webp", "assets/events/event_deserter_merchant.webp",
+    "assets/events/room_merchant.webp", "assets/events/room_hokage_office.webp", "assets/events/room_fuja_hoin.webp",
+    "assets/events/room_fusion_jutsu.webp", "assets/events/room_abyss_shrine.webp", "assets/events/fuinjutsu_workshop.webp",
     ...STAGES.flatMap(stage => stage.members ? stage.members.map(enemy => enemy.sprite) : [stage.sprite])
   ];
   const paths = [...new Set(names.map(imagePath).filter(Boolean))];
@@ -2666,6 +2678,11 @@ function returnToMainMenu() {
   if (typeof MizukiTutorial !== "undefined" && MizukiTutorial.active) {
     MizukiTutorial.leave(false);
     closeSettingsModal();
+    return;
+  }
+  if (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active) {
+    closeSettingsModal();
+    if (RoguelikeMode.pauseToMainMenu) RoguelikeMode.pauseToMainMenu();
     return;
   }
   if (document.getElementById("main-menu").style.display !== "none") {

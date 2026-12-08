@@ -2771,3 +2771,246 @@ body > #deck-info .pile-btn.scroll-pile-btn {
   font-weight: 900 !important;
   letter-spacing: 0.05em;
 }
+
+
+/* ---- UI Overhaul v3.4 (Lot UI-3 : Carte Parchemin 11 Étages + Silhouettes Shop + 4 Correctifs Combat) ---- */
+
+/* === A. 4 CORRECTIFS COMBAT (capture image_38f13d.jpg) === */
+
+/* 1. Vraie taille des sprites ennemis (override haute spécificité sur `#forest-targets .forest-target img.enemy-portrait`) */
+#forest-targets .forest-target img.enemy-portrait {
+  width: calc(335px * var(--u) * var(--sprite-user-scale)) !important;
+  height: calc(360px * var(--u) * var(--sprite-user-scale)) !important;
+  max-height: none !important;
+  object-fit: contain !important;
+  object-position: bottom center !important;
+}
+
+#forest-targets .forest-target img.enemy-portrait-small {
+  width: calc(225px * var(--u) * var(--sprite-user-scale)) !important;
+  height: calc(245px * var(--u) * var(--sprite-user-scale)) !important;
+}
+
+/* 2. Placement de l'ennemi à droite (même en combat solo forest.js) */
+.forest-combat #combat-zone {
+  justify-content: space-between !important;
+  padding: 0 calc(150px * var(--u)) !important;
+}
+
+.forest-combat #enemy-box {
+  margin-left: auto !important;
+  flex: 0 1 auto !important;
+  max-width: calc(820px * var(--u)) !important;
+}
+
+.forest-combat #forest-targets {
+  justify-content: flex-end !important;
+}
+
+/* 3. Garde la plaque métallique ui_btn_end_turn.png même quand toutes les cartes sont jouées (.end-turn-ready) */
+#end-turn-btn.end-turn-ready {
+  background: url("assets/ui/ui_btn_end_turn.png") center / 100% 100% no-repeat !important;
+  border: 0 !important;
+  color: #fde047 !important;
+  filter: drop-shadow(0 0 22px rgba(245, 158, 11, 0.95)) drop-shadow(0 8px 14px rgba(0, 0, 0, 0.9)) !important;
+  animation: none !important;
+}
+
+/* 4. Alignement horizontal strict : Pioche, Surchauffe et Défausse tous sur bottom: 18px */
+body > #deck-info .pile-btn.scroll-pile-btn {
+  bottom: calc(18px * var(--u)) !important;
+}
+
+#overheat-sacrifice-btn {
+  right: calc(152px * var(--u)) !important;
+  bottom: calc(18px * var(--u)) !important;
+}
+
+/* === B. BOUTIQUE DU VILLAGE : SILHOUETTES & VISUELS === */
+.vshop-item-body {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.vshop-item-art {
+  position: relative;
+  flex: none;
+  width: 78px;
+  height: 78px;
+  border-radius: 10px;
+  background: radial-gradient(circle, rgba(30, 41, 59, 0.9) 0%, rgba(8, 12, 22, 0.96) 100%);
+  border: 1.5px solid rgba(148, 163, 184, 0.28);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 4px;
+}
+
+.vshop-item-card.owned .vshop-item-art {
+  border-color: rgba(34, 197, 94, 0.65);
+}
+
+.vshop-item-card.affordable .vshop-item-art {
+  border-color: rgba(245, 158, 11, 0.72);
+}
+
+.vshop-art-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: filter 0.2s ease, transform 0.2s ease;
+}
+
+.vshop-item-art.art-card .vshop-art-img {
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.vshop-art-img.vshop-silhouette {
+  filter: brightness(0) contrast(1.2) drop-shadow(0 0 6px rgba(245, 158, 11, 0.4));
+  opacity: 0.9;
+}
+
+.vshop-art-img.vshop-locked-card {
+  filter: grayscale(0.9) brightness(0.45);
+}
+
+.vshop-art-lock {
+  position: absolute;
+  bottom: 3px;
+  right: 4px;
+  font-size: 13px;
+  filter: drop-shadow(0 2px 4px #000);
+}
+
+.vshop-item-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* === C. LOT UI-3 : CARTE ROGUELIKE PARCHEMIN (11 ÉTAGES + TRACÉS À L'ENCRE) === */
+.rl-parchment-map-box {
+  max-width: min(calc(1040px * var(--u)), 94vw) !important;
+  width: 100% !important;
+  max-height: calc(100vh - 36px) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  padding: calc(16px * var(--u)) calc(20px * var(--u)) !important;
+  background:
+    linear-gradient(180deg, rgba(22, 16, 10, 0.88) 0%, rgba(16, 12, 8, 0.62) 16%, rgba(16, 12, 8, 0.52) 86%, rgba(12, 9, 6, 0.92) 100%),
+    url("assets/ui/bg_map_parchment.webp") center / cover no-repeat !important;
+  border: 2px solid #c29b54 !important;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.9), inset 0 0 40px rgba(0, 0, 0, 0.65) !important;
+}
+
+.rl-map-top-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: calc(10px * var(--u));
+  padding-bottom: calc(8px * var(--u));
+  border-bottom: 1px solid rgba(232, 178, 74, 0.35);
+  text-align: left;
+  flex: none;
+}
+
+.rl-map-top-header h2 {
+  margin: 4px 0 2px !important;
+  font-size: calc(20px * var(--u)) !important;
+  color: #fef3c7 !important;
+  text-shadow: 0 2px 6px #000;
+}
+
+.rl-map-top-header p {
+  margin: 0 !important;
+  font-size: calc(12.5px * var(--u)) !important;
+  color: #fde68a !important;
+  text-shadow: 0 1px 4px #000;
+}
+
+.rl-map-top-actions {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+
+.rl-map-scroll-viewport {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: calc(14px * var(--u)) calc(12px * var(--u));
+  border-radius: 10px;
+  background: rgba(24, 17, 10, 0.25);
+  border: 1px solid rgba(194, 155, 84, 0.28);
+}
+
+.rl-map-canvas-wrap {
+  position: relative;
+  width: 100%;
+  min-height: 100%;
+}
+
+.rl-map-svg-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.map-ink-line {
+  fill: none;
+  stroke: rgba(45, 29, 14, 0.68);
+  stroke-width: 3;
+  stroke-dasharray: 6 6;
+  stroke-linecap: round;
+}
+
+.map-ink-line.ink-active {
+  stroke: #f59e0b;
+  stroke-width: 4;
+  stroke-dasharray: none;
+  filter: drop-shadow(0 0 6px rgba(245, 158, 11, 0.85));
+}
+
+.map-ink-line.ink-completed {
+  stroke: #22c55e;
+  stroke-width: 3.5;
+  stroke-dasharray: none;
+}
+
+.rl-parchment-map-box #rl-map-grid {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: calc(32px * var(--u));
+  padding: calc(8px * var(--u)) 0;
+}
+
+.rl-parchment-map-box .rl-map-row {
+  display: flex;
+  justify-content: space-evenly;
+  align-items: center;
+  gap: calc(14px * var(--u));
+}
+
+.rl-parchment-map-box .rl-node-btn {
+  background: rgba(15, 19, 30, 0.9) !important;
+  border: 2px solid rgba(194, 155, 84, 0.55) !important;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.65);
+}
+
+.rl-parchment-map-box .rl-node-btn.available {
+  border-color: #fde047 !important;
+  box-shadow: 0 0 18px rgba(250, 204, 21, 0.65), 0 6px 16px rgba(0, 0, 0, 0.8) !important;
+  transform: scale(1.06);
+}

@@ -460,26 +460,58 @@ const ShinobiMetaXP = {
         ? this.SHOP_ITEMS
         : this.SHOP_ITEMS.filter(x => x.category === this.activeTab);
 
+      const SHOP_ART_MAP = {
+        hero_lee:           { src: "assets/characters/rock_lee.png", isSilhouetteType: true },
+        hero_tenten:        { src: "assets/characters/tenten.png", isSilhouetteType: true },
+        hero_sasuke:        { src: "assets/characters/sasuke.png", isSilhouetteType: true },
+        ally_shikamaru:     { src: "assets/characters/ally_shikamaru.png", isSilhouetteType: true },
+        ally_sakura:        { src: "assets/characters/ally_sakura.png", isSilhouetteType: true },
+        ally_kakashi:       { src: "assets/characters/ally_kakashi.png", isSilhouetteType: true },
+        pack_clones:        { src: "assets/cards/card_clone_explosif.jpg", isSilhouetteType: false },
+        pack_kyubi:         { src: "assets/cards/card_manteau_renard.jpg", isSilhouetteType: false },
+        pack_lee_gates:     { src: "assets/cards/card_lee_lotus_recto.webp", isSilhouetteType: false },
+        pack_tenten_arsenal:{ src: "assets/cards/card_tenten_barrage.webp", isSilhouetteType: false },
+        pack_sasuke_raiton: { src: "assets/cards/card_sasuke_chidori.webp", isSilhouetteType: false },
+        rl_blessed_curses:  { src: "assets/relics/relic_masque_anbu.png", isSilhouetteType: true },
+        rl_seal_senpo:      { src: "assets/map/node_fuinjutsu.png", isSilhouetteType: false },
+        rl_scroll_slot3:    { src: "assets/ui/ui_scroll_draw.png", isSilhouetteType: false }
+      };
+
       filtered.forEach(item => {
         const owned = info.purchasedIds.includes(item.id);
         const canBuy = !owned && info.meritPoints >= item.cost;
+        const artInfo = SHOP_ART_MAP[item.id];
+        const isSil = !owned && artInfo && artInfo.isSilhouetteType;
+        const isDimCard = !owned && artInfo && !artInfo.isSilhouetteType;
+        const artHtml = artInfo
+          ? `<div class="vshop-item-art ${artInfo.isSilhouetteType ? "art-sprite" : "art-card"}">
+               <img src="${artInfo.src}" alt="${item.title}" class="vshop-art-img ${isSil ? "vshop-silhouette" : ""} ${isDimCard ? "vshop-locked-card" : ""}" onerror="this.style.display='none'">
+               ${!owned ? '<span class="vshop-art-lock">🔒</span>' : ''}
+             </div>`
+          : `<div class="vshop-item-art art-emoji">${item.icon}</div>`;
+
         const card = document.createElement("div");
         card.className = `vshop-item-card ${owned ? "owned" : canBuy ? "affordable" : "locked"}`;
         card.innerHTML = `
-          <div class="vshop-item-head">
-            <span class="vshop-item-title">${item.icon} ${item.title}</span>
-            <span class="vshop-item-price ${owned ? "owned" : canBuy ? "affordable" : ""}">
-              ${owned ? "✅ Débloqué" : `🏅 ${item.cost} pts`}
-            </span>
-          </div>
-          <p class="vshop-item-desc">${item.desc}</p>
-          <div class="vshop-item-actions">
-            ${owned
-              ? `<span class="vshop-owned-tag">Actif dans tes runs</span>`
-              : `<button type="button" class="menu-btn ${canBuy ? "primary-btn" : ""} vshop-buy-btn" ${canBuy ? "" : "disabled"}>
-                  ${canBuy ? `Débloquer (${item.cost} pts)` : `Manque ${item.cost - info.meritPoints} pts`}
-                </button>`
-            }
+          <div class="vshop-item-body">
+            ${artHtml}
+            <div class="vshop-item-content">
+              <div class="vshop-item-head">
+                <span class="vshop-item-title">${item.title}</span>
+                <span class="vshop-item-price ${owned ? "owned" : canBuy ? "affordable" : ""}">
+                  ${owned ? "✅ Débloqué" : `🏅 ${item.cost} pts`}
+                </span>
+              </div>
+              <p class="vshop-item-desc">${item.desc}</p>
+              <div class="vshop-item-actions">
+                ${owned
+                  ? `<span class="vshop-owned-tag">Actif dans tes runs</span>`
+                  : `<button type="button" class="menu-btn ${canBuy ? "primary-btn" : ""} vshop-buy-btn" ${canBuy ? "" : "disabled"}>
+                      ${canBuy ? `Débloquer (${item.cost} pts)` : `Manque ${item.cost - info.meritPoints} pts`}
+                    </button>`
+                }
+              </div>
+            </div>
           </div>
         `;
         const buyBtn = card.querySelector(".vshop-buy-btn");

@@ -702,9 +702,11 @@ const ROGUELIKE_EXCLUSIVE_EVENTS = [
 
 const RoguelikeMode = {
   active: false,
+  pausedInMenu: false,
+  _pausedScreen: "combat",
   act: 1,
   floor: 0,
-  maxFloors: 8,
+  maxFloors: 11,
   rows: [],
   currentNodeId: null,
   completedIds: new Set(),
@@ -923,30 +925,34 @@ const RoguelikeMode = {
     this.completedIds.clear();
     this.floor = 0;
 
-    // 8 rangées avec "hasard arrangé" (topologie embranchée non-linéaire + garde-fous stricts)
-    const totalRows = 8;
+    // 11 étages avec embranchements riches (3 à 4 chemins parallèles, style Slay the Spire 2)
+    const totalRows = 11;
+    this.maxFloors = totalRows;
     const rowWidths = [
-      1,                                     // Rangée 0 : Combat d'ouverture unique
-      RunRNG.float("map") < 0.55 ? 2 : 3,          // Rangée 1 : Échauffement (2-3 chemins)
-      RunRNG.float("map") < 0.45 ? 2 : 3,          // Rangée 2 : Premiers choix tactiques
-      3,                                     // Rangée 3 : Carrefour central large (3 chemins)
-      RunRNG.float("map") < 0.5 ? 2 : 3,           // Rangée 4 : Montée en puissance
-      RunRNG.float("map") < 0.55 ? 2 : 3,          // Rangée 5 : Dernières opportunités
-      2,                                     // Rangée 6 : Préparation finale avant Boss
-      1                                      // Rangée 7 : Boss Final
+      1,                                           // Étage 0 : Combat d'ouverture unique
+      3,                                           // Étage 1 : Premiers embranchements (3 routes)
+      RunRNG.float("map") < 0.5 ? 3 : 4,           // Étage 2 : 3-4 routes
+      RunRNG.float("map") < 0.45 ? 3 : 4,          // Étage 3 : 3-4 routes
+      RunRNG.float("map") < 0.4 ? 3 : 4,           // Étage 4 : 3-4 routes
+      4,                                           // Étage 5 : Grand carrefour central (4 routes)
+      RunRNG.float("map") < 0.45 ? 3 : 4,          // Étage 6 : 3-4 routes
+      RunRNG.float("map") < 0.5 ? 3 : 4,           // Étage 7 : 3-4 routes
+      3,                                           // Étage 8 : Convergence haute (3 routes)
+      RunRNG.float("map") < 0.5 ? 2 : 3,           // Étage 9 : Préparation finale avant Boss
+      1                                            // Étage 10 : Boss Final
     ];
 
-    // Plafonds stricts par run (seul "combat" est illimité et autorisé sur des rangées consécutives)
+    // Plafonds stricts par run calibrés pour 11 étages
     const maxPerRun = {
-      mission: 2,
-      fuinjutsu: 2,
+      mission: 3,
+      fuinjutsu: 3,
       fuja_hoin: 2,
-      fusion: 1,
-      abyss: 1,
-      event: 2,
-      merchant: 2,
-      rest: 2,
-      elite: 3
+      fusion: 2,
+      abyss: 2,
+      event: 4,
+      merchant: 3,
+      rest: 3,
+      elite: 4
     };
     const typeCounts = {
       combat: 0,
@@ -1393,6 +1399,7 @@ const RoguelikeMode = {
     if (typeof EventEngine !== "undefined" && EventEngine.reset) EventEngine.reset();
 
     this.active = true;
+    this.pausedInMenu = false;
     this.pendingNode = null;
     this.currentNodeId = null;
     this.runSeed = (typeof RunRNG !== "undefined" && RunRNG.init) ? RunRNG.init(this.customSeed || null) : null;
@@ -1593,13 +1600,23 @@ const RoguelikeMode = {
     if (!modal) {
       modal = document.createElement("div");
       modal.id = "roguelike-map-modal";
-      modal.innerHTML = `<div class="modal-box roguelike-map-box">
-        <div class="event-badge">Mode Roguelike · Carte Procédurale</div>
-        <h2 id="rl-map-title">Carte d'Embranchements</h2>
-        <p id="rl-map-sub">Choisis ta route parmi les embranchements disponibles.</p>
-        <div id="rl-map-grid"></div>
-        <div class="rl-map-footer">
-          <button type="button" class="menu-btn menu-btn-back" onclick="RoguelikeMode.abandonRun()">Abandonner le run</button>
+      modal.innerHTML = `<div class="modal-box roguelike-map-box rl-parchment-map-box">
+        <div class="rl-map-top-header">
+          <div>
+            <div class="event-badge">Carte Tactique du Pays du Feu · 11 Étages</div>
+            <h2 id="rl-map-title">Carte d'Embranchements</h2>
+            <p id="rl-map-sub">Choisis ta route parmi les embranchements disponibles.</p>
+          </div>
+          <div class="rl-map-top-actions">
+            <button type="button" class="menu-btn" onclick="RoguelikeMode.pauseToMainMenu()">⏸️ Menu Principal</button>
+            <button type="button" class="menu-btn menu-btn-back" onclick="RoguelikeMode.abandonRun()">Abandonner</button>
+          </div>
+        </div>
+        <div class="rl-map-scroll-viewport" id="rl-map-scroll-viewport">
+          <div class="rl-map-canvas-wrap" id="rl-map-canvas-wrap">
+            <svg id="rl-map-svg-lines" class="rl-map-svg-lines"></svg>
+            <div id="rl-map-grid"></div>
+          </div>
         </div>
       </div>`;
       document.body.appendChild(modal);
@@ -2163,6 +2180,58 @@ const RoguelikeMode = {
 
     renderFusion();
     modal.style.display = "flex";
+    requestAnimationFrame(() => {
+      this.drawMapInkLines(modal, selectableIds);
+      const vp = modal.querySelector("#rl-map-scroll-viewport");
+      const firstAvail = modal.querySelector(".rl-node-btn.available");
+      if (vp && firstAvail) {
+        firstAvail.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    });
+  },
+
+  drawMapInkLines(modal, selectableIds) {
+    const wrap = modal.querySelector("#rl-map-canvas-wrap");
+    const svg = modal.querySelector("#rl-map-svg-lines");
+    if (!wrap || !svg) return;
+    const wRect = wrap.getBoundingClientRect();
+    if (wRect.width <= 0 || wRect.height <= 0) return;
+
+    svg.setAttribute("width", String(Math.round(wRect.width)));
+    svg.setAttribute("height", String(Math.round(wRect.height)));
+    svg.setAttribute("viewBox", `0 0 ${Math.round(wRect.width)} ${Math.round(wRect.height)}`);
+
+    const posMap = {};
+    wrap.querySelectorAll(".rl-node-btn").forEach(btn => {
+      const r = btn.getBoundingClientRect();
+      posMap[btn.dataset.nodeId] = {
+        x: (r.left - wRect.left) + r.width / 2,
+        y: (r.top - wRect.top) + r.height / 2
+      };
+    });
+
+    const lines = [];
+    this.rows.forEach(rowNodes => {
+      rowNodes.forEach(node => {
+        const p1 = posMap[node.id];
+        if (!p1 || !Array.isArray(node.nextIds)) return;
+        const fromDone = this.completedIds.has(node.id);
+        const isCurrent = node.id === this.currentNodeId;
+        node.nextIds.forEach(tid => {
+          const p2 = posMap[tid];
+          if (!p2) return;
+          const toDone = this.completedIds.has(tid);
+          const toAvail = selectableIds && selectableIds.has(tid);
+          let cls = "map-ink-line";
+          if (fromDone && toDone) cls += " ink-completed";
+          else if ((isCurrent || fromDone) && toAvail) cls += " ink-active";
+          const midY = (p1.y + p2.y) / 2;
+          const d = `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} C ${p1.x.toFixed(1)} ${midY.toFixed(1)}, ${p2.x.toFixed(1)} ${midY.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+          lines.push(`<path class="${cls}" d="${d}" />`);
+        });
+      });
+    });
+    svg.innerHTML = lines.join("");
   },
 
   openAbyssShrineModal(node) {
@@ -3002,16 +3071,93 @@ const RoguelikeMode = {
     if (setupModal) setupModal.style.display = "none";
     const merchantModal = document.getElementById("roguelike-merchant-modal");
     if (merchantModal) merchantModal.style.display = "none";
+    this.pausedInMenu = false;
     if (wasActive) {
       location.reload();
     }
+  },
+
+  pauseToMainMenu() {
+    if (!this.active) return;
+    this.pausedInMenu = true;
+    this._pausedScreen = (typeof storyPhase !== "undefined" && storyPhase === "roguelike_map") ? "map" : "combat";
+    this.closeMapModal();
+    const specialModal = document.getElementById("roguelike-event-special-modal");
+    if (specialModal) specialModal.style.display = "none";
+    const merchantModal = document.getElementById("roguelike-merchant-modal");
+    if (merchantModal) merchantModal.style.display = "none";
+    const mainMenu = document.getElementById("main-menu");
+    if (mainMenu) {
+      mainMenu.style.display = "flex";
+      mainMenu.style.zIndex = "999";
+    }
+    if (typeof MenuController !== "undefined" && MenuController.backToRoot) {
+      MenuController.backToRoot();
+    }
+  },
+
+  resumePausedRun() {
+    if (!this.active) return;
+    this.pausedInMenu = false;
+    const mainMenu = document.getElementById("main-menu");
+    if (mainMenu) mainMenu.style.display = "none";
+    if (this._pausedScreen === "map") {
+      this.openMapModal();
+    } else {
+      if (typeof updateUI === "function") updateUI();
+      if (typeof renderHand === "function") renderHand();
+    }
+  },
+
+  openResumeOrNewModal() {
+    let modal = document.getElementById("rl-resume-confirm-modal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "rl-resume-confirm-modal";
+      modal.style.cssText = "position:fixed;inset:0;z-index:1100;display:flex;align-items:center;justify-content:center;background:rgba(4,7,14,0.88);padding:16px;";
+      document.body.appendChild(modal);
+    }
+    const hero = this.getSelectedHero ? this.getSelectedHero() : null;
+    const rankObj = NINJA_RANKS[this.selectedRank] || NINJA_RANKS[0];
+    modal.innerHTML = `<div class="modal-box roguelike-map-box" style="max-width:480px;width:100%;border-color:#f59e0b;">
+      <div class="event-badge">Expédition en cours</div>
+      <h2>Reprendre ton Run Roguelike ?</h2>
+      <p style="line-height:1.5;color:#cbd5e1;">
+        Une partie est déjà en cours avec <strong>${hero ? hero.name : "Naruto"}</strong>
+        (Rang ${rankObj.title} · Étage ${this.floor}/${this.maxFloors} · PV ${state.player.hp}/${state.player.maxHp}).
+      </p>
+      <div class="rl-map-footer" style="gap:10px;margin-top:16px;flex-wrap:wrap;justify-content:center;">
+        <button type="button" class="menu-btn primary-btn" style="padding:11px 20px;" id="rl-resume-yes">▶ Reprendre la partie</button>
+        <button type="button" class="menu-btn" style="padding:11px 20px;border-color:#ef4444;color:#fecaca;" id="rl-resume-new">⚔️ Nouvelle expédition</button>
+        <button type="button" class="menu-btn menu-btn-back" id="rl-resume-cancel">Annuler</button>
+      </div>
+    </div>`;
+
+    modal.querySelector("#rl-resume-yes").onclick = () => {
+      modal.style.display = "none";
+      this.resumePausedRun();
+    };
+    modal.querySelector("#rl-resume-new").onclick = () => {
+      modal.style.display = "none";
+      this.active = false;
+      this.pausedInMenu = false;
+      this.startRun();
+    };
+    modal.querySelector("#rl-resume-cancel").onclick = () => {
+      modal.style.display = "none";
+    };
+    modal.style.display = "flex";
   }
 };
 
-// Active le bouton Roguelike dans le menu principal
+// Active le bouton Roguelike dans le menu principal (avec reprise si run en cours)
 if (typeof MenuController !== "undefined") {
   MenuController.selectRoguelike = function() {
-    RoguelikeMode.startRun();
+    if (RoguelikeMode.active && RoguelikeMode.pausedInMenu) {
+      RoguelikeMode.openResumeOrNewModal();
+    } else {
+      RoguelikeMode.startRun();
+    }
   };
 }
 
