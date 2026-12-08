@@ -92,8 +92,29 @@ try {
   setInterval(syncScreenState, 300);
   syncScreenState();
 
-  // 3. Déplacement de Pioche / Défausse dans les coins inférieurs
+  // 3. Déplacement de Pioche / Défausse dans les coins inférieurs + Icônes Rouleaux Shinobi
   if ($("deck-info")) document.body.appendChild($("deck-info"));
+  const upgradePileButtons = () => {
+    const drawBtn = $("btn-inspect-draw");
+    const drawCount = $("draw-count");
+    if (drawBtn && drawCount && !drawBtn.dataset.scrollUpgraded) {
+      drawBtn.dataset.scrollUpgraded = "1";
+      drawBtn.classList.add("scroll-pile-btn");
+      drawBtn.title = "Pioche — Clique pour inspecter les cartes restantes dans ton deck.";
+      const curVal = drawCount.textContent || "0";
+      drawBtn.innerHTML = `<img class="pile-scroll-img" src="assets/ui/ui_scroll_draw.png" alt="Pioche" onerror="this.style.display='none'"><span class="pile-scroll-label">Pioche</span><span id="draw-count" class="pile-count-badge">${curVal}</span>`;
+    }
+    const discBtn = $("btn-inspect-discard");
+    const discCount = $("discard-count");
+    if (discBtn && discCount && !discBtn.dataset.scrollUpgraded) {
+      discBtn.dataset.scrollUpgraded = "1";
+      discBtn.classList.add("scroll-pile-btn");
+      discBtn.title = "Défausse — Clique pour inspecter les cartes jouées.";
+      const curVal = discCount.textContent || "0";
+      discBtn.innerHTML = `<img class="pile-scroll-img" src="assets/ui/ui_scroll_discard.png" alt="Défausse" onerror="this.style.display='none'"><span class="pile-scroll-label">Défausse</span><span id="discard-count" class="pile-count-badge">${curVal}</span>`;
+    }
+  };
+  upgradePileButtons();
 
   // 4. Regroupement propre des barres de PV et pilules Bouclier / Clones (style StS2)
   const upgradeFighterPanels = () => {
@@ -217,6 +238,14 @@ try {
           badge.textContent = getKeyLabel("card", i);
         }
       });
+
+      // Pulse doré sur Fin du tour dès qu'aucune carte en main n'est jouable
+      const endBtn = $("end-turn-btn");
+      if (endBtn) {
+        const anyPlayable = cards.some(c => c.classList.contains("card-playable"));
+        const inCombat = typeof storyPhase !== "undefined" && storyPhase === "combat" && !(typeof isGameOver !== "undefined" && isGameOver);
+        endBtn.classList.toggle("end-turn-ready", inCombat && !anyPlayable);
+      }
     };
     const updateEndTurnHint = () => {
       const endBtn = $("end-turn-btn");

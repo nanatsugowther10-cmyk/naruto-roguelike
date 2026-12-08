@@ -1765,3 +1765,268 @@ body > #deck-info {
   font-weight: 700;
   color: #cbd5e1;
 }
+
+
+/* ---- UI Overhaul v3.1 (Lot UI-1) : Ennemis sans boîtes opaques + HUD Naruto (Orbe, Rouleaux, Médaillons, Plaque Fin de tour) ---- */
+
+/* 1. Multi-ennemis posés directement sur le décor (fini les grosses boîtes grises & sprites minuscules) */
+#forest-targets {
+  gap: calc(28px * var(--u)) !important;
+  align-items: flex-end !important;
+}
+
+.ft-sts2-card {
+  position: relative;
+  flex: 0 1 calc(280px * var(--u)) !important;
+  max-width: calc(300px * var(--u)) !important;
+  min-height: auto !important;
+  padding: calc(6px * var(--u)) calc(8px * var(--u)) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  gap: calc(4px * var(--u)) !important;
+}
+
+#forest-targets .forest-target.ft-sts2-card:hover:not(:disabled) {
+  transform: translateY(-6px) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+#forest-targets .forest-target.ft-sts2-card[aria-pressed="true"] {
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+#forest-targets .forest-target.ft-sts2-card.backline-guarded {
+  opacity: 0.78 !important;
+  filter: saturate(0.82);
+}
+
+#forest-targets .forest-target.ft-sts2-card.is-defeated {
+  opacity: 0.25 !important;
+  filter: grayscale(1);
+}
+
+.ft-sts2-card .ft-card-head {
+  justify-content: center;
+  gap: calc(8px * var(--u));
+  padding: calc(4px * var(--u)) calc(12px * var(--u));
+  border-radius: 99px;
+  background: rgba(8, 12, 21, 0.78);
+  border: 1px solid rgba(232, 178, 74, 0.32);
+  margin: 0 auto;
+}
+
+.ft-sts2-card .enemy-art-frame {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-height: calc(295px * var(--u));
+  padding-bottom: calc(8px * var(--u));
+}
+
+/* Halo doré au sol sous la cible active */
+#forest-targets .forest-target.ft-sts2-card[aria-pressed="true"] .enemy-art-frame::after {
+  content: "";
+  position: absolute;
+  bottom: calc(2px * var(--u));
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(210px * var(--u));
+  height: calc(34px * var(--u));
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(250, 204, 21, 0.52) 0%, rgba(245, 158, 11, 0.16) 55%, rgba(0, 0, 0, 0) 75%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Sprites ennemis à la même échelle visuelle que Naruto */
+.enemy-portrait {
+  position: relative;
+  z-index: 1;
+  width: calc(275px * var(--u)) !important;
+  height: calc(305px * var(--u)) !important;
+  max-height: none !important;
+  object-fit: contain;
+  object-position: bottom center;
+  margin: 0 auto;
+  filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.85));
+  transition: transform 0.16s ease, filter 0.16s ease;
+}
+
+#forest-targets .forest-target.ft-sts2-card[aria-pressed="true"] .enemy-portrait {
+  filter: drop-shadow(0 0 18px rgba(250, 204, 21, 0.45)) drop-shadow(0 12px 18px rgba(0, 0, 0, 0.9));
+}
+
+#forest-targets .forest-target img.enemy-portrait-small {
+  width: calc(195px * var(--u)) !important;
+  height: calc(215px * var(--u)) !important;
+}
+
+/* Panneau PV & Intention compact sous les pieds de l'ennemi (style assorti à Naruto) */
+.ft-sts2-card .ft-card-foot {
+  background: rgba(8, 12, 21, 0.86);
+  border: 1.5px solid rgba(148, 163, 184, 0.28);
+  border-radius: calc(12px * var(--u));
+  padding: calc(8px * var(--u)) calc(10px * var(--u));
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.65);
+}
+
+#forest-targets .forest-target.ft-sts2-card[aria-pressed="true"] .ft-card-foot {
+  border-color: rgba(245, 158, 11, 0.78);
+  box-shadow: 0 0 18px rgba(245, 158, 11, 0.3), 0 8px 20px rgba(0, 0, 0, 0.72);
+}
+
+/* 2. Orbe de Chakra avec texture Rasengan + anneau gravé */
+#chakra-display {
+  width: calc(134px * var(--u)) !important;
+  height: calc(134px * var(--u)) !important;
+  border: 0 !important;
+  background: url("assets/ui/ui_chakra_orb.png") center / contain no-repeat !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.6)) drop-shadow(0 8px 16px rgba(0, 0, 0, 0.78));
+}
+
+#chakra-display b {
+  font: 900 calc(48px * var(--u)) var(--f-title) !important;
+  text-shadow: 0 0 12px rgba(2, 132, 199, 0.95), 0 3px 6px #020617 !important;
+}
+
+#chakra-display small {
+  font: 800 calc(22px * var(--u)) var(--f-title) !important;
+  text-shadow: 0 2px 5px #020617;
+}
+
+/* 3. Rouleaux Pioche & Défausse (remplacent les gros boutons texte) */
+body > #deck-info .pile-btn.scroll-pile-btn {
+  width: calc(82px * var(--u));
+  height: calc(82px * var(--u));
+  padding: 0 !important;
+  border-radius: 50% !important;
+  background: radial-gradient(circle, rgba(15, 23, 42, 0.88) 45%, rgba(6, 10, 18, 0.96) 100%) !important;
+  border: 2px solid rgba(232, 178, 74, 0.55) !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.72) !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+body > #deck-info .pile-btn.scroll-pile-btn:hover {
+  transform: translateY(-3px) scale(1.06);
+  border-color: #fde047 !important;
+  box-shadow: 0 0 18px rgba(232, 178, 74, 0.55), 0 8px 20px rgba(0, 0, 0, 0.8) !important;
+}
+
+.pile-scroll-img {
+  width: calc(62px * var(--u));
+  height: calc(62px * var(--u));
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.75));
+}
+
+.pile-scroll-label {
+  position: absolute;
+  top: calc(-18px * var(--u));
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: calc(11px * var(--u));
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #e2e8f0;
+  text-shadow: 0 2px 4px #000;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.pile-count-badge {
+  position: absolute;
+  right: calc(-4px * var(--u));
+  bottom: calc(-4px * var(--u));
+  min-width: calc(28px * var(--u));
+  height: calc(28px * var(--u));
+  padding: 0 calc(6px * var(--u));
+  border-radius: 99px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(15px * var(--u));
+  font-weight: 900;
+  color: #fef3c7;
+  background: linear-gradient(180deg, #b45309, #78350f);
+  border: 2px solid #fde68a;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.75);
+  pointer-events: none;
+}
+
+/* 4. Médaillons tactiques compacts (Actif Signature & Surchauffe) */
+#force-chakra-btn {
+  left: calc(198px * var(--u)) !important;
+  bottom: calc(146px * var(--u)) !important;
+  border-radius: calc(10px * var(--u)) !important;
+  padding: calc(8px * var(--u)) calc(14px * var(--u)) !important;
+  font-size: calc(13px * var(--u)) !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.02em;
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.94), rgba(30, 41, 59, 0.96)) !important;
+  border: 1.5px solid rgba(56, 189, 248, 0.72) !important;
+  color: #e0f2fe !important;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+}
+
+#force-chakra-btn:hover:not(:disabled) {
+  border-color: #7dd3fc !important;
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.5), 0 6px 16px rgba(0, 0, 0, 0.75) !important;
+}
+
+#overheat-sacrifice-btn {
+  right: calc(56px * var(--u)) !important;
+  bottom: calc(184px * var(--u)) !important;
+  border-radius: calc(10px * var(--u)) !important;
+  padding: calc(8px * var(--u)) calc(14px * var(--u)) !important;
+  font-size: calc(13px * var(--u)) !important;
+  letter-spacing: 0.02em;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+}
+
+/* 5. Bouton Fin du tour façon plaque métallique de bandeau ninja */
+#end-turn-btn {
+  right: calc(56px * var(--u)) !important;
+  bottom: calc(106px * var(--u)) !important;
+  padding: calc(14px * var(--u)) calc(32px * var(--u)) !important;
+  font: 900 calc(21px * var(--u)) var(--f-title) !important;
+  letter-spacing: 0.06em !important;
+  text-transform: uppercase;
+  color: #fef3c7 !important;
+  background: linear-gradient(180deg, #334155 0%, #1e293b 52%, #0f172a 100%) !important;
+  border: 2.5px solid #cbd5e1 !important;
+  border-radius: calc(8px * var(--u)) !important;
+  box-shadow:
+    inset 0 0 0 2px rgba(15, 23, 42, 0.85),
+    inset 0 2px 4px rgba(255, 255, 255, 0.2),
+    0 6px 0 #090d16,
+    0 12px 24px rgba(0, 0, 0, 0.78) !important;
+}
+
+#end-turn-btn:hover {
+  border-color: #fde047 !important;
+  color: #ffffff !important;
+  box-shadow:
+    inset 0 0 0 2px rgba(15, 23, 42, 0.85),
+    0 0 22px rgba(245, 158, 11, 0.55),
+    0 6px 0 #090d16 !important;
+}
+
+#end-turn-btn.end-turn-ready {
+  background: linear-gradient(180deg, #d97706 0%, #92400e 58%, #451a03 100%) !important;
+  border-color: #fde68a !important;
+  color: #fffbeb !important;
+  animation: end-turn-ready-pulse 1.3s ease-in-out infinite;
+}
