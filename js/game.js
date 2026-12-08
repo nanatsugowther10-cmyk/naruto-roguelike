@@ -869,7 +869,10 @@ function loadStage(index) {
   updateUI();
 
   const logEl = document.getElementById("log");
-  if (logEl) logEl.innerText = `Combat : ${stage.name} !`;
+  if (logEl) {
+    const isRL = typeof RoguelikeMode !== "undefined" && RoguelikeMode.active;
+    logEl.innerText = isRL ? "" : `Combat : ${stage.name} !`;
+  }
 }
 
 function checkBossPhaseTransition() {
@@ -1097,19 +1100,25 @@ function renderOverheatButton() {
   btn.disabled = used || busy;
   btn.classList.toggle("overheat-selecting", active);
   btn.classList.toggle("overheat-charged", charged);
+  btn.classList.add("hud-medallion-btn");
+  let ovBadge = "1×";
+  let ovLabel = "Surchauffe";
   if (active) {
-    btn.innerText = "✖ Annuler Surchauffe (Choisis 1 carte)";
-    btn.title = "Clique sur une carte non-Fléau de ta main pour la brûler définitivement pour ce combat (+5 DMG et +5 Bouclier sur ta prochaine carte).";
+    ovBadge = "✖";
+    ovLabel = "Choisis";
+    btn.title = "Mode Surchauffe actif : clique sur 1 carte non-Fléau de ta main pour la brûler (+5 DMG / +5 🛡️ sur la prochaine carte), ou reclique ici pour annuler.";
   } else if (charged) {
-    btn.innerText = `🔥 Surchauffe Prête (+${state.player.overheatBonus})`;
-    btn.title = "Ta prochaine carte d'attaque ou de défense gagne +5 dégâts et/ou +5 Bouclier.";
+    ovBadge = `+${state.player.overheatBonus}`;
+    ovLabel = "Prête";
+    btn.title = `Surchauffe prête : ta prochaine carte gagne +${state.player.overheatBonus} dégâts et/ou +${state.player.overheatBonus} Bouclier.`;
   } else if (used) {
-    btn.innerText = "🔥 Surchauffe utilisée (0/1)";
+    ovBadge = "0/1";
+    ovLabel = "Utilisée";
     btn.title = "Surchauffe de Sceau déjà utilisée dans ce combat (1× par combat).";
   } else {
-    btn.innerText = "🔥 Surchauffe : Brûler 1 carte (1×)";
-    btn.title = "1× par combat : épuise 1 carte de ta main pour donner +5 DMG / +5 Bouclier à ta prochaine carte.";
+    btn.title = "Surchauffe de Sceau (1×/combat) : brûle 1 carte de ta main pour donner +5 DMG / +5 Bouclier à ta prochaine carte.";
   }
+  btn.innerHTML = `<img class="medallion-img" src="assets/ui/ui_btn_overheat.png" alt="Surchauffe" onerror="this.style.display='none'"><span class="medallion-label">${ovLabel}</span><span class="medallion-badge ${used && !charged ? "used" : "ready"}">${ovBadge}</span>`;
 }
 
 function hitPlayer(amt, opts = {}) {
@@ -2170,11 +2179,25 @@ function updateUI() {
     const adjustedPerHit = perHitRaw > 0 ? Math.max(1, perHitRaw + str + rage - wk) + vgExtra : 0;
     const incomingRaw = hitsCount * adjustedPerHit;
     const boostStr = (str + rage) > 0 && perHitRaw > 0 ? ` <span class="intent-boost-tag">+${str + rage}/coup 💪</span>` : "";
+    const isSpecial = !!(nextMove.channeling || nextMove.addCurse || nextMove.mist || nextMove.denseMist || nextMove.clearClones);
+    const isDef = !!(nextMove.shield && incomingRaw === 0);
+    const iconSrc = isSpecial && incomingRaw === 0
+      ? "assets/ui/ui_intent_special.png"
+      : incomingRaw > 0
+        ? "assets/ui/ui_intent_attack.png"
+        : isDef
+          ? "assets/ui/ui_intent_defend.png"
+          : "assets/ui/ui_intent_buff.png";
+    intentEl.title = `Intention : ${nextMove.intent}`;
     if (incomingRaw > 0) {
       const netHpLoss = Math.max(0, incomingRaw - (state.player.shield || 0));
-      intentEl.innerHTML = `Prépare : ${nextMove.intent}${boostStr} <span class="intent-net-tag ${netHpLoss === 0 ? 'net-blocked' : 'net-danger'}">(${netHpLoss === 0 ? 'Bloqué' : `-${netHpLoss} PV nets`})</span>`;
+      const dmgLabel = nextMove.multiHit ? `${adjustedPerHit}×${hitsCount}` : `${adjustedPerHit}`;
+      intentEl.innerHTML = `<span class="intent-badge-sts2"><img class="intent-ico-img" src="${iconSrc}" alt=""><strong class="intent-val">${dmgLabel}</strong>${boostStr} <span class="intent-net-tag ${netHpLoss === 0 ? 'net-blocked' : 'net-danger'}">${netHpLoss === 0 ? 'Bloqué' : `-${netHpLoss}`}</span></span>`;
+    } else if (nextMove.shield) {
+      intentEl.innerHTML = `<span class="intent-badge-sts2"><img class="intent-ico-img" src="${iconSrc}" alt=""><strong class="intent-val">+${nextMove.shield}</strong></span>`;
     } else {
-      intentEl.innerText = `Prépare : ${nextMove.intent}`;
+      const shortTxt = nextMove.channeling ? "Canalisation !" : (nextMove.intent || "Action").split("·")[0].trim();
+      intentEl.innerHTML = `<span class="intent-badge-sts2"><img class="intent-ico-img" src="${iconSrc}" alt=""><strong class="intent-val">${shortTxt}</strong></span>`;
     }
     }
   }

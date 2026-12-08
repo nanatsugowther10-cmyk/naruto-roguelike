@@ -80,6 +80,37 @@ try {
   addEventListener("orientationchange", () => setTimeout(fit, 80));
   fit();
 
+  // 1B. Curseurs indépendants Taille des Sprites & Taille du HUD (sauvegardés dans localStorage)
+  const UI_SCALES_KEY = "naruto_ui_extra_scales_v1";
+  const applyExtraUiScales = (spriteVal, hudVal) => {
+    const s = Math.min(1.35, Math.max(0.8, Number(spriteVal) || 1));
+    const h = Math.min(1.25, Math.max(0.8, Number(hudVal) || 1));
+    root.style.setProperty("--sprite-user-scale", s.toFixed(2));
+    root.style.setProperty("--hud-user-scale", h.toFixed(2));
+    const sSlider = $("sprite-size");
+    const hSlider = $("hud-size");
+    const sTxt = $("val-sprite-size");
+    const hTxt = $("val-hud-size");
+    if (sSlider) sSlider.value = String(s);
+    if (hSlider) hSlider.value = String(h);
+    if (sTxt) sTxt.textContent = `${Math.round(s * 100)}%`;
+    if (hTxt) hTxt.textContent = `${Math.round(h * 100)}%`;
+  };
+  window.updateExtraUiScales = () => {
+    const sSlider = $("sprite-size");
+    const hSlider = $("hud-size");
+    const s = sSlider ? Number(sSlider.value) : 1;
+    const h = hSlider ? Number(hSlider.value) : 1;
+    applyExtraUiScales(s, h);
+    try { localStorage.setItem(UI_SCALES_KEY, JSON.stringify({ sprite: s, hud: h })); } catch (_) {}
+  };
+  try {
+    const saved = JSON.parse(localStorage.getItem(UI_SCALES_KEY) || "{}");
+    applyExtraUiScales(saved.sprite || 1, saved.hud || 1);
+  } catch (_) {
+    applyExtraUiScales(1, 1);
+  }
+
   // 2. Synchronisation d'état Roguelike & visibilité des piles Pioche/Défausse hors combat
   const syncScreenState = () => {
     const isRL = typeof RoguelikeMode !== "undefined" && !!RoguelikeMode.active;

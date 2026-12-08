@@ -233,7 +233,7 @@ const Forest = {
           : stage.survival
             ? `Survis 6 tours · ${this.turns}/6 terminés · dégâts d’interruption : ${this.turnDamage}/18`
             : isRL
-              ? (this.alive().length > 1 ? 'Clique sur une cible en avant-garde pour concentrer tes attaques' : '')
+              ? '' 
               : `Sélectionne une cible · Parchemins : ${currentStageIndex >= 9 ? 'Terre + Ciel' : currentStageIndex >= 8 ? 'Terre' : '—'}`;
     if (objective.textContent) root.appendChild(objective);
     if (state.player.resonance) { const p = document.createElement('p'); p.textContent = 'Résonance : ta prochaine carte de protection donne 4 de bouclier en moins.'; root.appendChild(p); }
@@ -295,19 +295,50 @@ const Forest = {
         </div>` : '';
 
       const atkBoost = !dead ? ((e.strength || 0) + (e.rage || 0)) : 0;
-      const boostNote = atkBoost > 0 && move && (move.dmg || move.multiHit) ? ` (+${atkBoost}/coup 💪)` : '';
-      const chargeNote = !dead && e.samehadaCharge > 0 && move && (move.dmg || move.multiHit) ? ` (+${e.samehadaCharge} Samehada)` : '';
+      const chargeBonus = !dead && e.samehadaCharge > 0 ? e.samehadaCharge : 0;
       const hideIntent = typeof hasOwnedRelic === 'function' && hasOwnedRelic('relic_masque_anbu');
-      const intentHtml = !dead && move
-        ? (hideIntent
-          ? `<div class="ft-intent-pill intent-buff" title="Masque de l'ANBU : intentions masquées contre +2 pioche/tour">🎭 Intention masquée (?)</div>`
-          : `<div class="ft-intent-pill ${intentCat}" title="Intention au prochain tour ennemi">${rawIntent}${boostNote}${chargeNote}${move.interrupt ? ` · Rupture ${this.turnDamage}/${move.interrupt}` : ''}</div>`)
-        : '';
+      let intentHtml = '';
+      if (!dead && move) {
+        if (hideIntent) {
+          intentHtml = `<div class="ft-intent-sts2 intent-buff" title="Masque de l'ANBU : intentions masquées contre +2 pioche/tour"><img class="intent-ico-img" src="assets/ui/ui_intent_special.png" alt=""><strong>?</strong></div>`;
+        } else {
+          const isAtk = !!(move.dmg || move.multiHit);
+          const isDef = !!(move.shield || move.protect || move.decoys);
+          const isSpec = !!(move.interrupt || move.channeling || move.distraction || move.wireTrap || move.resonance || move.chakraSeal);
+          const iconSrc = isAtk
+            ? 'assets/ui/ui_intent_attack.png'
+            : isDef
+              ? 'assets/ui/ui_intent_defend.png'
+              : isSpec
+                ? 'assets/ui/ui_intent_special.png'
+                : 'assets/ui/ui_intent_buff.png';
+          let shortVal = '';
+          if (move.multiHit) {
+            shortVal = `${(move.hitDmg || 0) + atkBoost}×${move.multiHit}`;
+          } else if (move.dmg) {
+            shortVal = `${move.dmg + atkBoost + chargeBonus}`;
+          } else if (move.shield) {
+            shortVal = `+${move.shield}`;
+          } else if (move.protect) {
+            shortVal = `+${move.protect}`;
+          } else if (move.decoys) {
+            shortVal = `×${move.decoys}`;
+          } else {
+            shortVal = '!';
+          }
+          const subTag = move.interrupt ? ` <span class="ft-int-sub">${this.turnDamage}/${move.interrupt}</span>` : '';
+          const fullTip = `${rawIntent}${atkBoost > 0 && isAtk ? ` (+${atkBoost}/coup)` : ''}${chargeBonus > 0 && isAtk ? ` (+${chargeBonus} Samehada)` : ''}`;
+          intentHtml = `<div class="ft-intent-sts2 ${intentCat}" title="${fullTip}"><img class="intent-ico-img" src="${iconSrc}" alt=""><strong>${shortVal}</strong>${subTag}</div>`;
+        }
+      }
 
       b.innerHTML = `
-        <div class="ft-card-head">
-          <span class="ft-enemy-name">${e.icon || '🥷'} ${e.name}${formSuffix}</span>
-          ${roleBadge}
+        <div class="ft-top-float">
+          ${intentHtml}
+          <div class="ft-card-head">
+            <span class="ft-enemy-name">${e.name}${formSuffix}</span>
+            ${roleBadge}
+          </div>
         </div>
         <div class="enemy-art-frame">
           ${e.sprite ? `<img class="enemy-portrait ${e.name === 'Akamaru' ? 'enemy-portrait-small' : ''}" alt="${e.name}">` : `<span class="ft-emoji-fallback">${e.icon || '🥷'}</span>`}
@@ -318,7 +349,6 @@ const Forest = {
             <span class="ft-hp-txt">${hpLabel}</span>
           </div>
           ${pillsHtml}
-          ${intentHtml}
         </div>
       `;
 

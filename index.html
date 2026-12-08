@@ -185,7 +185,15 @@
         <hr class="setting-divider">
         <div class="setting-group">
           <label>Taille des cartes : <span id="val-card-size">100%</span></label>
-          <input type="range" id="card-size" min="0.8" max="1.25" step="0.05" value="1" oninput="updateDisplaySettings()">
+          <input type="range" id="card-size" min="0.75" max="1.3" step="0.05" value="1" oninput="updateDisplaySettings()">
+        </div>
+        <div class="setting-group">
+          <label>Taille des sprites (héros &amp; ennemis) : <span id="val-sprite-size">100%</span></label>
+          <input type="range" id="sprite-size" min="0.8" max="1.35" step="0.05" value="1" oninput="window.updateExtraUiScales && window.updateExtraUiScales()">
+        </div>
+        <div class="setting-group">
+          <label>Taille du HUD &amp; boutons : <span id="val-hud-size">100%</span></label>
+          <input type="range" id="hud-size" min="0.8" max="1.25" step="0.05" value="1" oninput="window.updateExtraUiScales && window.updateExtraUiScales()">
         </div>
         <hr class="setting-divider">
         <div class="setting-group">

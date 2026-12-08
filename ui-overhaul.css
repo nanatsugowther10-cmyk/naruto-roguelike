@@ -2030,3 +2030,250 @@ body > #deck-info .pile-btn.scroll-pile-btn:hover {
   color: #fffbeb !important;
   animation: end-turn-ready-pulse 1.3s ease-in-out infinite;
 }
+
+
+/* ---- UI Overhaul v3.2 (Lot UI-1B) : Médaillons, Plaque Fin de tour, Intentions Icônes, Barres Biseautées & Sliders ---- */
+:root {
+  --sprite-user-scale: 1;
+  --hud-user-scale: 1;
+}
+
+/* 1. Nettoyage du haut d'écran en Roguelike (fini "Chapitre 2..." et "Combat : Équipe rivale !") */
+html.rl #stage-title {
+  display: none !important;
+}
+
+#log:empty {
+  display: none !important;
+}
+
+/* 2. Vraie échelle des sprites (héros + ennemis alignés et pilotés par --sprite-user-scale) */
+.fighter-sprite {
+  height: calc(360px * var(--u) * var(--sprite-user-scale)) !important;
+  max-height: calc(430px * var(--u) * var(--sprite-user-scale)) !important;
+}
+
+.ft-sts2-card .enemy-art-frame {
+  min-height: calc(340px * var(--u) * var(--sprite-user-scale)) !important;
+}
+
+.enemy-portrait {
+  width: calc(335px * var(--u) * var(--sprite-user-scale)) !important;
+  height: calc(360px * var(--u) * var(--sprite-user-scale)) !important;
+}
+
+#forest-targets .forest-target img.enemy-portrait-small {
+  width: calc(225px * var(--u) * var(--sprite-user-scale)) !important;
+  height: calc(245px * var(--u) * var(--sprite-user-scale)) !important;
+}
+
+/* 3. Barres de PV biseautées (style Hades / StS2, fini les pilules rondes) */
+.hp-bar-bg,
+.ft-hp-bg {
+  border-radius: calc(4px * var(--u)) !important;
+  border: 1.5px solid rgba(232, 178, 74, 0.45) !important;
+  background: linear-gradient(180deg, #0b0f18 0%, #161d2e 100%) !important;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.85), 0 2px 6px rgba(0, 0, 0, 0.55) !important;
+}
+
+.hp-bar-fill,
+.ft-hp-fill {
+  border-radius: calc(2px * var(--u)) !important;
+}
+
+/* 4. Intentions ennemies condensées (Icône PNG + Chiffre au-dessus de la tête) */
+.ft-top-float {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(4px * var(--u));
+  margin-bottom: calc(2px * var(--u));
+}
+
+.ft-intent-sts2,
+.intent-badge-sts2 {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(6px * var(--u));
+  padding: calc(3px * var(--u)) calc(12px * var(--u));
+  border-radius: calc(6px * var(--u));
+  background: rgba(8, 12, 21, 0.88);
+  border: 1.5px solid rgba(232, 178, 74, 0.48);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.72);
+  color: #f8fafc;
+  font-size: calc(18px * var(--u));
+  font-weight: 900;
+  cursor: help;
+}
+
+.ft-intent-sts2.intent-attack {
+  border-color: rgba(239, 68, 68, 0.85);
+  color: #fecaca;
+}
+
+.ft-intent-sts2.intent-defend {
+  border-color: rgba(56, 189, 248, 0.85);
+  color: #bae6fd;
+}
+
+.ft-intent-sts2.intent-channel {
+  border-color: rgba(192, 132, 252, 0.9);
+  color: #f3e8ff;
+}
+
+.intent-ico-img {
+  width: calc(30px * var(--u));
+  height: calc(30px * var(--u));
+  object-fit: contain;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.85));
+}
+
+.ft-int-sub {
+  font-size: calc(12px * var(--u));
+  font-weight: 800;
+  color: #fde047;
+  margin-left: 2px;
+}
+
+/* 5. Médaillons circulaires HUD (Actif Signature par héros & Surchauffe) + échelle --hud-user-scale */
+#chakra-display {
+  width: calc(134px * var(--u) * var(--hud-user-scale)) !important;
+  height: calc(134px * var(--u) * var(--hud-user-scale)) !important;
+}
+
+body > #deck-info .pile-btn.scroll-pile-btn {
+  width: calc(82px * var(--u) * var(--hud-user-scale)) !important;
+  height: calc(82px * var(--u) * var(--hud-user-scale)) !important;
+}
+
+.pile-scroll-img {
+  width: calc(62px * var(--u) * var(--hud-user-scale)) !important;
+  height: calc(62px * var(--u) * var(--hud-user-scale)) !important;
+}
+
+.hud-medallion-btn {
+  width: calc(78px * var(--u) * var(--hud-user-scale)) !important;
+  height: calc(78px * var(--u) * var(--hud-user-scale)) !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  background: radial-gradient(circle, rgba(15, 23, 42, 0.9) 45%, rgba(5, 8, 16, 0.96) 100%) !important;
+  border: 2px solid rgba(232, 178, 74, 0.65) !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.78) !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  overflow: visible !important;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.hud-medallion-btn:hover:not(:disabled) {
+  transform: translateY(-3px) scale(1.07);
+  border-color: #fde047 !important;
+  box-shadow: 0 0 20px rgba(245, 158, 11, 0.65), 0 8px 20px rgba(0, 0, 0, 0.85) !important;
+}
+
+.hud-medallion-btn:disabled {
+  opacity: 0.45 !important;
+  filter: grayscale(0.65);
+}
+
+#force-chakra-btn[data-hero="lee"] { border-color: #22c55e !important; }
+#force-chakra-btn[data-hero="tenten"] { border-color: #f59e0b !important; }
+#force-chakra-btn[data-hero="sasuke"] { border-color: #ef4444 !important; }
+
+.medallion-img {
+  width: calc(64px * var(--u) * var(--hud-user-scale));
+  height: calc(64px * var(--u) * var(--hud-user-scale));
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.8));
+}
+
+.medallion-hero-glyph {
+  font-size: calc(34px * var(--u) * var(--hud-user-scale));
+  line-height: 1;
+  pointer-events: none;
+}
+
+.medallion-label {
+  position: absolute;
+  top: calc(-18px * var(--u) * var(--hud-user-scale));
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: calc(10.5px * var(--u) * var(--hud-user-scale));
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #e2e8f0;
+  text-shadow: 0 2px 4px #000;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.medallion-badge {
+  position: absolute;
+  right: calc(-5px * var(--u));
+  bottom: calc(-5px * var(--u));
+  min-width: calc(26px * var(--u) * var(--hud-user-scale));
+  height: calc(24px * var(--u) * var(--hud-user-scale));
+  padding: 0 calc(6px * var(--u));
+  border-radius: 99px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(12px * var(--u) * var(--hud-user-scale));
+  font-weight: 900;
+  color: #fef3c7;
+  background: linear-gradient(180deg, #b45309, #78350f);
+  border: 1.5px solid #fde68a;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.8);
+  pointer-events: none;
+}
+
+.medallion-badge.used {
+  background: #1e293b;
+  border-color: #64748b;
+  color: #94a3b8;
+}
+
+#force-chakra-btn {
+  left: calc(204px * var(--u)) !important;
+  bottom: calc(154px * var(--u)) !important;
+}
+
+#overheat-sacrifice-btn {
+  right: calc(154px * var(--u)) !important;
+  bottom: calc(24px * var(--u)) !important;
+}
+
+/* 6. Plaque Fin du tour avec texture métal gravé ui_btn_end_turn.png */
+#end-turn-btn {
+  right: calc(52px * var(--u)) !important;
+  bottom: calc(116px * var(--u)) !important;
+  min-width: calc(215px * var(--u) * var(--hud-user-scale));
+  height: calc(72px * var(--u) * var(--hud-user-scale));
+  padding: 0 calc(26px * var(--u) * var(--hud-user-scale)) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: url("assets/ui/ui_btn_end_turn.png") center / 100% 100% no-repeat !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.85));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(8px * var(--u));
+  font: 900 calc(19px * var(--u) * var(--hud-user-scale)) var(--f-title) !important;
+  color: #fef3c7 !important;
+  text-shadow: 0 2px 5px #000 !important;
+}
+
+#end-turn-btn:hover {
+  filter: drop-shadow(0 0 18px rgba(250, 204, 21, 0.7)) drop-shadow(0 8px 14px rgba(0, 0, 0, 0.9)) !important;
+  transform: translateY(-2px);
+}
+
+#end-turn-btn.end-turn-ready {
+  filter: drop-shadow(0 0 22px rgba(245, 158, 11, 0.95)) drop-shadow(0 8px 14px rgba(0, 0, 0, 0.9)) !important;
+  color: #fde047 !important;
+}

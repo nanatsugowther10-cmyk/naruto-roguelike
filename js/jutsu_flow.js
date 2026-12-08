@@ -143,7 +143,7 @@ const JutsuFlow = {
       btn = document.createElement("button");
       btn.id = "force-chakra-btn";
       btn.type = "button";
-      btn.className = "menu-btn";
+      btn.className = "menu-btn hud-medallion-btn";
       btn.onclick = () => this.channelRiskChakra();
       const endBtn = document.getElementById("end-turn-btn");
       if (endBtn && endBtn.parentNode === footer) {
@@ -155,30 +155,52 @@ const JutsuFlow = {
 
     const hero = this.getActiveHero();
     const locked = (typeof isGameOver !== "undefined" && isGameOver) || (typeof busy !== "undefined" && busy);
+    btn.classList.add("hud-medallion-btn");
+    btn.dataset.hero = hero.id;
+
+    let isDisabled = locked;
+    let badgeTxt = "PRÊT";
+    let labelTxt = "Actif";
+    let tooltipTxt = "";
+    let iconHtml = `<img class="medallion-img" src="assets/ui/ui_btn_chakra_force.png" alt="Actif" onerror="this.style.display='none'">`;
 
     if (hero.id === "naruto") {
-      btn.disabled = this.channelUsedThisTurn || locked;
-      btn.innerText = this.channelUsedThisTurn
-        ? "Flux forcé utilisé ce tour"
-        : "🔥 Forcer le Chakra (+1 Chakra / -5 PV)";
+      isDisabled = this.channelUsedThisTurn || locked;
+      badgeTxt = this.channelUsedThisTurn ? "0/1" : "+1 C";
+      labelTxt = "Flux Kyūbi";
+      tooltipTxt = this.channelUsedThisTurn
+        ? "Flux Forcé de Kyūbi : déjà utilisé ce tour (1×/tour)."
+        : "Flux Forcé de Kyūbi (Naruto) : Sacrifie 5 PV pour gagner +1 Chakra ce tour (1×/tour).";
     } else if (hero.id === "lee") {
       const allDeck = typeof state !== "undefined" && state.deck ? [...state.deck, ...state.hand, ...state.discard] : [];
       const dmg = 4 + 2 * allDeck.filter(c => c.type === "taijutsu").length;
-      btn.disabled = this.abilityCooldown > 0 || locked;
-      btn.innerText = this.abilityCooldown > 0
-        ? `🥋 Portes (Recharge : ${this.abilityCooldown} tour${this.abilityCooldown > 1 ? "s" : ""})`
-        : `🥋 Ouverture des Portes (${dmg} DMG · Gratuit)`;
+      isDisabled = this.abilityCooldown > 0 || locked;
+      badgeTxt = this.abilityCooldown > 0 ? `${this.abilityCooldown}t` : `${dmg}`;
+      labelTxt = "Portes";
+      tooltipTxt = this.abilityCooldown > 0
+        ? `Ouverture des Portes (Rock Lee) : recharge (${this.abilityCooldown} tour${this.abilityCooldown > 1 ? "s" : ""}).`
+        : `Ouverture des Portes (Rock Lee) : attaque Taijutsu gratuite infligeant ${dmg} dégâts (CD 3t).`;
+      iconHtml = `<span class="medallion-hero-glyph">🥋</span>`;
     } else if (hero.id === "tenten") {
-      btn.disabled = this.abilityCooldown > 0 || locked;
-      btn.innerText = this.abilityCooldown > 0
-        ? `📜 Parchemin (Recharge : ${this.abilityCooldown} tour${this.abilityCooldown > 1 ? "s" : ""})`
-        : `📜 Déploiement de Parchemin (Objet 0 Chakra)`;
+      isDisabled = this.abilityCooldown > 0 || locked;
+      badgeTxt = this.abilityCooldown > 0 ? `${this.abilityCooldown}t` : "+1 Obj";
+      labelTxt = "Arsenal";
+      tooltipTxt = this.abilityCooldown > 0
+        ? `Déploiement de Parchemin (Tenten) : recharge (${this.abilityCooldown} tour${this.abilityCooldown > 1 ? "s" : ""}).`
+        : "Déploiement de Parchemin (Tenten) : crée en main 1 carte Objet éphémère à coût 0 (CD 3t).";
+      iconHtml = `<span class="medallion-hero-glyph">📜</span>`;
     } else if (hero.id === "sasuke") {
-      const lastDmg = (typeof state !== "undefined" && state.enemy && state.enemy.lastAttackDmg) ? state.enemy.lastAttackDmg : 8;
-      btn.disabled = this.abilityCooldown > 0 || locked;
-      btn.innerText = this.abilityCooldown > 0
-        ? `👁️ Sharingan (Recharge : ${this.abilityCooldown} tour${this.abilityCooldown > 1 ? "s" : ""})`
-        : `👁️ Sharingan : Copier (${lastDmg} DMG · Gratuit)`;
+      isDisabled = this.abilityCooldown > 0 || locked;
+      badgeTxt = this.abilityCooldown > 0 ? `${this.abilityCooldown}t` : "Copie";
+      labelTxt = "Sharingan";
+      tooltipTxt = this.abilityCooldown > 0
+        ? `Anticipation Sharingan (Sasuke) : recharge (${this.abilityCooldown} tour${this.abilityCooldown > 1 ? "s" : ""}).`
+        : "Anticipation Sharingan (Sasuke) : copie en main la dernière attaque ennemie sous forme de technique temporaire (CD 3t).";
+      iconHtml = `<span class="medallion-hero-glyph">👁️</span>`;
     }
+
+    btn.disabled = isDisabled;
+    btn.title = tooltipTxt;
+    btn.innerHTML = `${iconHtml}<span class="medallion-label">${labelTxt}</span><span class="medallion-badge ${isDisabled ? "used" : "ready"}">${badgeTxt}</span>`;
   }
 };
