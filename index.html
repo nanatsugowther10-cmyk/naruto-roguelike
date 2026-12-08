@@ -171,6 +171,14 @@
       </div>
       <div class="settings-body">
         <div class="setting-group">
+          <label id="lbl-lang-select">Langue / Language :</label>
+          <select id="lang-select" onchange="window.ShinobiI18N && ShinobiI18N.setLang(this.value)">
+            <option value="en">English (Default)</option>
+            <option value="fr">Français</option>
+          </select>
+        </div>
+        <hr class="setting-divider">
+        <div class="setting-group">
           <label>Volume Général : <span id="val-vol-master">80%</span></label>
           <input type="range" id="vol-master" min="0" max="1" step="0.05" value="0.8" oninput="updateAudioSettings()">
         </div>
@@ -358,5 +366,6 @@
   <script src="js/arc4.js"></script>
   <script src="js/combat_hooks.js"></script>
   <script src="js/ui_overhaul.js"></script>
+  <script src="js/i18n.js"></script>
 </body>
 </html>
