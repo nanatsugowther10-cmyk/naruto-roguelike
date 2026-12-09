@@ -229,6 +229,187 @@ const ShinobiI18N = {
     ach_win_rank2: { title: "Village Elite", desc: "Win a Roguelike run at Rank 2 (Special Jōnin) or higher." }
   },
 
+
+  // 8B. Complete Roguelike Exclusive Events (8 events) & Story Events (3 events)
+  EVENTS_EN: {
+    // Story Events (events.js)
+    ichiraku_stand: {
+      arc: "Land of Waves · Unexpected Stop",
+      title: "Traveling Ichiraku Ramen Stand",
+      desc: "A traveling ramen chef recognizes your Hidden Leaf headband and offers a steaming bowl before the crossing.",
+      choices: [
+        { title: "Devour a Miso Chāshū Bowl (+10 Max HP & +15 HP)", sub: "Permanently boosts your endurance for the rest of the run." },
+        { title: "Press on immediately (+5 Block next combat)", sub: "Keep your momentum without wasting time." }
+      ]
+    },
+    sealed_scroll_forest: {
+      arc: "Forest of Death · Ninja Hideout",
+      title: "Abandoned Sealed Scroll",
+      desc: "At the base of a giant tree lies a scroll covered in containment seals. A dark aura seeps from it.",
+      choices: [
+        { title: "Break the seal (Gain 1 rare technique, lose 8 HP)", sub: "Adds an advanced card to your deck at the cost of backlash." },
+        { title: "Purify the scroll (Remove 1 weak card from your deck)", sub: "Thin your deck to draw your combos more consistently." },
+        { title: "Ignore the trap (+10 HP)", sub: "Shinobi caution: catch your breath." }
+      ]
+    },
+    kakashi_briefing: {
+      arc: "Chūnin Exams · Arena Locker Room",
+      title: "Kakashi's Tactical Briefing",
+      desc: "Kakashi appears in a puff of smoke: \"Your opponents are studying your habits. Adapt your style.\"",
+      choices: [
+        { title: "Learn Rasengan (Add Rasengan)", sub: "High-impact Piercing technique that bypasses enemy Block." },
+        { title: "Meditate calmly (Upgrade 1 random technique)", sub: "Upgrade a base card in your deck for free." },
+        { title: "Chakra Control Training (+15 HP)", sub: "Stabilize your flow before the elimination bouts." }
+      ]
+    },
+
+    // Roguelike Exclusive Events (roguelike.js)
+    rl_renfort_allie: {
+      arc: "Forward Outpost · Tactical Support",
+      title: "Hidden Leaf Squad Reinforcement",
+      desc: "An available ally offers to watch your back from the active support slot.",
+      choices: [
+        { title: "Recruit Gamakichi (CD 2t: +2 Clones & +4 Block)", sub: "Assign Gamakichi as your active support ally." },
+        { title: "Recruit Shikamaru (CD 3t: +10 Block, +1 Card, 6 DMG)", sub: "Assign Shikamaru Nara as your active support ally." },
+        { title: "Recruit Sakura (CD 3t: +8 HP, cleanse 1 Curse, 8 DMG)", sub: "Assign Sakura Haruno as your active support ally." },
+        { title: "Recruit Kakashi (CD 4t: 16 Piercing DMG & +1 Chakra)", sub: "Assign Kakashi Hatake as your active support ally." }
+      ]
+    },
+    rl_pacte_kyubi: {
+      arc: "Sealed Shrine · Roguelike Event",
+      title: "Eight Trigrams Seal Altar",
+      desc: "A crack leaks the crimson chakra of the Nine-Tails. You can try to tap into its power.",
+      choices: [
+        { title: "Force the seal (Chance for a Relic at -10 Max HP)", sub: "Attempt to extract an extra Relic. On failure, gain +10 Luck." },
+        { title: "Absorb raw chakra (+12 HP & add Nine-Tails Cloak)", sub: "Strengthen the Nine-Tails archetype and stabilize your HP." },
+        { title: "Reseal the altar (+10 Luck & +15 Ryō)", sub: "Stay cautious and continue on your path." }
+      ]
+    },
+    rl_entrainement_intensif: {
+      arc: "Training Cavern · Roguelike Event",
+      title: "High-Pressure Training",
+      desc: "A secret training scroll lets you sharpen your basic techniques all at once.",
+      choices: [
+        { title: "Push your limits (Upgrade 2 cards, add 1 Killing Intent Curse)", sub: "Greatly boosts your deck power at the cost of a Curse to manage." },
+        { title: "Trim a weak technique (-1 Shinobi Strike & +8 Luck)", sub: "Remove an unupgraded Shinobi Strike to smooth out your draws." }
+      ]
+    },
+    rl_tsunade_dice: {
+      arc: "Tanzaku Tavern · High Stakes",
+      title: "Tsunade's Dice Table",
+      desc: "The Legendary Sannin rattles her dice with a grin: \"A little wager to fund your mission? Win and I pay double.\"",
+      choices: [
+        { title: "Bet 30 Ryō — Double or Nothing (+65 Ryō on win)", sub: "If you have under 30 Ryō, you wager your entire pouch. Loss: stake lost." },
+        { title: "Bet big (45 Ryō) for the Relic Coffer", sub: "On win: 1 random Relic granted. On loss: +12 Luck." },
+        { title: "Politely decline and pocket 8 stray Ryō", sub: "Zero risk." }
+      ]
+    },
+    rl_orochimaru_market: {
+      arc: "Hidden Lair · Black Market",
+      title: "Orochimaru's Black Market",
+      desc: "A reptilian-eyed merchant spreads out forbidden relics and scrolls stolen from other Hidden Leaf clans.",
+      choices: [
+        { title: "Forbidden Pact: Sacrifice 1 card → 1 « Blessed Curse » Relic", sub: "Trade 1 random non-Curse card for a massive Relic with a drawback (or +12 Max HP if full)." },
+        { title: "Stolen Technique (-8 HP): Gain 1 upgraded (+) card from ANOTHER Shinobi", sub: "Add an upgraded cross-class technique into your deck!" },
+        { title: "Refuse the deal and flee (+10 Luck)", sub: "Avoid corruption." }
+      ]
+    },
+    rl_gai_dojo: {
+      arc: "Clearing of Youth · Dojo",
+      title: "Might Guy's Dojo",
+      desc: "\"THE SPRINGTIME OF YOUTH NEVER FADES!\" Guy challenges you to brutal on-the-spot training.",
+      choices: [
+        { title: "500 Handstand Laps Challenge (-10 HP → +2 Taijutsu DMG all run)", sub: "Permanent bonus applied at the start of every combat for the rest of the run." },
+        { title: "Taijutsu Metamorphosis: Transform up to 2 Shinobi Strikes into Leaf Hurricane", sub: "Replace your basic strikes with Taijutsu finishers." },
+        { title: "Stretch with Guy Sensei (+14 HP)", sub: "Recover vitality with zero risk." }
+      ]
+    },
+    rl_scroll_forge: {
+      arc: "Secret Workshop · Calligraphy",
+      title: "Scroll Forge",
+      desc: "An Uzumaki calligrapher can duplicate your favorite technique with its engraved seal, or condense a weak card into a tactical scroll.",
+      choices: [
+        { title: "Duplicate your best technique (-8 HP · keeps Seal & +)", sub: "Copies the highest-rarity (or sealed) card in your deck." },
+        { title: "Condense 1 basic card → 1 Tactical Scroll + 25 Ryō", sub: "Remove a common card from your deck for a consumable and Ryō." },
+        { title: "Study the inks (+10 Luck)", sub: "Improves the quality of your future rewards." }
+      ]
+    },
+    rl_deserter_merchant: {
+      arc: "Secluded Crossroads · Contraband",
+      title: "Rogue Merchant Ambush",
+      desc: "A hooded peddler offers rare techniques at half price… but you spot a scratched headband hidden beneath his cloak.",
+      choices: [
+        { title: "Buy his contraband (25 Ryō → 1 Rare+ card & 1 Scroll)", sub: "A great bargain if you have at least 25 Ryō." },
+        { title: "⚔️ Unmask him! (Surprise Elite Fight → Relic + 45 Ryō)", sub: "Fight the rogue ninja immediately and seize all his loot." },
+        { title: "Walk away cautiously (+8 HP)", sub: "Avoid an unnecessary ambush." }
+      ]
+    }
+  },
+
+  // 8C. Room Mutators (5)
+  MUTATORS_EN: {
+    mist_nami: {
+      name: "Mist of Nami",
+      shortLabel: "🌫️ Mist (+15 Ryō)",
+      desc: "Enemy camouflaged on Turn 1 (+6 initial Block), but awards +15 bonus Ryō on victory."
+    },
+    chakra_vein: {
+      name: "Chakra Vein",
+      shortLabel: "🔵 Vein (+1 Chakra T1)",
+      desc: "+1 Chakra on Turn 1 for you (enemy starts with +4 Block)."
+    },
+    training_arena: {
+      name: "Training Arena",
+      shortLabel: "🥋 Taijutsu +2",
+      desc: "Open ground: all your Taijutsu techniques gain +2 damage this combat."
+    },
+    bounty_hunter: {
+      name: "Hunter's Bounty",
+      shortLabel: "💰 Bounty (+20 Ryō)",
+      desc: "Reinforced enemy (+18% HP), but awards +20 bonus Ryō."
+    },
+    shadow_echo: {
+      name: "Shadow Echo",
+      shortLabel: "👥 +1 Start Clone",
+      desc: "Start combat with +1 free active Clone."
+    }
+  },
+
+  // 8D. Hokage Missions (9)
+  MISSIONS_EN: {
+    m_blitz_d: { title: "Flash Infiltration", objectiveText: "Win the next combat in 4 turns or fewer.", rewardText: "Temp Buff (3 combats): +1 Chakra on Turn 1", buffLabel: "⚡ +1 Chakra T1" },
+    m_guard_d: { title: "Convoy Escort", objectiveText: "End the next combat with at least 12 Block.", rewardText: "Permanent: +8 Max HP & +8 HP" },
+    m_clones_c: { title: "Diversion Maneuver", objectiveText: "Summon at least 4 Clones during the next combat.", rewardText: "Temp Buff (2 combats): Start with 2 active Clones", buffLabel: "👥 +2 Start Clones" },
+    m_untouched_b: { title: "Impenetrable Guard", objectiveText: "End the next combat with at least 75% of your Max HP.", rewardText: "Temp Buff (3 combats): +4 damage on all Attacks", buffLabel: "🔥 +4 Damage" },
+    m_flawless_a: { title: "Rank-A Mission · Leaf Elite", objectiveText: "Defeat your next opponent in 3 turns or fewer.", rewardText: "Permanent: +15 Luck & +35 Ryō" },
+    m_weights_c: { title: "Combat Weights", objectiveText: "Constraint: -1 Draw on Turn 1 of the next combat. Win the fight.", rewardText: "Permanent: Free upgrade (+) on 1 deck card (+30 Ryō if all +)" },
+    m_bounty_b: { title: "Bounty Hunter", objectiveText: "Constraint: Next enemy has +25% HP. Defeat them to claim the bounty.", rewardText: "Permanent: +55 Ryō & 1 Tactical Scroll" },
+    m_no_net_a: { title: "No Safety Net", objectiveText: "Win the next combat without ever exceeding 8 Block.", rewardText: "Reward: 1 free Fūinjutsu Seal engraving!" },
+    m_honor_s: { title: "Duel of Honor · Rank S", objectiveText: "Win the next combat without playing any 0-Cost cards.", rewardText: "Reward: 1 free Rare Relic (+60 Ryō if slots full)" }
+  },
+
+  // 8E. Tactical Scrolls (5) & Relic Evolutions (3)
+  SCROLLS_EN: {
+    scroll_soldier_pill: { name: "Concentrated Soldier Pill", desc: "[Single-use · 0 Chakra] Instantly gain +2 Chakra this turn and draw 1 card." },
+    scroll_gamabunta: { name: "Scroll: Gamabunta Crush", desc: "[Single-use · 0 Chakra] Temporary summon: deal 20 Piercing damage to target." },
+    scroll_tsunade_salve: { name: "Tsunade's Medical Salve", desc: "[Single-use · 0 Chakra] Heal +15 HP and Exhaust all Curses in your hand." },
+    scroll_sand_armor: { name: "Sand Armor Scroll", desc: "[Single-use · 0 Chakra] Instantly gain +16 Block." },
+    scroll_shadow_army: { name: "Forbidden Scroll: Multi Shadow Clone", desc: "[Single-use · 0 Chakra] Immediately summon +3 active Clones." }
+  },
+
+  RELIC_EVOS_EN: {
+    rouleau: { evolvedName: "Three Sannin Scroll (Awakened)", evolvedDesc: "AWAKENED: +1 Chakra and draw +1 extra card on Turn 1 of every combat!" },
+    relic_griffe_kyubi: { evolvedName: "Four-Tails Cloak (Awakened)", evolvedDesc: "AWAKENED: +4 permanent damage on all Attacks and +3 HP after every combat!" },
+    bandeau: { evolvedName: "Hokage's Headband (Awakened)", evolvedDesc: "AWAKENED: Start every combat with +10 automatic Block." }
+  },
+
+  DUOS_FULL_EN: {
+    duo_naruto_gamakichi: { name: "Toad Bond (Naruto × Gamakichi)", desc: "+1 Block per active Clone at the end of each turn." },
+    duo_sasuke_kakashi: { name: "Sharingan Legacy (Sasuke × Kakashi)", desc: "Sharingan Anticipation cooldown reduced to 2 turns and +2 damage on Attack cards." },
+    duo_lee_sakura: { name: "Support of Youth (Lee × Sakura)", desc: "Automatically heal +4 HP after every combat victory." },
+    duo_tenten_shikamaru: { name: "Strategy & Arsenal (Tenten × Shikamaru)", desc: "First Weapon card played each turn grants +4 Block." }
+  },
+
   // 9. Exact UI String Map (Static HTML + Dynamic Modals + Story Mode)
   EXACT_EN: {
     "Paramètres du Jeu": "Game Settings",
@@ -377,6 +558,43 @@ const ShinobiI18N = {
     "Accepter": "Accept",
     "Décliner": "Decline",
     "Invoquer": "Summon",
+    "Techniques à vendre (achats illimités tant que tu as des Ryō)": "Techniques for Sale (unlimited purchases while you have Ryō)",
+    "Refuser toute mission (+10 Ryō)": "Decline all missions (+10 Ryō)",
+    "Signer la Mission sélectionnée →": "Sign Selected Mission →",
+    "Les inscriptions tracées par Kakashi pulsent sur les murs. Chaque pacte ici exige une contrepartie immédiate.": "Kakashi's inscriptions pulse across the walls. Every pact here demands an immediate price.",
+    "Quitter la salle sans toucher aux sceaux": "Leave the chamber without touching the seals",
+    "Quitter sans graver (+15 Ryō)": "Leave without engraving (+15 Ryō)",
+    "Quitter sans fusionner (+15 Ryō)": "Leave without fusing (+15 Ryō)",
+    "Fusionner les 2 techniques →": "Fuse Both Techniques →",
+    "Scelle une bénédiction de Résonance en Chaîne ou accepte un Pacte des Abysses (purifiable contre 55 Ryō chez le Marchand).": "Seal a Chain Resonance blessing or accept an Abyss Pact (purifiable for 55 Ryō at the Merchant).",
+    "Quitter l'autel": "Leave the Shrine",
+    "SECOND SOUFFLE !": "SECOND WIND!",
+    "+8 Bouclier · +1 Chakra": "+8 Block · +1 Chakra",
+    "Passer le tutoriel →": "Skip Tutorial →",
+    "Quitter le tutoriel": "Exit Tutorial",
+    "Réessayer": "Retry",
+    "Commencer le Pays des Vagues →": "Start Land of Waves →",
+    "Iruka est blessé. Mizuki veut le parchemin : protège ton maître !": "Iruka is wounded. Mizuki wants the scroll: protect your master!",
+    "Iruka reconnaît ta valeur. Tu es prêt pour ta première mission !": "Iruka acknowledges your strength. You are ready for your first mission!",
+    "Naruto est à terre. Réessaie ou passe directement à l’histoire.": "Naruto is down. Retry or jump straight into Story Mode.",
+    "1/3 · Clique sur Coup de Poing pour attaquer. Son coût en chakra est indiqué en haut.": "1/3 · Click Shinobi Strike to attack. Its Chakra cost is shown in the top corner.",
+    "2/3 · Mizuki annonce 6 dégâts. Joue Kawarimi pour obtenir 6 de bouclier.": "2/3 · Mizuki intends to deal 6 damage. Play Substitution Jutsu to gain 6 Block.",
+    "2/3 · Ton bouclier est prêt. Termine le tour pour laisser Mizuki attaquer.": "2/3 · Your Block is ready. End your turn to let Mizuki attack.",
+    "3/3 · À toi de riposter : joue Kage Bunshin pour créer deux clones.": "3/3 · Time to counterattack: play Shadow Clone Jutsu to summon two Clones.",
+    "À toi de jouer ! Les clones infligent chacun 3 dégâts à chaque fin de tour. Termine le combat.": "Your turn! Each Clone deals 3 damage at the end of every turn. Finish the fight!",
+    "Embranchement Tactique": "Tactical Fork",
+    "Carrefour de Nami no Kuni : choisis ton itinéraire vers le pont !": "Land of Waves Crossroads: choose your route to the bridge!",
+    "Carrefour de la Forêt : quelle équipe embusquer pour obtenir un parchemin ?": "Forest Crossroads: which squad will you ambush for a scroll?",
+    "Entraînement avant la finale : choisis ton maître !": "Pre-Finals Training: choose your mentor!",
+    "❄️ Affronter Haku (Élite · Relique)": "❄️ Challenge Haku (Elite · Relic)",
+    "🍜 Sentier caché · Maison de Tazuna (Campement)": "🍜 Hidden Trail · Tazuna's House (Campfire)",
+    "🎵 Équipe du Son (Parchemin Terre)": "🎵 Sound Squad (Earth Scroll)",
+    "🌧️ Équipe de la Pluie (Parchemin Ciel)": "🌧️ Rain Squad (Heaven Scroll)",
+    "🥷 Jiraiya (Contrôle du Chakra)": "🥷 Jiraiya (Chakra Control)",
+    "🐸 Gamabunta (Garde de l'Invocateur)": "🐸 Gamabunta (Summoner's Guard)",
+    "Appuie sur ESPACE ou clique pour passer": "Press SPACE or click to skip",
+    "Port": "Harbor",
+    "Marais": "Swamp",
   },
 
   // 10. Ordered Regex Patterns for Dynamic Parameterized Strings
@@ -458,6 +676,29 @@ const ShinobiI18N = {
     [/\bRelique\b/g, "Relic"],
     [/\bSceau\b/g, "Seal"],
     [/\bSceaux\b/g, "Seals"],
+    [/^64 Paumes · 4 × 4 dégâts ; inflige 16 dégâts ce tour pour interrompre$/, "64 Palms · 4×4 DMG; deal 16 DMG this turn to interrupt"],
+    [/^Tombeau du désert · 16 dégâts ; interruption à 16$/, "Sand Coffin · 16 DMG; interrupt at 16"],
+    [/^Tempête de sable · 4 × 5 dégâts ; interruption à 20$/, "Sandstorm · 4×5 DMG; interrupt at 20"],
+    [/^Assaut final · 22 dégâts ; inflige 18 dégâts ce tour pour l’interrompre$/, "Final Assault · 22 DMG; deal 18 DMG to interrupt"],
+    [/^Assaut · 20 dégâts ; inflige 18 dégâts ce tour pour l’interrompre$/, "Assault · 20 DMG; deal 18 DMG to interrupt"],
+    [/^Jūken · 8 dégâts ; prochain tour : −1 chakra$/, "Gentle Fist · 8 DMG; next turn: -1 Chakra"],
+    [/^Déferlement · 14 bouclier et dissipe les clones$/, "Surge · 14 Block & dispels Clones"],
+    [/^Protège son allié · 8 bouclier \(\+5 PV soin\)$/, "Protects ally · 8 Block (+5 HP heal)"],
+    [/^Piège à Fil · 6 bouclier \(4e\+ carte = -4 PV\)$/, "Wire Trap · 6 Block (4th+ card = -4 HP)"],
+    [/^Armure de sable · (\d+) bouclier$/, "Sand Armor · $1 Block"],
+    [/^Vague de sable · (\d+) dégâts$/, "Sand Wave · $1 DMG"],
+    [/^Griffe de Shukaku · (\d+) dégâts$/, "Shukaku Claw · $1 DMG"],
+    [/^Genjutsu · (\d+) doubles protecteurs$/, "Genjutsu · $1 Illusion Decoys"],
+    [/^Résonance · prochaine protection −4$/, "Resonance · next Block -4"],
+    [/^Constriction · 6 dégâts, prochaine pioche −1$/, "Constriction · 6 DMG, next draw -1"],
+    [/^Souffle · 11 dégâts, détruit les clones$/, "Blast · 11 DMG, destroys Clones"],
+    [/^Clochettes · ajoute une Distraction$/, "Bells · adds a Distraction Curse"],
+    [/^Pression meurtrière · Distraction$/, "Killing Intent · adds Distraction"],
+    [/^Couvre Kiba · 6 bouclier à son allié$/, "Covers Kiba · +6 Block to ally"],
+    [/^🔥 SECOND SOUFFLE \(≤35% (PV|HP) · 1×\/combat\) ! Acculé, (.+) gagne \+8 (Bouclier|Block) et \+1 Chakra !$/, "🔥 SECOND WIND (≤35% HP · 1×/combat)! Cornered, $2 gains +8 Block and +1 Chakra!"],
+    [/\bbouclier\b/g, "Block"],
+    [/\bclones\b/g, "Clones"],
+    [/\bsoin\b/g, "heal"],,
   ],
 
   init() {
@@ -596,13 +837,99 @@ const ShinobiI18N = {
       });
     }
 
+    // Localize ALL Roguelike & Story Events (title, arc, desc, choices)
+    const patchEventsList = (list) => {
+      if (!Array.isArray(list)) return;
+      list.forEach(ev => {
+        if (!ev || !ev.id) return;
+        const tr = this.EVENTS_EN[ev.id];
+        if (!tr) return;
+        if (tr.arc) ev.arc = tr.arc;
+        if (tr.title) ev.title = tr.title;
+        if (tr.desc) ev.desc = tr.desc;
+        if (Array.isArray(ev.choices) && Array.isArray(tr.choices)) {
+          ev.choices.forEach((ch, idx) => {
+            if (tr.choices[idx]) {
+              if (tr.choices[idx].title) ch.title = tr.choices[idx].title;
+              if (tr.choices[idx].sub) ch.sub = tr.choices[idx].sub;
+            }
+          });
+        }
+      });
+    };
+    if (typeof ROGUELIKE_EXCLUSIVE_EVENTS !== "undefined") patchEventsList(ROGUELIKE_EXCLUSIVE_EVENTS);
+    if (typeof STORY_EVENTS_POOL !== "undefined") patchEventsList(STORY_EVENTS_POOL);
+
+    // Localize Room Mutators
+    if (typeof ROOM_MUTATORS !== "undefined" && Array.isArray(ROOM_MUTATORS)) {
+      ROOM_MUTATORS.forEach(rm => {
+        const tr = this.MUTATORS_EN[rm.id];
+        if (tr) {
+          rm.name = tr.name;
+          rm.shortLabel = tr.shortLabel;
+          rm.desc = tr.desc;
+        }
+      });
+    }
+
+    // Localize Hokage Missions
+    if (typeof HOKAGE_MISSIONS_POOL !== "undefined" && Array.isArray(HOKAGE_MISSIONS_POOL)) {
+      HOKAGE_MISSIONS_POOL.forEach(m => {
+        const tr = this.MISSIONS_EN[m.id];
+        if (tr) {
+          m.title = tr.title;
+          m.objectiveText = tr.objectiveText;
+          m.rewardText = tr.rewardText;
+          if (m.buff && tr.buffLabel) m.buff.label = tr.buffLabel;
+        }
+      });
+    }
+
+    // Localize Tactical Scrolls
+    if (typeof TACTICAL_SCROLLS_POOL !== "undefined" && Array.isArray(TACTICAL_SCROLLS_POOL)) {
+      TACTICAL_SCROLLS_POOL.forEach(sc => {
+        const tr = this.SCROLLS_EN[sc.id];
+        if (tr) { sc.name = tr.name; sc.desc = tr.desc; }
+      });
+    }
+
+    // Localize Relic Evolutions
+    if (typeof RELIC_EVOLUTIONS !== "undefined" && RELIC_EVOLUTIONS) {
+      Object.keys(this.RELIC_EVOS_EN).forEach(k => {
+        if (RELIC_EVOLUTIONS[k]) {
+          RELIC_EVOLUTIONS[k].evolvedName = this.RELIC_EVOS_EN[k].evolvedName;
+          RELIC_EVOLUTIONS[k].evolvedDesc = this.RELIC_EVOS_EN[k].evolvedDesc;
+        }
+      });
+    }
+
+    // Localize Duo Synergies (name + desc)
+    if (typeof DUO_SYNERGIES !== "undefined" && Array.isArray(DUO_SYNERGIES)) {
+      DUO_SYNERGIES.forEach(d => {
+        const tr = this.DUOS_FULL_EN[d.id];
+        if (tr) { d.name = tr.name; d.desc = tr.desc; }
+      });
+    }
+
+    // Localize STAGES (names, titles, objectives, enemy patterns/intents)
     if (typeof STAGES !== "undefined" && Array.isArray(STAGES)) {
+      const patchPattern = (pat) => {
+        if (!Array.isArray(pat)) return;
+        pat.forEach(mv => { if (mv && mv.intent) mv.intent = this.tStr(mv.intent); });
+      };
       STAGES.forEach(st => {
         if (st.title) st.title = this.tStr(st.title);
         if (st.objective) st.objective = this.tStr(st.objective);
         if (st.name) st.name = this.tStr(st.name);
+        patchPattern(st.pattern);
+        patchPattern(st.secondPattern);
+        patchPattern(st.phase2Pattern);
         if (Array.isArray(st.members)) {
-          st.members.forEach(m => { if (m.name) m.name = this.tStr(m.name); });
+          st.members.forEach(m => {
+            if (m.name) m.name = this.tStr(m.name);
+            patchPattern(m.pattern);
+            patchPattern(m.secondPattern);
+          });
         }
       });
     }
