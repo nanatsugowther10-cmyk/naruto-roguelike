@@ -1047,6 +1047,13 @@ function renderClones() {
       <span class="clone-dmg-preview">⚔️ ${totalCloneDmg}</span>
     </div>
   `;
+  if (typeof Forest !== "undefined" && Forest.inDuoArena() && count >= 2) {
+    const echo = document.createElement("img");
+    echo.className = "duo-clone-echo";
+    echo.alt = "";
+    resolveImgSrc(echo, cloneSprite);
+    container.appendChild(echo);
+  }
   const img = container.querySelector("img.clone-spectral-img");
   if (img) resolveImgSrc(img, cloneSprite);
 }
@@ -1098,7 +1105,8 @@ function loadStage(index) {
   JuiceFX.reset();
 
   const overlay = document.getElementById("overlay");
-  if (overlay && overlay.classList) overlay.classList.remove("reward-overlay");
+  if (overlay && overlay.classList) overlay.classList.remove("reward-overlay", "duel-result", "duel-finale");
+  document.querySelector(".duo-barrage")?.remove();
 
   currentStageIndex = index;
   storyPhase = "combat";
@@ -1221,6 +1229,7 @@ function loadStage(index) {
   if (enemyImg && stage.sprite) resolveImgSrc(enemyImg, stage.sprite);
 
   prioritizeInnateCardsInDeck();
+  if (typeof Forest !== "undefined" && Forest.practice) Forest.prepareDuelHand();
   drawCards(getTurnDrawCount(true));
   saveGame(true);
   if (state.player.shield > (state.player.maxShieldThisCombat || 0)) {
@@ -1276,6 +1285,9 @@ function dealDamageToEnemy(amt, piercing = false, opts = {}) {
 
   if (directHpDmg > 0) {
     state.enemy.hp = Math.max(0, state.enemy.hp - directHpDmg);
+    if (typeof Forest !== "undefined" && Forest.practice && state.enemy.hp === 0 && !Forest.firstKnockout) {
+      Forest.firstKnockout = state.enemy.name;
+    }
     spawnFloatingText("enemy-box", `-${directHpDmg}`, "damage");
     EventBus.emit("combat:hit", { targetBoxId: "enemy-box", amount: directHpDmg });
     triggerHitFeedback("enemy-box", directHpDmg);
@@ -1283,7 +1295,7 @@ function dealDamageToEnemy(amt, piercing = false, opts = {}) {
       const srcName = (state && state._lastPlayedCard && state._lastPlayedCard.name) ? state._lastPlayedCard.name : "Technique";
       RoguelikeMode.recordDamageDealt(directHpDmg, srcName);
     }
-    if (directHpDmg >= 25 && typeof ShinobiAchievements !== "undefined") {
+    if (directHpDmg >= 25 && !(typeof Forest !== "undefined" && Forest.practice) && typeof ShinobiAchievements !== "undefined") {
       ShinobiAchievements.unlock("ach_heavy_hit");
     }
   }
@@ -1566,6 +1578,11 @@ function checkPlayerDeath() {
     isGameOver = true;
     TimerManager.clearAll();
     state.player.hp = 0;
+    if (typeof Forest !== "undefined" && Forest.practice) {
+      updateUI();
+      Forest.finishDuel(false);
+      return true;
+    }
     clearSave();
     updateUI();
 
@@ -1643,6 +1660,7 @@ function playCard(idx, opts = {}) {
 
   const isForestActive = typeof Forest !== "undefined" && Forest.active && Forest.active();
   if (isForestActive) Forest.ensureTarget();
+  const duoBarrage = card.id === "rendan" && state.player.clones > 0 && isForestActive && Forest.inDuoArena();
 
   // Zone Limbo (anti-auto-repioche & conservation stricte des cartes pendant la résolution)
   const playedCard = isEcho ? card : state.hand.splice(idx, 1)[0];
@@ -1716,6 +1734,8 @@ function playCard(idx, opts = {}) {
   if (card.isCurse) {
     AudioEngine.play("block");
     document.getElementById("log").innerText = `${card.name} a été retirée de ta main.`;
+  } else if (duoBarrage) {
+    AudioEngine.play("clone");
   } else if (cid.includes("chidori") || cid.includes("sharingan") || cid.includes("raikiri")) {
     AudioEngine.play("break");
     triggerRush("naruto-box", true);
@@ -1968,10 +1988,10 @@ function playCard(idx, opts = {}) {
     triggerSpriteAnim("#naruto-img", "hero-lunge-right", 240);
     if (card.element === "katon") spawnVFX("katon", "enemy-box");
     else if (card.element === "raiton") spawnVFX("raiton", "enemy-box");
-    else if ((card.id || "").includes("rasengan") || card.id === "rendan") spawnVFX("rasengan", "enemy-box");
+    else if ((card.id || "").includes("rasengan") || (card.id === "rendan" && !duoBarrage)) spawnVFX("rasengan", "enemy-box");
     else if (card.type === "objet" || card.id === "fuma" || card.id === "feinte_kunai") spawnVFX("fuma", "enemy-box");
     else if (card.type === "taijutsu") spawnVFX("taijutsu", "enemy-box");
-    else spawnVFX("slash", "enemy-box");
+    else if (!duoBarrage) spawnVFX("slash", "enemy-box");
 
     const overheatAtkBonus = state.player.overheatBonus || 0;
     if (overheatAtkBonus > 0) {
@@ -2022,7 +2042,12 @@ function playCard(idx, opts = {}) {
       }
       spawnFloatingText("enemy-box", `💥 ${hitCount}×${dmg} !`, "damage");
     } else {
+      const hpBefore = state.enemy.hp;
+      const shieldBefore = state.enemy.shield || 0;
       dealDamageToEnemy(dmg, !!card.piercing);
+      if (duoBarrage) {
+        Forest.paintBarrage(Forest.target, state.player.clones, hpBefore - state.enemy.hp, shieldBefore - (state.enemy.shield || 0));
+      }
       if (markConsumed) spawnFloatingText("enemy-box", "👁️ Marque +50% !", "heal");
       if (card.spawnSenbonsPerTarget) {
         const senbonBase = CARDS_POOL.find(c => c.id === "tenten_senbons") || { id: "tenten_senbons", name: "Lancer de Senbons", cost: 0, dmg: 4, piercing: true, type: "objet", icon: "📍", desc: "4 dégâts directs perçant le bouclier." };
@@ -2483,6 +2508,9 @@ function renderHand() {
     el.onclick = () => playCard(i);
 
     const preview = computeCardPreviewStats(card);
+    if (card.id === "rendan" && state.player.clones > 0 && typeof Forest !== "undefined" && Forest.inDuoArena()) {
+      el.classList.add("duo-rendan-ready");
+    }
     const displayCost = preview.effectiveCost;
     const dynamicDesc = formatDynamicCardDesc(card, preview);
 
@@ -3004,7 +3032,7 @@ function restoreCombat(snapshot) {
 
 let restoringStory = false;
 function saveGame(exact = false) {
-  if (restoringStory || storyPhase === "run_summary" || isGameOver || (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active)) return;
+  if ((typeof Forest !== "undefined" && Forest.practice) || restoringStory || storyPhase === "run_summary" || isGameOver || (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active)) return;
   const saveData = {
     version: 2,
     storyPhase,
@@ -3115,7 +3143,7 @@ function startNewGamePrompt() {
   MizukiTutorial.open();
 }
 
-function initNewGame() {
+function initNewGame(firstStage = 0) {
   state.storyRoute = [];
   state.nextCombatShield = 0;
   state.limbo = null;
@@ -3153,13 +3181,14 @@ function initNewGame() {
   const narutoImg = document.getElementById("naruto-img");
   if (narutoImg) resolveImgSrc(narutoImg, "naruto.png");
 
-  loadStage(0);
+  loadStage(firstStage);
 }
 
 // ==========================================
 // 13. PARAMÈTRES / OPTIONS
 // ==========================================
 function canSaveFromOptions() {
+  if (typeof Forest !== "undefined" && Forest.practice) return false;
   if (["run_summary", "run_setup"].includes(storyPhase) || (typeof EventEngine !== "undefined" && EventEngine.active)) return false;
   if (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active &&
       !["combat", "roguelike_map"].includes(storyPhase)) return false;
@@ -3189,6 +3218,11 @@ function saveFromOptions() {
 }
 
 function returnToMainMenu() {
+  if (typeof Forest !== "undefined" && Forest.practice) {
+    TimerManager.clearAll();
+    location.reload();
+    return;
+  }
   if (typeof MizukiTutorial !== "undefined" && MizukiTutorial.active) {
     MizukiTutorial.leave(false);
     closeSettingsModal();
@@ -3491,6 +3525,7 @@ document.addEventListener("keydown", (e) => {
   const code = e.code;
 
   if (code === map.endTurn) {
+    if (code === "Space" && tag === "button" && typeof Forest !== "undefined" && Forest.inDuoArena()) return;
     e.preventDefault();
     if (typeof endTurn === "function") endTurn();
     return;

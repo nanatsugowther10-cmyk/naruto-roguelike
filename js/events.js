@@ -232,7 +232,7 @@ loadStage = function(index) {
 
 // Réinitialise les événements vus lors d'une nouvelle partie
 const _baseInitNewGameForEvents = initNewGame;
-initNewGame = function() {
+initNewGame = function(firstStage) {
   EventEngine.reset();
-  _baseInitNewGameForEvents();
+  _baseInitNewGameForEvents(firstStage);
 };

@@ -1,0 +1,335 @@
+/* Kiba and Akamaru share the same ground plane as the player. */
+body.bg-exam.duo-arena {
+  background-image: linear-gradient(180deg, #12162085 0%, transparent 36%, #1a111316 66%, #090b12ed 100%),
+    url("assets/backgrounds/bg_exam.jpg");
+}
+
+.duel-practice #node-map,
+.duel-practice #relics-bar {
+  visibility: hidden;
+}
+
+.duel-menu-btn small {
+  color: #e4d7c6;
+  font: 600 max(11px, calc(14px * var(--u))) system-ui, sans-serif;
+  letter-spacing: 0.04em;
+}
+
+.duo-arena.forest-combat #combat-zone {
+  --arena-sprite: calc(370px * var(--u) * var(--sprite-user-scale, 1));
+  justify-content: center !important;
+  align-items: flex-end;
+  gap: calc(230px * var(--u));
+  padding: 0 calc(100px * var(--u)) calc(42px * var(--u)) !important;
+}
+
+.duo-arena #naruto-box {
+  flex: 0 0 calc(300px * var(--u));
+}
+
+.duo-arena #naruto-box .sprite-container {
+  width: 100%;
+  height: var(--arena-sprite);
+}
+
+.duo-arena #naruto-box .fighter-sprite {
+  height: var(--arena-sprite) !important;
+}
+
+.duo-arena.forest-combat #enemy-box {
+  flex: 0 0 calc(590px * var(--u)) !important;
+  margin-left: 0 !important;
+}
+
+.duo-arena #forest-targets {
+  gap: calc(14px * var(--u));
+}
+
+.duo-arena #forest-targets > .duo-objective {
+  top: auto;
+  bottom: calc(-33px * var(--u));
+  left: 50%;
+  z-index: 8;
+  width: max-content;
+  max-width: min(calc(880px * var(--u)), 83vw);
+  padding: 0.38em 0.9em;
+  font: 600 max(10px, calc(16px * var(--u))) system-ui, sans-serif;
+  border-radius: 6px;
+  color: #f9e3bc;
+  background: #161924ed;
+  border: 1px solid #ffe2aa45;
+  text-align: center;
+}
+
+.duo-arena #forest-targets .forest-target.ft-sts2-card {
+  position: relative;
+  flex: 0 0 calc(290px * var(--u));
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  gap: 0;
+  transform: none;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.duo-arena #forest-targets .forest-target.ft-sts2-card:hover:not(:disabled),
+.duo-arena #forest-targets .forest-target.ft-sts2-card[aria-pressed="true"] {
+  transform: none;
+  box-shadow: none;
+}
+
+.duo-arena #forest-targets .ft-top-float {
+  position: absolute;
+  bottom: calc(var(--arena-sprite) + 77px * var(--u));
+  z-index: 5;
+  align-self: center;
+  inset-inline: auto;
+  width: max-content;
+}
+
+.duo-arena #forest-targets [data-duo-index="1"] .ft-top-float {
+  bottom: calc(var(--arena-sprite) * 0.38 + 77px * var(--u));
+}
+
+.duo-arena #forest-targets .ft-card-head {
+  justify-content: center;
+}
+
+.duo-arena .duo-partner-bonus {
+  padding-left: 0.42em;
+  margin-left: 0.35em;
+  border-left: 1px solid #ffc67b66;
+  color: #ffc784;
+  font-size: 0.7em;
+}
+
+.duo-arena #forest-targets .forest-target .enemy-art-frame {
+  position: relative;
+  display: grid;
+  place-items: end center;
+  min-height: var(--arena-sprite) !important;
+  padding: 0;
+  overflow: visible;
+}
+
+.duo-arena #forest-targets .forest-target .enemy-art-frame::before,
+.duo-arena #naruto-box .sprite-container::before {
+  content: "";
+  position: absolute;
+  width: 67%;
+  height: calc(33px * var(--u));
+  bottom: calc(-2px * var(--u));
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #1c0c07b5, transparent 72%);
+  pointer-events: none;
+}
+
+.duo-arena #forest-targets .forest-target .enemy-portrait {
+  width: 100% !important;
+  height: var(--arena-sprite) !important;
+  object-fit: contain;
+  object-position: center bottom !important;
+}
+
+.duo-arena #forest-targets .forest-target img.enemy-portrait-small {
+  width: 58% !important;
+  height: calc(var(--arena-sprite) * 0.38) !important;
+}
+
+.duo-arena #forest-targets .forest-target[data-duo-index="1"] .enemy-art-frame::before {
+  width: 53%;
+}
+
+.duo-arena #forest-targets .forest-target[aria-pressed="true"] .enemy-art-frame::after,
+.duo-arena #forest-targets .forest-target:focus-visible .enemy-art-frame::after {
+  content: "";
+  position: absolute;
+  inset: auto auto calc(-4px * var(--u)) 50%;
+  width: 65%;
+  height: calc(31px * var(--u));
+  transform: translateX(-50%);
+  border: max(1px, calc(2px * var(--u))) solid #ffce76;
+  border-radius: 50%;
+  background: #ffa9532b;
+  box-shadow: 0 0 calc(22px * var(--u)) #ffad3970, inset 0 0 calc(14px * var(--u)) #ffc06262;
+  pointer-events: none;
+}
+
+.duo-arena #forest-targets .forest-target[data-duo-index="1"] .enemy-art-frame::after {
+  width: 54%;
+}
+
+.duo-arena #forest-targets .ft-card-foot,
+.duo-arena #naruto-box .status-panel {
+  box-sizing: border-box;
+  width: 82%;
+  height: calc(72px * var(--u));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-self: center;
+  margin-top: calc(7px * var(--u));
+  padding: calc(7px * var(--u));
+  border-radius: 7px;
+  border: 1px solid #f6cca254;
+  background: #111623ea;
+}
+
+.duo-arena #naruto-box .status-panel .fighter-name {
+  font-size: max(11px, calc(17px * var(--u)));
+  margin: 0;
+}
+
+.duo-arena #forest-targets .ft-hp-txt {
+  min-width: max-content;
+}
+
+.duo-arena #forest-targets .ft-pill:not([class*="has-"]) {
+  display: none;
+}
+
+.duo-arena #hand .duo-rendan-ready {
+  outline: 2px solid #ffd080;
+  box-shadow: 0 0 24px #ff9a4a8f;
+}
+
+.duo-barrage {
+  position: absolute;
+  width: 0;
+  height: 0;
+  z-index: 46;
+  pointer-events: none;
+}
+
+.duo-barrage-clone {
+  position: absolute;
+  width: calc(230px * var(--u));
+  height: calc(240px * var(--u));
+  object-fit: contain;
+  margin: calc(-120px * var(--u)) 0 0 calc(-115px * var(--u));
+  opacity: 0;
+  filter: brightness(1.16) drop-shadow(0 0 11px #ffd486);
+  animation: barrage-clone 400ms calc(var(--echo-index) * 58ms) cubic-bezier(.36,.03,.24,1) both;
+}
+
+@keyframes barrage-clone {
+  0% { opacity: 0; transform: translate(var(--barrage-distance), calc(var(--echo-index) * -19px * var(--u))) scale(0.82); }
+  26% { opacity: 0.78; }
+  76% { opacity: 0.78; transform: translate(calc(-56px * var(--u)), calc(var(--echo-index) * -25px * var(--u))) scale(1.05); }
+  100% { opacity: 0; transform: translate(calc(10px * var(--u)), 0) scale(1.16); }
+}
+
+.duo-barrage-impact {
+  position: absolute;
+  inset: -50px auto auto -52px;
+  width: 104px;
+  height: 100px;
+  border: 2px solid #fff3bd;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #fff5d5a8, #f4983d32 52%, transparent 70%);
+  box-shadow: 0 0 32px #ffbb6670;
+  animation: barrage-impact 370ms 230ms ease-out both;
+}
+
+@keyframes barrage-impact {
+  0% { opacity: 0; transform: scale(0.55); }
+  24% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.7); }
+}
+
+.duo-barrage-caption {
+  position: absolute;
+  left: 0;
+  bottom: calc(52px * var(--u));
+  white-space: nowrap;
+  padding: 0.4em 0.7em;
+  background: #1d1725;
+  color: #ffe1ab;
+  border: 1px solid #e8ad61;
+  border-radius: 6px;
+  font: 800 max(13px, calc(25px * var(--u))) var(--f-title);
+  transform: translateX(-50%);
+  animation: barrage-caption 820ms 115ms both;
+}
+
+@keyframes barrage-caption {
+  0%, 100% { opacity: 0; }
+  16%, 74% { opacity: 1; }
+}
+
+#overlay.duel-result .modal-box {
+  border-color: #d6a46191;
+  background: linear-gradient(150deg, #2b211bf7, #101623fa 72%);
+}
+
+#overlay.duel-result #rewards-picker {
+  justify-content: center;
+}
+
+.reduce-motion .duo-barrage-clone,
+.reduce-motion .duo-barrage-impact { display: none; }
+.reduce-motion .duo-barrage-caption { animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .duo-arena .clone-spectral-unit,
+  .duo-barrage-caption { animation: none; }
+  .duo-barrage-clone,
+  .duo-barrage-impact { display: none; }
+}
+
+#main-menu #menu-root-view .duel-menu-btn {
+  display: grid;
+  gap: 2px;
+  text-align: left;
+  padding-block: calc(12px * var(--u)) !important;
+  background: linear-gradient(120deg, #674128f5, #252536f5 75%) !important;
+  color: #ffe2ae !important;
+}
+
+#main-menu #menu-root-view .duel-menu-btn:hover:not(:disabled) {
+  background: linear-gradient(120deg, #815439f5, #303045f5 75%) !important;
+}
+
+.duel-result-note {
+  flex: 0 0 100%;
+  color: #f3d9b8;
+  text-align: center;
+}
+.duo-arena #naruto-box #clones-container {
+  z-index: 0;
+  bottom: calc(3px * var(--u));
+  left: calc(-85px * var(--u));
+}
+
+.duo-arena #naruto-img {
+  position: relative;
+  z-index: 1;
+}
+
+.duo-arena .duo-clone-echo {
+  position: absolute;
+  width: calc(124px * var(--u));
+  height: calc(157px * var(--u));
+  bottom: calc(10px * var(--u));
+  left: calc(-60px * var(--u));
+  object-fit: contain;
+  opacity: 0.46;
+  filter: drop-shadow(0 0 7px #8ee4ff);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #overlay.duel-finale {
+    animation: duel-result-reveal 200ms 440ms ease-out both;
+  }
+}
+
+@keyframes duel-result-reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

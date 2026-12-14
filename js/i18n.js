@@ -421,6 +421,22 @@ const ShinobiI18N = {
 
   // 10. Exact String Map (Static HTML + Modals + Buttons + Tags + Glossary + Keybinds)
   EXACT_EN: {
+    "Duel d’entraînement": "Practice Duel",
+    "Duel remporté": "Duel Won",
+    "Duel perdu": "Duel Lost",
+    "Kiba a cédé. Akamaru quitte l’arène avec lui.": "Kiba yielded. Akamaru leaves the arena with him.",
+    "Bats Kiba pour finir le duel. Vise Akamaru d’abord pour affaiblir leurs attaques.": "Defeat Kiba to win. Target Akamaru first to weaken the duo.",
+    "Tour atteint": "Turn Reached",
+    "PV restants": "HP Remaining",
+    "Première cible vaincue": "First Target Defeated",
+    "Rejouer le duel": "Retry Duel",
+    "Vise Akamaru pour affaiblir Kiba, ou concentre tes attaques sur Kiba.": "Target Akamaru to weaken Kiba, or focus your attacks on Kiba.",
+    "Akamaru est hors combat. Kiba a perdu son bonus de duo.": "Akamaru is down. Kiba has lost his partner bonus.",
+    "Kiba est hors combat. Termine le duel contre Akamaru.": "Kiba is down. Finish the duel against Akamaru.",
+    "Bloqué": "Blocked",
+    "Bouclier": "Block",
+    "PV": "HP",
+
     "Mode Histoire": "Story Mode",
     "Ennemi": "Enemy",
     "Ryō disponibles pour le Marchand et la Forge": "Ryō available at the Merchant and Forge",
@@ -688,6 +704,7 @@ const ShinobiI18N = {
     "🔒 Arrière": "🔒 Backline",
     "Hors combat": "Defeated",
     "Bloqué": "Blocked",
+    "Bouclier": "Block",
     "Relique : Aucune": "Relic: None",
     "À toi de jouer, Naruto !": "Your turn, Naruto!",
     "Pas assez de Chakra !": "Not enough Chakra!",
@@ -1128,7 +1145,7 @@ const ShinobiI18N = {
     const clean = newLang === "fr" ? "fr" : "en";
     if (clean === this.lang) return;
     if (document.getElementById("main-menu")?.style.display === "none" && !isGameOver &&
-        !MizukiTutorial.active && !saveFromOptions()) {
+        !MizukiTutorial.active && !Forest.practice && !saveFromOptions()) {
       document.getElementById("lang-select").value = this.lang;
       return;
     }

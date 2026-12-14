@@ -111,6 +111,102 @@ if (typeof CARDS_POOL !== 'undefined') {
 
 const Forest = {
   enemies: [], target: 0, turns: 0, turnDamage: 0, trainingChakra: 0, trainingBlocked: 0, completed: false,
+  practice: false,
+  firstKnockout: null,
+
+  wonFight() {
+    return this.practice ? this.enemies[0]?.hp === 0 : this.alive().length === 0;
+  },
+
+  inDuoArena() {
+    return currentStageIndex === 10 && !(typeof RoguelikeMode !== 'undefined' && RoguelikeMode.active);
+  },
+  startDuel() {
+    if (!assetsReady || window.__VIEWPORT_PAUSED__) return;
+    this.practice = true;
+    document.getElementById('overlay').style.display = 'none';
+    document.getElementById('main-menu').style.display = 'none';
+    AudioEngine.init();
+    RunRNG.init('KIBA-DUEL');
+    initNewGame(10);
+  },
+  prepareDuelHand() {
+    // Draw these four cards first. The remaining draws still use the seeded deck.
+    for (const id of ['kawarimi', 'poing', 'rendan', 'kage_bunshin']) {
+      const index = state.deck.findIndex(card => card.id === id);
+      if (index >= 0) state.deck.push(state.deck.splice(index, 1)[0]);
+    }
+  },
+  finishDuel(won) {
+    const overlay = document.getElementById('overlay');
+    const picker = document.getElementById('rewards-picker');
+    overlay.classList.add('duel-result');
+    overlay.classList.toggle('duel-finale', won && !!document.querySelector('#combat-zone .duo-barrage'));
+    overlay.style.display = 'flex';
+    document.getElementById('overlay-title').style.color = won ? '#ffd486' : '#fca5a5';
+    document.getElementById('overlay-title').textContent = gameText(won ? 'Duel remporté' : 'Duel perdu');
+    const first = this.firstKnockout;
+    const turns = this.turns + 1;
+    document.getElementById('overlay-sub').textContent =
+      gameText('Tour atteint') + ' · ' + turns + '   |   ' + gameText('PV restants') + ' · ' + state.player.hp + '/' + state.player.maxHp +
+      (first ? '   |   ' + gameText('Première cible vaincue') + ' · ' + first : '');
+    picker.replaceChildren();
+    if (won && this.enemies[1].hp > 0) {
+      const note = document.createElement('p');
+      note.className = 'duel-result-note';
+      note.textContent = gameText('Kiba a cédé. Akamaru quitte l’arène avec lui.');
+      picker.appendChild(note);
+    }
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.className = 'menu-btn primary-btn';
+    retry.textContent = gameText('Rejouer le duel');
+    retry.onclick = () => this.startDuel();
+    const back = document.createElement('button');
+    back.type = 'button';
+    back.className = 'menu-btn';
+    back.textContent = gameText('Retour au menu principal');
+    back.onclick = () => returnToMainMenu();
+    picker.appendChild(retry);
+    picker.appendChild(back);
+    retry.focus?.();
+  },
+  paintBarrage(targetIndex, cloneCount, damage, blocked) {
+    const arena = document.getElementById('combat-zone');
+    const target = document.querySelector('.duo-arena .forest-target[data-duo-index="' + targetIndex + '"] .enemy-portrait');
+    const hero = document.getElementById('naruto-img');
+    if (!arena || !target || !hero) return;
+    arena.querySelector('.duo-barrage')?.remove();
+    const bounds = arena.getBoundingClientRect();
+    const enemyBounds = target.getBoundingClientRect();
+    const heroBounds = hero.getBoundingClientRect();
+    if (!enemyBounds.width || !heroBounds.width) return;
+    const effect = document.createElement('div');
+    effect.className = 'duo-barrage';
+    effect.style.left = enemyBounds.left + enemyBounds.width * 0.5 - bounds.left + 'px';
+    effect.style.top = enemyBounds.top + enemyBounds.height * 0.52 - bounds.top + 'px';
+    effect.style.setProperty('--barrage-distance', heroBounds.left + heroBounds.width * 0.5 - enemyBounds.left - enemyBounds.width * 0.5 + 'px');
+    effect.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < Math.min(cloneCount, 3); i++) {
+      const trail = document.createElement('img');
+      trail.alt = '';
+      trail.className = 'duo-barrage-clone';
+      trail.style.setProperty('--echo-index', i);
+      resolveImgSrc(trail, 'naruto.png');
+      effect.appendChild(trail);
+    }
+    const impact = document.createElement('span');
+    impact.className = 'duo-barrage-impact';
+    effect.appendChild(impact);
+    const caption = document.createElement('div');
+    caption.className = 'duo-barrage-caption';
+    caption.textContent = (damage > 0 ? '−' + damage + ' ' + gameText('PV') : gameText('Bloqué')) +
+      (blocked > 0 && damage > 0 ? '  ·  −' + blocked + ' ' + gameText('Bouclier') : '');
+    effect.appendChild(caption);
+    arena.appendChild(effect);
+    AudioEngine.play('hit', { pitchMult: 0.76 });
+    setTimeout(() => effect.remove(), 980);
+  },
   active() { return !!STAGES[currentStageIndex]?.forest; },
   alive() { return this.enemies.filter(e => e.hp > 0); },
   move(e) {
@@ -124,6 +220,9 @@ const Forest = {
     return move;
   },
   prepare(stage) {
+    this.firstKnockout = null;
+    document.body.classList.toggle('duo-arena', this.inDuoArena());
+    document.body.classList.toggle('duel-practice', this.practice);
     this.enemies = []; this.target = 0; this.turns = 0; this.turnDamage = 0; this.trainingChakra = 0; this.trainingBlocked = 0; this.completed = false;
     state.player.resonance = 0;
     state.player.chakraSeal = 0;
@@ -146,6 +245,11 @@ const Forest = {
       samehadaCharge: 0,
       turnCount: 1
     }));
+    if (this.practice) {
+      // The practice duel offers a faster finish at the cost of the duo's opening attack.
+      this.enemies[0].maxHp = 44;
+      this.enemies[0].hp = 44;
+    }
     this.ensureTarget();
   },
   getFrontlineIndex() {
@@ -212,7 +316,7 @@ const Forest = {
   },
   afterCard() {
     this.checkVendetta();
-    if (!this.alive().length) { this.completed = true; handleStageVictory(); }
+    if (this.wonFight()) { this.completed = true; handleStageVictory(); }
     else { this.ensureTarget(); updateUI(); }
   },
   render() {
@@ -238,6 +342,17 @@ const Forest = {
             : isRL
               ? '' 
               : `Sélectionne une cible · Parchemins : ${scrolls}`;
+    if (this.inDuoArena()) {
+      objective.className = 'duo-objective';
+      const [kiba, akamaru] = this.enemies;
+      objective.textContent = kiba.hp <= 0
+        ? gameText(this.practice ? 'Kiba a cédé. Akamaru quitte l’arène avec lui.' : 'Kiba est hors combat. Termine le duel contre Akamaru.')
+        : akamaru.hp <= 0
+          ? gameText('Akamaru est hors combat. Kiba a perdu son bonus de duo.')
+          : this.practice
+            ? gameText('Bats Kiba pour finir le duel. Vise Akamaru d’abord pour affaiblir leurs attaques.')
+            : gameText('Vise Akamaru pour affaiblir Kiba, ou concentre tes attaques sur Kiba.');
+    }
     if (objective.textContent) root.appendChild(objective);
     if (state.player.resonance) { const p = document.createElement('p'); p.textContent = 'Résonance : ta prochaine carte de protection donne 4 de bouclier en moins.'; root.appendChild(p); }
     if (state.player.chakraSeal) {
@@ -254,9 +369,12 @@ const Forest = {
       const dead = e.hp <= 0;
       const b = document.createElement('button');
       b.type = 'button';
+      if (this.inDuoArena()) b.dataset.duoIndex = String(i);
       b.className = 'forest-target ft-sts2-card' + (isVanguard ? ' vanguard-tank' : '') + (isGuarded ? ' backline-guarded' : '') + (dead ? ' is-defeated' : '');
-      b.disabled = dead || isGuarded || busy || storyPhase !== 'combat';
+      b.disabled = dead || isGameOver || isGuarded || busy || storyPhase !== 'combat';
       b.setAttribute('aria-pressed', String(i === this.target && !dead));
+      if (this.inDuoArena()) b.setAttribute('aria-label', e.name + ' · ' + (dead
+        ? gameText('Hors combat') : e.hp + '/' + e.maxHp + ' ' + gameText('PV')));
 
       const move = !dead ? this.move(e) : null;
       const rawIntent = move ? move.intent : '';
@@ -331,9 +449,11 @@ const Forest = {
           } else {
             shortVal = '!';
           }
+          const partnerBadge = this.inDuoArena() && move.partnerBonus && this.enemies[1].hp > 0
+            ? '<span class="duo-partner-bonus" aria-hidden="true">🐾 +' + move.partnerBonus + '</span>' : '';
           const subTag = move.interrupt ? ` <span class="ft-int-sub">${this.turnDamage}/${move.interrupt}</span>` : '';
           const fullTip = `${rawIntent}${atkBoost > 0 && isAtk ? ` (+${atkBoost}/coup)` : ''}${chargeBonus > 0 && isAtk ? ` (+${chargeBonus} Samehada)` : ''}`;
-          intentHtml = `<div class="ft-intent-sts2 ${intentCat}" title="${fullTip}"><img class="intent-ico-img" src="${iconSrc}" alt=""><strong>${shortVal}</strong>${subTag}</div>`;
+          intentHtml = `<div class="ft-intent-sts2 ${intentCat}" title="${fullTip}"><img class="intent-ico-img" src="${iconSrc}" alt=""><strong>${shortVal}</strong>${partnerBadge}${subTag}</div>`;
         }
       }
 
@@ -363,7 +483,7 @@ const Forest = {
       }
 
       b.onclick = () => {
-        if (busy || storyPhase !== 'combat' || isGuarded || dead) return;
+        if (busy || isGameOver || storyPhase !== 'combat' || isGuarded || dead) return;
         this.target = i;
         this.ensureTarget();
         updateUI();
@@ -376,7 +496,7 @@ const Forest = {
     busy = true;
     // Each clone makes a separate strike: useful for removing illusion doubles.
     const perCloneDmg = ((typeof cfg !== 'undefined' && cfg.cloneDamagePerClone) || 3) + (typeof getRelicCloneEndTurnBonus === 'function' ? getRelicCloneEndTurnBonus() : 0);
-    for (let i = 0; i < state.player.clones && this.alive().length; i++) { this.ensureTarget(); dealDamageToEnemy(perCloneDmg); }
+    for (let i = 0; i < state.player.clones && !this.wonFight(); i++) { this.ensureTarget(); dealDamageToEnemy(perCloneDmg); }
     if (state.player.clones > 0 && typeof SummonAllySystem !== "undefined" && SummonAllySystem.getActiveDuoSynergy && SummonAllySystem.getActiveDuoSynergy()?.id === "duo_naruto_gamakichi") {
       state.player.shield += state.player.clones;
       spawnFloatingText("naruto-box", `Duo Crapauds : +${state.player.clones} 🛡️`, "shield");
@@ -392,7 +512,7 @@ const Forest = {
       }
     }
     this.checkVendetta();
-    if (!this.alive().length) { busy = false; this.completed = true; handleStageVictory(); return; }
+    if (this.wonFight()) { busy = false; this.completed = true; handleStageVictory(); return; }
     if (typeof hasOwnedRelic === 'function' && hasOwnedRelic('relic_kunai_minato') && (state.player.zeroCostPlayedThisTurn || 0) === 0) {
       if (typeof spawnFloatingText === 'function') spawnFloatingText('naruto-box', '⚡ Kunai Minato : -4 PV (aucune carte 0C)', 'damage');
       hitPlayer(4);
@@ -488,7 +608,7 @@ const Forest = {
     state.player.objectsPlayedThisTurn = 0;
     if (this.trainingWon()) { busy = false; this.completed = true; handleStageVictory(); return; }
     if (this.enemies[0].survival && this.turns >= this.enemies[0].survival) { busy = false; this.completed = true; handleStageVictory(); return; }
-    if (!this.alive().length) { busy = false; this.completed = true; handleStageVictory(); return; }
+    if (this.wonFight()) { busy = false; this.completed = true; handleStageVictory(); return; }
     state.player.shield = 0; state.player.chakraSeal = nextChakraSeal;
     state.player.chakra = Math.max(0, state.player.maxChakra + (state.player.nextTurnChakraBonus || 0) - nextChakraSeal);
     state.player.nextTurnChakraBonus = 0;
@@ -502,6 +622,10 @@ const Forest = {
   },
   reward() {
     this.completed = true; busy = true;
+    if (this.practice) {
+      this.finishDuel(true);
+      return;
+    }
     saveGame();
     const stage = STAGES[currentStageIndex], overlay = document.getElementById('overlay'), picker = document.getElementById('rewards-picker');
     overlay.style.display = 'flex'; overlay.classList.add('reward-overlay'); picker.replaceChildren();
