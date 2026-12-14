@@ -511,6 +511,7 @@ try {
     document.querySelectorAll(".lethal-preview-badge").forEach(el => el.remove());
     const kwBox = $("card-keyword-tooltip");
     if (kwBox) kwBox.style.display = "none";
+    $("mini-card-preview")?.remove();
   };
 
   const showHpPreviewOnBar = (barWrap, enemy, totalDmg, piercing) => {
@@ -542,6 +543,19 @@ try {
     // 1. Prévisualisation PV & Létal sur la/les cible(s)
     if (typeof computeCardPreviewStats === "function") {
       const prev = computeCardPreviewStats(card);
+      if (typeof MiniRun !== "undefined" && MiniRun.active) {
+        const warning = MiniRun.cardWarning(card, prev);
+        const hpLoss = Math.max(0, prev.effectiveDmg - (card.piercing ? 0 : state.enemy.shield || 0));
+        const playable = !state.player.sacrificeMode && prev.effectiveCost <= state.player.chakra;
+        if (playable && (prev.effectiveDmg > 0 || warning)) {
+          const preview = document.createElement("div");
+          preview.id = "mini-card-preview";
+          const damage = Math.min(state.enemy.hp, hpLoss);
+          const attack = prev.effectiveDmg > 0 ? state.enemy.name + " · −" + damage + " " + gameText("PV") : "";
+          preview.textContent = [attack, warning].filter(Boolean).join("   |   ");
+          document.getElementById("enemy-box").appendChild(preview);
+        }
+      }
       let totalDmg = prev.effectiveDmg || 0;
       if (card.multiHitBase && totalDmg > 0) {
         const hits = Math.min(card.maxMultiHits || 8, card.multiHitBase + (card.multiHitPerClone || 0) * (state.player.clones || 0));

@@ -343,3 +343,118 @@ body.bg-exam.duo-arena {
   from { opacity: 0; }
   to { opacity: 1; }
 }
+
+/* Short Expedition: keep the current opponent on the arena floor. */
+.mini-run #node-map,
+.mini-run #relics-bar {
+  visibility: hidden;
+}
+
+.mini-run.forest-combat #combat-zone {
+  align-items: flex-end;
+  justify-content: center !important;
+  gap: calc(370px * var(--u));
+  --mini-sprite-height: calc(360px * var(--u) * var(--sprite-user-scale, 1));
+}
+
+.mini-run #naruto-box .sprite-container,
+.mini-run #forest-targets .enemy-art-frame {
+  height: var(--mini-sprite-height);
+  min-height: var(--mini-sprite-height) !important;
+  margin: 0;
+  padding: 0;
+}
+
+.mini-run.forest-combat #enemy-box {
+  margin-left: 0 !important;
+}
+
+.mini-run #forest-targets .forest-target.ft-sts2-card {
+  position: relative;
+  min-height: 0;
+  width: calc(350px * var(--u));
+  max-width: none;
+  padding: 0;
+  transform: none;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  backdrop-filter: none;
+}
+
+.mini-run #forest-targets .ft-top-float {
+  position: absolute;
+  bottom: calc(var(--mini-sprite-height) + 77px * var(--u));
+  inset-inline: 0;
+  z-index: 4;
+}
+
+.mini-run #forest-targets > p {
+  top: auto;
+  bottom: calc(var(--mini-sprite-height) + 162px * var(--u));
+  left: 36%;
+  max-width: min(calc(520px * var(--u)), 65vw);
+  white-space: normal;
+}
+
+.mini-run #forest-targets > p + p { display: none; }
+
+.mini-run #forest-targets .ft-card-foot,
+.mini-run #naruto-box .status-panel {
+  box-sizing: border-box;
+  min-height: calc(73px * var(--u));
+  padding: calc(6px * var(--u));
+  border: 1px solid #facc8d70;
+  border-radius: 7px;
+  background: #111623ed;
+}
+
+.mini-run footer { height: calc(260px * var(--u)); }
+
+.mini-run .mini-interrupted {
+  color: #b6f5da;
+  background: #14352e;
+  border-color: #7ed7ac;
+  font-weight: 800;
+}
+
+#mini-card-preview {
+  position: absolute;
+  bottom: calc(79px * var(--u));
+  z-index: 7;
+  width: max-content;
+  max-width: min(460px, 42vw);
+  padding: 0.42em 0.75em;
+  color: #ffefd5;
+  background: #201921;
+  border: 1px solid #e8ad61;
+  border-radius: 6px;
+  font-size: max(11px, calc(18px * var(--u)));
+  font-weight: 800;
+  pointer-events: none;
+}
+
+#overlay.mini-run-overlay .modal-box {
+  background: linear-gradient(150deg, #30261dee, #121827f9 68%);
+  border-color: #b98f54;
+}
+
+#overlay.mini-run-overlay #rewards-picker {
+  grid-template-columns: repeat(2, minmax(0, 242px));
+}
+
+#overlay.mini-run-overlay .reward-card {
+  scale: 1;
+  background: linear-gradient(180deg, #1d2739, #101623);
+  border: 2px solid #8e7753;
+}
+
+#overlay.mini-run-overlay .reward-card:focus-visible,
+#overlay.mini-run-overlay .reward-card:hover {
+  border-color: #ffd194;
+}
+
+.mini-run-launch {
+  border-color: #c49352;
+  color: #ffe2ae;
+}

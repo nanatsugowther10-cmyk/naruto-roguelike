@@ -221,7 +221,8 @@ loadStage = function(index) {
     return;
   }
   const isRoguelike = typeof RoguelikeMode !== "undefined" && RoguelikeMode.active;
-  const ev = !isRoguelike ? EventEngine.eventForStage(index) : null;
+  const shortRun = typeof MiniRun !== "undefined" && MiniRun.active;
+  const ev = !isRoguelike && !shortRun ? EventEngine.eventForStage(index) : null;
   if (ev && !EventEngine.seenEvents.has(ev.id)) {
     collectCombatDeck();
     EventEngine.open(ev, () => _baseLoadStageForEvents(index));

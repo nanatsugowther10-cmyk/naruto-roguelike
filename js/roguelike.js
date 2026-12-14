@@ -1189,7 +1189,8 @@ const RoguelikeMode = {
           <div class="event-badge" id="rl-meta-badge">Roguelike · Victoires : ${meta.wins} · Record : ${meta.bestScore} pts</div>
           <h2>Préparation de l'Expédition Shinobi</h2>
         </div>
-        <div style="display:flex;gap:8px;align-items:center;">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <button type="button" class="menu-btn mini-run-launch" onclick="MiniRun.start()">Expédition courte · 3 combats</button>
           <button type="button" class="menu-btn rl-daily-btn" onclick="RoguelikeMode.launchDailyChallenge()" title="Seed fixe du jour avec héros, relique et modificateur imposés">📅 Défi du Jour</button>
           <button type="button" class="menu-btn menu-btn-back rl-split-back-btn" onclick="RoguelikeMode.abandonRun()">← Menu</button>
         </div>
@@ -3504,6 +3505,7 @@ const RoguelikeMode = {
         <button type="button" class="menu-btn primary-btn" style="padding:11px 20px;" id="rl-resume-yes">▶ Reprendre la partie</button>
         <button type="button" class="menu-btn" style="padding:11px 20px;border-color:#ef4444;color:#fecaca;" id="rl-resume-new">⚔️ Nouvelle expédition</button>
         <button type="button" class="menu-btn menu-btn-back" id="rl-resume-cancel">Annuler</button>
+        <button type="button" class="menu-btn mini-run-launch" onclick="MiniRun.start()">Expédition courte · 3 combats</button>
       </div>
     </div>`;
 

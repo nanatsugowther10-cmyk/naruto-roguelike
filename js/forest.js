@@ -250,6 +250,7 @@ const Forest = {
       this.enemies[0].maxHp = 44;
       this.enemies[0].hp = 44;
     }
+    if (typeof MiniRun !== 'undefined' && MiniRun.active) MiniRun.prepare(this.enemies[0]);
     this.ensureTarget();
   },
   getFrontlineIndex() {
@@ -353,7 +354,18 @@ const Forest = {
             ? gameText('Bats Kiba pour finir le duel. Vise Akamaru d’abord pour affaiblir leurs attaques.')
             : gameText('Vise Akamaru pour affaiblir Kiba, ou concentre tes attaques sur Kiba.');
     }
+    if (typeof MiniRun !== 'undefined' && MiniRun.active) {
+      objective.textContent = gameText([
+        'Le piège se déclenche à partir de la quatrième carte jouée.',
+        'Le Serpent gagne du bouclier après chaque frappe.',
+        'Interromps les 64 Paumes, ou bloque au moins 18 dégâts de la rafale pour exposer Neji.'
+      ][MiniRun.encounter]);
+    }
     if (objective.textContent) root.appendChild(objective);
+    if (typeof MiniRun !== 'undefined' && MiniRun.active) {
+      const current = document.getElementById('stage-title');
+      current.textContent = gameText('Combat') + ' ' + (MiniRun.encounter + 1) + '/3 · ' + stage.name;
+    }
     if (state.player.resonance) { const p = document.createElement('p'); p.textContent = 'Résonance : ta prochaine carte de protection donne 4 de bouclier en moins.'; root.appendChild(p); }
     if (state.player.chakraSeal) {
       const p = document.createElement('p'); p.textContent = `Tenketsu bloqués : −${state.player.chakraSeal} chakra pour ce tour. Le maximum permanent ne change pas.`; root.appendChild(p);
@@ -420,7 +432,9 @@ const Forest = {
       const hideIntent = typeof hasOwnedRelic === 'function' && hasOwnedRelic('relic_masque_anbu');
       let intentHtml = '';
       if (!dead && move) {
-        if (hideIntent) {
+        if (move.interrupt && this.turnDamage >= move.interrupt && typeof MiniRun !== 'undefined' && MiniRun.active) {
+          intentHtml = '<div class="ft-intent-sts2 mini-interrupted">' + gameText('64 Paumes interrompues') + '</div>';
+        } else if (hideIntent) {
           intentHtml = `<div class="ft-intent-sts2 intent-buff" title="Masque de l'ANBU : intentions masquées contre +2 pioche/tour"><img class="intent-ico-img" src="assets/ui/ui_intent_special.png" alt=""><strong>?</strong></div>`;
         } else {
           const isAtk = !!(move.dmg || move.multiHit);
@@ -578,7 +592,12 @@ const Forest = {
           e.samehadaCharge = 0;
         }
         if (hits.length) e.lastAttackDmg = hits.reduce((a, b) => a + b, 0);
+        const shieldBefore = state.player.shield;
         for (const damage of hits) { hitPlayer(damage, { fromEnemy: true, attacker: e }); if (isGameOver) break; }
+        if (m.guardOpening && !isGameOver && shieldBefore - state.player.shield >= 18) {
+          e.marked = true;
+          spawnFloatingText('enemy-box', gameText('Ouverture · prochaine frappe +50 %'), 'heal');
+        }
       }
       // Montée en Force périodique (Orochimaru : +1 Force tous les 2 tours ; autres : strengthPerTurn)
       if (e.hp > 0 && !isGameOver) {
@@ -622,6 +641,10 @@ const Forest = {
   },
   reward() {
     this.completed = true; busy = true;
+    if (typeof MiniRun !== 'undefined' && MiniRun.active) {
+      MiniRun.finishCombat(true);
+      return;
+    }
     if (this.practice) {
       this.finishDuel(true);
       return;
@@ -659,16 +682,17 @@ const Forest = {
     }
     const options = stage.training ? [...TRAINING_REWARDS] : currentStageIndex === 10 ? [...EXAM_REWARDS] : [...REWARD_OPTIONS];
     if (currentStageIndex !== 10 && !stage.training) shuffle(options);
-    options.slice(0,3).forEach(c => {
-      const card = document.createElement('button'); card.type = 'button';
-      card.className = `card reward-card card-${c.type}`;
-      card.setAttribute('aria-label', `${c.name}, ${c.cost} chakra. ${c.desc}`);
-      card.innerHTML = `<div class="card-top"><span class="card-title">${c.name}</span><span class="card-cost">${c.cost}</span></div><div class="card-art"><img class="card-img-el" alt=""><span class="card-art-placeholder">${c.icon || '🎴'}</span></div><div class="card-desc">${c.desc}</div><div class="card-tag">${c.type}</div>`;
-      resolveImgSrc(card.querySelector('img'), c.img, c.icon);
-      card.onclick = () => next(c); picker.appendChild(card);
-    });
+    options.slice(0, 3).forEach(card => this.addRewardCard(picker, card, next));
     button('Continuer sans ajouter de carte', () => next(null));
     picker.children[picker.children.length - 1].classList.add('reward-skip');
+  },
+  addRewardCard(picker, c, next) {
+    const card = document.createElement('button'); card.type = 'button';
+    card.className = `card reward-card card-${c.type}`;
+    card.setAttribute('aria-label', `${c.name}, ${c.cost} chakra. ${c.desc}`);
+    card.innerHTML = `<div class="card-top"><span class="card-title">${c.name}</span><span class="card-cost">${c.cost}</span></div><div class="card-art"><img class="card-img-el" alt=""><span class="card-art-placeholder">${c.icon || '🎴'}</span></div><div class="card-desc">${c.desc}</div><div class="card-tag">${c.type}</div>`;
+    resolveImgSrc(card.querySelector('img'), c.img, c.icon);
+    card.onclick = () => next(c); picker.appendChild(card);
   },
   enterChapter() {
     document.getElementById('overlay').style.display = 'none';

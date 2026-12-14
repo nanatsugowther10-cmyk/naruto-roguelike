@@ -421,6 +421,24 @@ const ShinobiI18N = {
 
   // 10. Exact String Map (Static HTML + Modals + Buttons + Tags + Glossary + Keybinds)
   EXACT_EN: {
+    "Expédition courte · 3 combats": "Short Expedition · 3 Fights",
+    "Expédition courte réussie": "Short Expedition Complete",
+    "Expédition courte terminée": "Short Expedition Ended",
+    "Nouvelle expédition courte": "New Short Expedition",
+    "Rejouer les mêmes tirages": "Retry Same Seed",
+    "Combats gagnés": "Fights Won",
+    "Tours joués": "Turns Played",
+    "Victoire": "Victory",
+    "Coup fatal pour Naruto": "Fatal to Naruto",
+    "Ajoute une technique ou garde ton deck. Tes PV sont conservés.": "Add a technique or keep your deck. Your HP carries over.",
+    "64 Paumes interrompues": "64 Palms Interrupted",
+    "Garde suffisante pour exposer Neji": "Enough Block to expose Neji",
+    "Ouverture · prochaine frappe +50 %": "Opening · Next Hit +50%",
+    "Piège à Fil": "Wire Trap",
+    "Le piège se déclenche à partir de la quatrième carte jouée.": "The trap triggers from the fourth card played.",
+    "Le Serpent gagne du bouclier après chaque frappe.": "The Serpent gains Block after each hit.",
+    "Interromps les 64 Paumes, ou bloque au moins 18 dégâts de la rafale pour exposer Neji.": "Interrupt 64 Palms, or block at least 18 damage from the barrage to expose Neji.",
+
     "Duel d’entraînement": "Practice Duel",
     "Duel remporté": "Duel Won",
     "Duel perdu": "Duel Lost",
@@ -1146,7 +1164,7 @@ const ShinobiI18N = {
     const clean = newLang === "fr" ? "fr" : "en";
     if (clean === this.lang) return;
     if (document.getElementById("main-menu")?.style.display === "none" && !isGameOver &&
-        !MizukiTutorial.active && !Forest.practice && !saveFromOptions()) {
+        !MizukiTutorial.active && !Forest.practice && !MiniRun.active && !saveFromOptions()) {
       document.getElementById("lang-select").value = this.lang;
       return;
     }

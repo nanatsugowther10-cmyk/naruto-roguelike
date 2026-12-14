@@ -1105,8 +1105,9 @@ function loadStage(index) {
   JuiceFX.reset();
 
   const overlay = document.getElementById("overlay");
-  if (overlay && overlay.classList) overlay.classList.remove("reward-overlay", "duel-result", "duel-finale");
+  if (overlay && overlay.classList) overlay.classList.remove("reward-overlay", "duel-result", "duel-finale", "mini-run-overlay");
   document.querySelector(".duo-barrage")?.remove();
+  document.getElementById("mini-card-preview")?.remove();
 
   currentStageIndex = index;
   storyPhase = "combat";
@@ -1117,6 +1118,7 @@ function loadStage(index) {
 
   updateNodeMap(index);
   document.body.className = stage.bgClass;
+  document.body.classList.toggle("mini-run", typeof MiniRun !== "undefined" && MiniRun.active);
 
   const stageTitle = document.getElementById("stage-title");
   if (stageTitle) stageTitle.innerText = stage.title;
@@ -1230,6 +1232,7 @@ function loadStage(index) {
 
   prioritizeInnateCardsInDeck();
   if (typeof Forest !== "undefined" && Forest.practice) Forest.prepareDuelHand();
+  if (typeof MiniRun !== "undefined" && MiniRun.active) MiniRun.prioritizeReward();
   drawCards(getTurnDrawCount(true));
   saveGame(true);
   if (state.player.shield > (state.player.maxShieldThisCombat || 0)) {
@@ -1239,7 +1242,7 @@ function loadStage(index) {
 
   const logEl = document.getElementById("log");
   if (logEl) {
-    const isRL = typeof RoguelikeMode !== "undefined" && RoguelikeMode.active;
+    const isRL = (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active) || (typeof MiniRun !== "undefined" && MiniRun.active);
     logEl.innerText = isRL ? "" : `Combat : ${stage.name} !`;
   }
 }
@@ -1295,7 +1298,7 @@ function dealDamageToEnemy(amt, piercing = false, opts = {}) {
       const srcName = (state && state._lastPlayedCard && state._lastPlayedCard.name) ? state._lastPlayedCard.name : "Technique";
       RoguelikeMode.recordDamageDealt(directHpDmg, srcName);
     }
-    if (directHpDmg >= 25 && !(typeof Forest !== "undefined" && Forest.practice) && typeof ShinobiAchievements !== "undefined") {
+    if (directHpDmg >= 25 && !(typeof Forest !== "undefined" && Forest.practice) && !(typeof MiniRun !== "undefined" && MiniRun.active) && typeof ShinobiAchievements !== "undefined") {
       ShinobiAchievements.unlock("ach_heavy_hit");
     }
   }
@@ -1578,6 +1581,11 @@ function checkPlayerDeath() {
     isGameOver = true;
     TimerManager.clearAll();
     state.player.hp = 0;
+    if (typeof MiniRun !== "undefined" && MiniRun.active) {
+      updateUI();
+      MiniRun.finishCombat(false);
+      return true;
+    }
     if (typeof Forest !== "undefined" && Forest.practice) {
       updateUI();
       Forest.finishDuel(false);
@@ -1604,6 +1612,10 @@ function checkPlayerDeath() {
 function getEffectiveCost(card) {
   if ((card.type === "attaque" || card.type === "taijutsu") && state.player.nextAttackFree) return 0;
   return Math.max(0, card.cost - (card.retainedDiscount || 0) - (state.player.clones >= 1 ? card.cloneDiscount || 0 : 0));
+}
+
+function getWireTrapDamage() {
+  return state.player.cardsPlayedThisTurn >= 3 ? state.player.wireTrapDmg || 0 : 0;
 }
 
 function playCard(idx, opts = {}) {
@@ -1660,6 +1672,9 @@ function playCard(idx, opts = {}) {
 
   const isForestActive = typeof Forest !== "undefined" && Forest.active && Forest.active();
   if (isForestActive) Forest.ensureTarget();
+  const shortRun = typeof MiniRun !== "undefined" && MiniRun.active;
+  const interruptThreshold = shortRun ? Forest.move(state.enemy).interrupt : 0;
+  const challengeWasOpen = interruptThreshold && Forest.turnDamage < interruptThreshold;
   const duoBarrage = card.id === "rendan" && state.player.clones > 0 && isForestActive && Forest.inDuoArena();
 
   // Zone Limbo (anti-auto-repioche & conservation stricte des cartes pendant la résolution)
@@ -1694,8 +1709,8 @@ function playCard(idx, opts = {}) {
   }
 
   // Éclaireur rival : Piège à Fil (chaque carte jouée au-delà de la 3e dans le tour inflige 4 dégâts)
-  if (state.player.wireTrapDmg > 0 && (state.player.cardsPlayedThisTurn || 0) >= 3) {
-    const trapDmg = state.player.wireTrapDmg;
+  const trapDmg = getWireTrapDamage();
+  if (trapDmg) {
     spawnFloatingText("naruto-box", `🕸️ Piège à Fil (-${trapDmg})`, "damage");
     hitPlayer(trapDmg);
     if (isGameOver) {
@@ -2144,6 +2159,7 @@ function playCard(idx, opts = {}) {
   updateUI();
   renderHand();
 
+  if (challengeWasOpen && Forest.turnDamage >= interruptThreshold && state.enemy.hp > 0) MiniRun.breakEffect();
   if (isForestActive) Forest.afterCard();
   else if (state.enemy.hp <= 0) handleStageVictory();
 }
@@ -3034,7 +3050,7 @@ function restoreCombat(snapshot) {
 
 let restoringStory = false;
 function saveGame(exact = false) {
-  if ((typeof Forest !== "undefined" && Forest.practice) || restoringStory || storyPhase === "run_summary" || isGameOver || (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active)) return;
+  if ((typeof MiniRun !== "undefined" && MiniRun.active) || (typeof Forest !== "undefined" && Forest.practice) || restoringStory || storyPhase === "run_summary" || isGameOver || (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active)) return;
   const saveData = {
     version: 2,
     storyPhase,
@@ -3190,7 +3206,7 @@ function initNewGame(firstStage = 0) {
 // 13. PARAMÈTRES / OPTIONS
 // ==========================================
 function canSaveFromOptions() {
-  if (typeof Forest !== "undefined" && Forest.practice) return false;
+  if ((typeof MiniRun !== "undefined" && MiniRun.active) || (typeof Forest !== "undefined" && Forest.practice)) return false;
   if (["run_summary", "run_setup"].includes(storyPhase) || (typeof EventEngine !== "undefined" && EventEngine.active)) return false;
   if (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active &&
       !["combat", "roguelike_map"].includes(storyPhase)) return false;
@@ -3220,7 +3236,7 @@ function saveFromOptions() {
 }
 
 function returnToMainMenu() {
-  if (typeof Forest !== "undefined" && Forest.practice) {
+  if ((typeof MiniRun !== "undefined" && MiniRun.active) || (typeof Forest !== "undefined" && Forest.practice)) {
     TimerManager.clearAll();
     location.reload();
     return;
