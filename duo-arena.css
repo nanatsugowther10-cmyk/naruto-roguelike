@@ -20,7 +20,12 @@ body.bg-exam.duo-arena {
   justify-content: center !important;
   align-items: flex-end;
   gap: calc(230px * var(--u));
-  padding: 0 calc(100px * var(--u)) calc(42px * var(--u)) !important;
+  padding: 0 calc(100px * var(--u)) !important;
+}
+
+/* Leave more room for the arena floor while preserving the hand's bottom anchor. */
+.duo-arena footer {
+  height: calc(250px * var(--u));
 }
 
 .duo-arena #naruto-box {
@@ -47,8 +52,8 @@ body.bg-exam.duo-arena {
 
 .duo-arena #forest-targets > .duo-objective {
   top: auto;
-  bottom: calc(-33px * var(--u));
-  left: 50%;
+  bottom: calc(var(--arena-sprite) + 171px * var(--u));
+  left: calc(50% - 190px * var(--u));
   z-index: 8;
   width: max-content;
   max-width: min(calc(880px * var(--u)), 83vw);
@@ -111,6 +116,7 @@ body.bg-exam.duo-arena {
   display: grid;
   place-items: end center;
   min-height: var(--arena-sprite) !important;
+  margin: 0;
   padding: 0;
   overflow: visible;
 }
@@ -265,6 +271,10 @@ body.bg-exam.duo-arena {
 #overlay.duel-result .modal-box {
   border-color: #d6a46191;
   background: linear-gradient(150deg, #2b211bf7, #101623fa 72%);
+}
+
+.duo-arena header #log {
+  max-width: 90%;
 }
 
 #overlay.duel-result #rewards-picker {

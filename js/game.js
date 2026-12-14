@@ -1041,8 +1041,8 @@ function renderClones() {
   container.setAttribute("data-tier", tier);
 
   container.innerHTML = `
-    <div class="clone-spectral-unit tier-${tier}" title="${count} Clone${count > 1 ? "s" : ""} actif${count > 1 ? "s" : ""} · Inflige ${totalCloneDmg} dégâts (${count} × ${dmgPerClone}) à la fin du tour">
-      <img class="clone-sprite clone-spectral-img" alt="Clone actif">
+    <div class="clone-spectral-unit tier-${tier}" title="${gameText(`${count} clone${count === 1 ? "" : "s"} · ${totalCloneDmg} dégâts en fin de tour`)}">
+      <img class="clone-sprite clone-spectral-img" alt="">
       <span class="clone-counter-medallion">×${count}</span>
       <span class="clone-dmg-preview">⚔️ ${totalCloneDmg}</span>
     </div>
@@ -2471,6 +2471,8 @@ function computeCardPreviewStats(card) {
 }
 
 function formatDynamicCardDesc(card, stats) {
+  // The live damage badge already includes the bonus. Keep Rendan's formula intact.
+  if (card.id === "rendan") return card.desc || "";
   let desc = card.desc || "";
   if (stats.baseDmg > 0 && stats.effectiveDmg !== stats.baseDmg) {
     const cls = stats.effectiveDmg > stats.baseDmg ? "stat-buffed" : "stat-nerfed";

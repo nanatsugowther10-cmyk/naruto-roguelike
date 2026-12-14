@@ -871,6 +871,7 @@ const ShinobiI18N = {
 
   // 11. Ordered Regex Patterns (STRICTLY VALID PAIRS — NO SPARSE HOLES!)
   REGEX_EN: [
+    [/^(\d+ clones?) · (\d+) dégâts en fin de tour$/, "$1 · $2 damage at end of turn"],
     [/^Assaut · (\d+) dégâts ; inflige (\d+) dégâts ce tour pour l’interrompre$/, "Assault · $1 damage, deal $2 this turn to interrupt"],
     [/^🌀 Run Roguelike · Étage (.+) · Rang /, "🌀 Roguelike · Floor $1 · Rank "],
     [/^Taille actuelle : (.+) · Minimum requis : /, "Window size: $1 · Minimum size: "],

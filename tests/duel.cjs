@@ -20,6 +20,8 @@ for (const language of ["fr", "en"]) {
     target(first);
     play("kage_bunshin");
     assert.equal(run('computeCardPreviewStats(state.hand.find(card => card.id === "rendan")).effectiveDmg'), 16);
+    assert.match(run('(() => { const r = state.hand.find(card => card.id === "rendan"); return formatDynamicCardDesc(r, computeCardPreviewStats(r)); })()'), /8.*4/);
+
     play("rendan");
     assert.deepEqual(Array.from(run("barrage[0]")), [first, 2, 16, 0]);
     play("poing");
