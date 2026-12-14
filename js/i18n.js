@@ -11,98 +11,98 @@ const ShinobiI18N = {
   // 1. Cards & Curses (ALL 53 CARDS_POOL + 4 CURSE_POOL + 3 ARC4 + 6 FOREST + 1 DISTRACTION + 1 TENTEN TEMP)
   CARDS_EN: {
     poing: { name: "Shinobi Strike", desc: "Deal 5 Taijutsu damage." },
-    kawarimi: { name: "Substitution Jutsu", desc: "Gain +6 Block." },
+    kawarimi: { name: "Substitution Jutsu", desc: "Gain +6 Block and enter Retreat stance." },
     kage_bunshin: { name: "Shadow Clone Jutsu", desc: "Summon +2 Clones (+3 damage each at end of turn)." },
     rendan: { name: "Uzumaki Barrage", desc: "Deal 8 damage + 4 per active Clone." },
-    kyubi: { name: "Nine-Tails Chakra", desc: "Lose 5 HP. Gain +2 Chakra and draw 2 cards." },
-    feinte_kunai: { name: "Kunai Feint", desc: "Deal 6 damage. [Opening] Draw 1 card if played first this turn." },
-    tornade_konoha: { name: "Leaf Whirlwind", desc: "Deal 7 damage to ALL enemies. [Vanguard] Enter Vanguard stance." },
-    bouclier_clone: { name: "Clone Shield", desc: "Gain +6 Block and summon +1 Clone." },
-    clone_explosif: { name: "Exploding Clone", desc: "Sacrifice 1 Clone to deal 15 Piercing damage." },
-    mook_mudra: { name: "Mudra Focus", desc: "Gain +1 Chakra. [Retain] Stays in hand if unplayed." },
-    pilule_militaire: { name: "Soldier Pill", desc: "[Exhaust] Gain +2 Chakra and +4 Block. Exhausts." },
-    parchemin_scelle: { name: "Paper Bomb", desc: "Deal 11 damage to ALL enemies. Apply 3 Burn." },
-    fuma: { name: "Fūma Shuriken", desc: "Deal 10 damage. [Opening] +4 bonus damage if played first." },
-    volonte: { name: "Will of Fire", desc: "Gain +8 Block and draw 1 card." },
-    assaut: { name: "All-Out Assault", desc: "Deal 14 damage. Enter Vanguard stance (+25% ATK, +2 incoming DMG)." },
-    combo_2000: { name: "Naruto 2000-Hit Combo", desc: "Multi-hit: 4×3 damage (+1 hit per active Clone, max 8 hits)." },
-    rasengan_tourbillon: { name: "Rasengan", desc: "Deal 16 Piercing damage (ignores enemy Block)." },
-    transfert_ombre: { name: "Shadow Transfer", desc: "Convert all active Clones into +6 Block each and draw 1 card." },
-    dissipation_chakra: { name: "Kai! Release", desc: "Gain +7 Block and Exhaust all Curses in your hand." },
-    permutation_reactive: { name: "Reactive Substitution", desc: "Gain +9 Block and enter Retreat stance (+3 Block, -2 ATK)." },
-    manteau_renard: { name: "Nine-Tails Cloak", desc: "Deal 12 damage (doubled if HP ≤ 50%). Lose 4 HP." },
-    kunai_precision: { name: "Precision Kunai", desc: "Deal 7 damage. Costs 0 Chakra if you have played 2+ cards this turn." },
-    garde_shinobi: { name: "Defensive Stance", desc: "Gain +8 Block. Enter Retreat stance (+3 Block, -2 ATK)." },
-    rasengan_parfait: { name: "Perfected Rasengan", desc: "Deal 20 Piercing damage. Costs 1 Chakra if you have at least 1 active Clone." },
-    invocation_gamakichi: { name: "Summoning: Gamakichi", desc: "Summon 2 Clones and gain +6 Block." },
-    determination_hokage: { name: "Hokage's Resolve", desc: "[Exhaust] Draw 2 cards and gain +1 Chakra (+2 Chakra if HP ≤ 50%)." },
-    reserve_chakra: { name: "Chakra Reserve", desc: "[Exhaust] Gain +1 Chakra. Exhausts for the rest of combat." },
+    kyubi: { name: "Nine-Tails Chakra", desc: "Deal 14 damage and lose 4 HP." },
+    feinte_kunai: { name: "Kunai Feint", desc: "Deal 6 damage and enter Vanguard. [Opening] If played first, your next attack is free." },
+    tornade_konoha: { name: "Leaf Whirlwind", desc: "Deal 8 damage. [Finisher] After 2 or more cards this turn, add 8 damage and gain 5 Block." },
+    bouclier_clone: { name: "Clone Shield", desc: "Consume 1 Clone to gain 14 Block." },
+    clone_explosif: { name: "Exploding Clone", desc: "Consume 1 Clone to deal 18 damage and clear the mist." },
+    mook_mudra: { name: "Mudra Focus", desc: "[Retain] Gain 1 Chakra plus 1 for each turn held. Caps at 2 above your maximum." },
+    pilule_militaire: { name: "Soldier Pill", desc: "[Exhaust] Gain 2 Chakra and draw 2 cards." },
+    parchemin_scelle: { name: "Paper Bomb", desc: "[Exhaust] Deal 22 piercing damage." },
+    fuma: { name: "Fūma Shuriken", desc: "Deal 10 damage, or 22 with at least 2 Clones." },
+    volonte: { name: "Will of Fire", desc: "Your attacks deal 4 extra damage while at or below 50% HP." },
+    assaut: { name: "All-Out Assault", desc: "Deal 8 damage and summon 3 Clones." },
+    combo_2000: { name: "Naruto 2000-Hit Combo", desc: "Deal 4 damage 4 times. Add 1 hit per active Clone, up to 8 hits." },
+    rasengan_tourbillon: { name: "Rasengan", desc: "Deal 12 damage plus 3 per card already played this turn." },
+    transfert_ombre: { name: "Shadow Transfer", desc: "Sacrifice all Clones. Draw 1 card and gain 1 Chakra per Clone." },
+    dissipation_chakra: { name: "Kai! Release", desc: "Gain 4 Block. Remove all removable Curses and Distractions from your hand. Gain 1 Chakra per card removed." },
+    permutation_reactive: { name: "Reactive Substitution", desc: "Gain 5 Block plus 3 per card already played this turn." },
+    manteau_renard: { name: "Nine-Tails Cloak", desc: "Lose 3 HP. Deal 10 damage, doubled at or below 50% HP." },
+    kunai_precision: { name: "Precision Kunai", desc: "Deal 7 damage and draw 1 card." },
+    garde_shinobi: { name: "Defensive Stance", desc: "Gain 7 Block and enter Retreat stance (+3 Block per defense, −2 damage)." },
+    rasengan_parfait: { name: "Perfected Rasengan", desc: "Deal 20 piercing damage. Costs 1 Chakra if you have a Clone." },
+    invocation_gamakichi: { name: "Summoning: Gamakichi", desc: "Summon 2 Clones and gain 6 Block." },
+    determination_hokage: { name: "Hokage's Resolve", desc: "[Exhaust] Draw 2 cards and gain 1 Chakra, or 2 Chakra at or below 50% HP." },
+    reserve_chakra: { name: "Chakra Reserve", desc: "[Exhaust] Gain 1 Chakra." },
     rafale_clones: { name: "Clone Flurry", desc: "Deal 5 damage and summon 1 Clone." },
-    garde_concentree: { name: "Focused Guard", desc: "Gain +9 Block. [Retain] Stays in hand if unplayed." },
-    controle_chakra: { name: "Chakra Control", desc: "[Exhaust] Gain +1 Chakra and draw 1 card." },
-    garde_invocateur: { name: "Summoner's Guard", desc: "[Exhaust] Gain +12 Block." },
+    garde_concentree: { name: "Focused Guard", desc: "[Retain] Gain 9 Block." },
+    controle_chakra: { name: "Chakra Control", desc: "[Exhaust] Gain 1 Chakra and draw 1 card." },
+    garde_invocateur: { name: "Summoner's Guard", desc: "[Exhaust] Gain 12 Block." },
     renfort_clones: { name: "Clone Reinforcements", desc: "[Exhaust] Summon 2 Clones." },
 
     // Rock Lee
-    lee_lest: { name: "Weighted Training", desc: "Gain +8 Block. Next Attack costs 0 Chakra." },
-    lee_ouragan: { name: "Leaf Hurricane", desc: "Deal 9 Taijutsu damage. [Opening] +4 damage if played first." },
-    lee_lotus_recto: { name: "Primary Lotus", desc: "Deal 15 Taijutsu damage. Enter Vanguard stance." },
-    lee_porte_vie: { name: "Gate of Life", desc: "[Exhaust] Lose 6 HP. Gain +2 Chakra and +4 Taijutsu damage this combat." },
-    lee_lotus_verso: { name: "Hidden Lotus", desc: "Deal 26 Piercing Taijutsu damage. Lose 8 HP." },
-    lee_balayage: { name: "Flash Sweep", desc: "Deal 6 Taijutsu damage and draw 1 card." },
-    lee_garde_fer: { name: "Iron Guard", desc: "Gain +10 Block. Enter Retreat stance." },
-    lee_enchainement: { name: "Endless Combo", desc: "Deal 4×2 Taijutsu damage. Costs 0 if played after a Taijutsu card." },
-    lee_porte_douleur: { name: "Gate of Pain", desc: "Lose 4 HP. Gain +1 Chakra and +6 Block." },
-    lee_paon_matinal: { name: "Morning Peacock", desc: "Deal 6×3 Fire Taijutsu damage to ALL enemies. Apply 3 Burn." },
+    lee_lest: { name: "Weighted Training", desc: "[Exhaust] Draw 1 card. Gain 1 extra Chakra next turn." },
+    lee_ouragan: { name: "Leaf Hurricane", desc: "Deal 9 Taijutsu damage. [Finisher] After 2 or more cards this turn, add 8 damage and gain 5 Block." },
+    lee_lotus_recto: { name: "Primary Lotus", desc: "Deal 11 damage and enter Vanguard. If already in Vanguard, deal 6 extra damage but lose 3 Block on your next defense." },
+    lee_porte_vie: { name: "Gate of Life", desc: "[Exhaust] Lose 4 HP. All Taijutsu cards deal 3 extra damage this combat." },
+    lee_lotus_verso: { name: "Hidden Lotus", desc: "Lose 4 HP and deal 24 piercing Taijutsu damage." },
+    lee_balayage: { name: "Flash Sweep", desc: "Deal 4 damage. [Opening] If played first, draw 1 card." },
+    lee_garde_fer: { name: "Iron Guard", desc: "Gain 8 Block plus 4 if you already played at least 2 cards this turn." },
+    lee_enchainement: { name: "Endless Combo", desc: "Deal 7 Taijutsu damage. If your previous card this turn was Taijutsu, return this card to your hand once per turn." },
+    lee_porte_douleur: { name: "Gate of Pain", desc: "[Exhaust] Lose 5 HP. Gain 2 Chakra and draw 1 card." },
+    lee_paon_matinal: { name: "Morning Peacock", desc: "Deal 16 damage plus 4 per Taijutsu card already played this turn." },
 
     // Tenten
-    tenten_parchemin_kunai: { name: "Kunai Scroll", desc: "Deal 6 Weapon damage. Draw 1 card." },
-    tenten_arsenal: { name: "Sealed Arsenal", desc: "Gain +7 Block and add 1 temporary 0-cost Weapon card to your hand." },
-    tenten_chaine_shuriken: { name: "Shuriken Chain", desc: "Deal 5 damage (+3 per card played this turn)." },
-    tenten_barrage: { name: "Rain of a Thousand Blades", desc: "Deal 4×3 Weapon damage to ALL enemies." },
-    tenten_dragon_lames: { name: "Twin Rising Dragons", desc: "Deal 18 Weapon damage to ALL enemies. [Exhaust]" },
-    tenten_senbons: { name: "Senbon Volley", desc: "Deal 3×3 Piercing Weapon damage." },
-    tenten_dome_boucliers: { name: "Sealed Shield Dome", desc: "Gain +11 Block. [Retain] Stays in hand if unplayed." },
-    tenten_fumigene: { name: "Smoke Bomb", desc: "Gain +7 Block and Weaken enemy (-3 ATK this turn)." },
-    tenten_artillerie: { name: "Artillery Summoning", desc: "Deal 12 Weapon damage. Add a 0-cost Sealed Kunai to your hand." },
-    tenten_six_chemins: { name: "Treasured Tools", desc: "[Exhaust] Deal 22 Piercing damage and gain +10 Block." },
+    tenten_parchemin_kunai: { name: "Kunai Scroll", desc: "Deal 10 damage." },
+    tenten_arsenal: { name: "Sealed Arsenal", desc: "Gain 7 Block and draw 1 card." },
+    tenten_chaine_shuriken: { name: "Shuriken Chain", desc: "Deal 8 damage plus 4 per card exhausted or sacrificed this combat." },
+    tenten_barrage: { name: "Rain of a Thousand Blades", desc: "[Exhaust] Deal 14 damage to all enemies. Add a free Senbon to your hand per target." },
+    tenten_dragon_lames: { name: "Twin Rising Dragons", desc: "Deal 16 damage and gain 10 Block." },
+    tenten_senbons: { name: "Senbon Volley", desc: "Deal 4 piercing damage." },
+    tenten_dome_boucliers: { name: "Sealed Shield Dome", desc: "[Retain] Gain 8 Block plus 2 per turn held in hand." },
+    tenten_fumigene: { name: "Smoke Bomb", desc: "Gain 7 Block, clear the mist and draw 1 card." },
+    tenten_artillerie: { name: "Artillery Summoning", desc: "[Exhaust] Add 2 random Weapon cards to your hand. Each costs 1 less." },
+    tenten_six_chemins: { name: "Treasured Tools", desc: "Deal 22 damage. Gain 8 Block if you already played a Weapon this turn." },
     tenten_temp_tool: { name: "Sealed Kunai", desc: "[Scroll] 0 Cost · Exhaust. Deal 9 Weapon damage." },
 
     // Sasuke Uchiha
-    sasuke_katon: { name: "Fire Style: Fireball Jutsu", desc: "Deal 8 Fire damage and apply 4 Burn." },
-    sasuke_sharingan: { name: "Sharingan: Read", desc: "Gain +6 Block and apply Sharingan Mark (+50% damage on next hit)." },
-    sasuke_lions: { name: "Lions Barrage", desc: "Deal 5×2 Taijutsu damage. +4 damage if target is Marked." },
-    sasuke_chidori: { name: "Chidori", desc: "Deal 15 Lightning Piercing damage. Triggers Kirin Storm if target is Burning!" },
-    sasuke_flamme_dragon: { name: "Fire Style: Dragon Flame", desc: "Deal 10 Fire damage and double target's Burn stacks." },
-    sasuke_shuriken_furtif: { name: "Hidden Shuriken", desc: "Deal 6 damage. Apply Sharingan Mark." },
-    sasuke_garde_uchiwa: { name: "Uchiha Guard", desc: "Gain +9 Block. Enter Retreat stance." },
-    sasuke_balsamine: { name: "Fire Style: Phoenix Flower", desc: "Deal 4×2 Fire damage to ALL enemies. Apply 2 Burn to all." },
-    sasuke_anticipation: { name: "Perfect Anticipation", desc: "Gain +7 Block and draw 2 cards." },
-    sasuke_chidori_nagashi: { name: "Chidori Stream", desc: "Deal 10 Lightning damage to ALL enemies. Triggers Kirin Storm on Burning targets!" },
+    sasuke_katon: { name: "Fire Style: Fireball Jutsu", desc: "[Fire] Deal 8 damage, apply 3 Burn and clear the mist." },
+    sasuke_sharingan: { name: "Sharingan: Read", desc: "Gain 4 Block. Mark the enemy so your next attack deals 50% extra damage." },
+    sasuke_lions: { name: "Lions Barrage", desc: "Deal 8 damage and enter Vanguard. [Opening] If played first, your next attack is free." },
+    sasuke_chidori: { name: "Chidori", desc: "[Lightning] Deal 18 piercing damage. Against a burning enemy, Kirin adds 10 piercing damage and 4 Weakness." },
+    sasuke_flamme_dragon: { name: "Fire Style: Dragon Flame", desc: "[Fire] Deal 12 damage. Double existing Burn or apply 4 Burn." },
+    sasuke_shuriken_furtif: { name: "Hidden Shuriken", desc: "Deal 4 damage. [Opening] If played first, gain 3 Block." },
+    sasuke_garde_uchiwa: { name: "Uchiha Guard", desc: "Gain 8 Block, or 13 at or below 75% HP." },
+    sasuke_balsamine: { name: "Fire Style: Phoenix Flower", desc: "[Fire] Deal 9 damage plus 4 against Block. Apply 3 Burn." },
+    sasuke_anticipation: { name: "Perfect Anticipation", desc: "[Retain] [Exhaust] Gain 6 Block and 2 Chakra." },
+    sasuke_chidori_nagashi: { name: "Chidori Stream", desc: "[Lightning] Deal 14 piercing damage and gain 10 Block. Against a burning enemy, Kirin adds 10 damage and 4 Weakness." },
 
     // Curses
     curse_senbon: { name: "Senbon Needle", desc: "[Curse] Costs 1 Chakra to Exhaust. Deals 3 damage if left in hand." },
-    curse_peur: { name: "Killing Intent", desc: "[Curse] Costs 1 Chakra to remove. Drains momentum while in hand." },
-    curse_sceau_instable: { name: "Unstable Seal", desc: "[Curse] Costs 1 Chakra. Deals 4 damage at end of turn if unplayed." },
-    curse_douleur: { name: "Cursed Pain", desc: "[Curse] Deals 3 damage at end of turn. Exhausts when played." },
+    curse_peur: { name: "Killing Intent", desc: "[Curse] Spend 1 Chakra to discard this card." },
+    curse_sceau_instable: { name: "Unstable Seal", desc: "[Curse] Spend 1 Chakra to discard or take 2 damage at the end of the turn." },
+    curse_douleur: { name: "Cursed Pain", desc: "[Permanent Curse] Cannot be purged. Spend 1 Chakra to discard or lose 2 HP at the end of the turn." },
     distraction: { name: "Distraction", desc: "Costs 1 Chakra. Exhausts when played; removed after combat." }
   },
 
   // 2. Relics (13) & Relic Evolutions (3 — exact keys!)
   RELICS_EN: {
     bandeau: { name: "Hidden Leaf Forehead Protector", desc: "Start every combat with +5 Block." },
-    rouleau: { name: "First Hokage's Scroll", desc: "Gain +1 Chakra on Turn 1 of every combat." },
+    rouleau: { name: "First Hokage's Scroll", desc: "Gain 1 maximum Chakra for the rest of the run." },
     gourde: { name: "Weighted Shuriken Pouch", desc: "Whenever you take HP damage, your Clones gain +2 DMG (max +6)." },
-    relic_bandeau_raye: { name: "Itachi's Scratched Headband", desc: "Your Clones deal +1 bonus damage at the end of every turn." },
-    relic_fumigene: { name: "Tactical Smoke Bomb", desc: "Gain +6 Block and draw +1 extra card on Turn 1." },
-    relic_parchemin_elements: { name: "Five Elements Scroll", desc: "Deal +2 bonus damage with all Attacks and Elemental Jutsu." },
-    relic_clochette: { name: "Focus Bell", desc: "Cards with [Retain] cost 1 less Chakra each turn they stay in hand." },
+    relic_bandeau_raye: { name: "Itachi's Scratched Headband", desc: "Start combat with 1 Clone. Each Clone deals 1 extra damage at the end of the turn." },
+    relic_fumigene: { name: "Tactical Smoke Bomb", desc: "The first time you lose a Clone each combat, draw 1 card and gain 4 Block." },
+    relic_parchemin_elements: { name: "Five Elements Scroll", desc: "Techniques costing at least 2 Chakra deal 5 extra damage." },
+    relic_clochette: { name: "Focus Bell", desc: "Retained cards cost 1 less Chakra next turn." },
     relic_griffe_kyubi: { name: "Nine-Tails Claw", desc: "Deal +3 bonus damage whenever your HP is at 50% or below." },
     relic_ramen: { name: "Ichiraku Ramen Bowl", desc: "Heal +6 HP after every Elite or Boss victory." },
     relic_masque_anbu: { name: "ANBU Mask", desc: "[Blessed Curse] Draw +2 cards every turn, but enemy intents are hidden (?)." },
-    relic_marque_maudite: { name: "Orochimaru's Curse Mark", desc: "[Blessed Curse] +1 Max Chakra, but lose 2 HP whenever you play a 2+ Cost card." },
+    relic_marque_maudite: { name: "Orochimaru's Curse Mark", desc: "[Blessed Curse] Gain 1 maximum Chakra. Add a permanent Cursed Pain card to your deck." },
     relic_kunai_minato: { name: "Minato's Flying Raijin Kunai", desc: "[Blessed Curse] 0-Cost cards trigger twice, but take 4 DMG if you play no 0-Cost card." },
-    relic_eventail_madara: { name: "Madara's Gunbai Fan", desc: "[Blessed Curse] Start combat with +12 Block, but enemies gain +2 Strength." }
+    relic_eventail_madara: { name: "Madara's Gunbai Fan", desc: "[Blessed Curse] Reflect half the damage you block. Healing is halved." }
   },
 
   RELIC_EVOS_EN: {
@@ -141,9 +141,9 @@ const ShinobiI18N = {
 
   SEALS_EN: {
     seal_kogeki: { name: "Power Seal (Kōgeki)", desc: "+3 bonus damage on this card." },
-    seal_bogyo: { name: "Bulwark Seal (Bōgyo)", desc: "+4 bonus Block when playing this card." },
+    seal_bogyo: { name: "Bulwark Seal (Bōgyo)", desc: "Gain 3 extra Block when playing this card." },
     seal_nagare: { name: "Flow Seal (Nagare)", desc: "Draw +1 card when played." },
-    seal_zanzo: { name: "Afterimage Seal (Zanzō)", desc: "Grants [Retain] to this card." },
+    seal_zanzo: { name: "Afterimage Seal (Zanzō)", desc: "Gain 4 Block if this card is discarded at the end of the turn." },
     seal_bunshin: { name: "Clone Seal (Bunshin)", desc: "Summons +1 Clone when played." },
     seal_hiraishin: { name: "Flying Raijin Seal", desc: "Permanently reduces this card's cost by 1 Chakra." },
     seal_senpo: { name: "Initiative Seal (Senpō)", desc: "Grants [Innate]: always starts in your Turn 1 hand." }
@@ -186,7 +186,7 @@ const ShinobiI18N = {
     2: { title: "Special Jōnin", desc: "Campfire healing reduced (18 HP instead of 25)." },
     3: { title: "Jōnin", desc: "Start the run with 1 Killing Intent Curse in your deck." },
     4: { title: "ANBU", desc: "Enemies deal +2 bonus damage on basic attacks." },
-    5: { title: "Kage", desc: "Bosses channel faster and hit harder." }
+    5: { title: "Kage", desc: "Interrupting a boss requires 4 more damage." }
   },
 
   MODIFIERS_EN: {
@@ -275,6 +275,7 @@ const ShinobiI18N = {
       desc: "A traveling ramen chef recognizes your Hidden Leaf headband and offers a steaming bowl before the crossing.",
       choices: [
         { title: "Devour a Miso Chāshū Bowl (+10 Max HP & +15 HP)", sub: "Permanently boosts your endurance for the rest of the run." },
+        { title: "Meditate (Upgrade 1 random basic technique)", sub: "Heal 12 HP if all basic cards are already upgraded." },
         { title: "Press on immediately (+5 Block next combat)", sub: "Keep your momentum without wasting time." }
       ]
     },
@@ -293,9 +294,8 @@ const ShinobiI18N = {
       title: "Kakashi's Tactical Briefing",
       desc: "Kakashi appears in a puff of smoke: \"Your opponents are studying your habits. Adapt your style.\"",
       choices: [
-        { title: "Learn Rasengan (Add Rasengan)", sub: "High-impact Piercing technique that bypasses enemy Block." },
-        { title: "Meditate calmly (Upgrade 1 random technique)", sub: "Upgrade a base card in your deck for free." },
-        { title: "Chakra Control Training (+15 HP)", sub: "Stabilize your flow before the elimination bouts." }
+        { title: "Chakra control training (+15 HP)", sub: "Recover before your next fight." },
+        { title: "Learn Rasengan (Add Rasengan)", sub: "Deal 3 extra damage per card already played this turn." }
       ]
     },
     rl_renfort_allie: {
@@ -393,13 +393,13 @@ const ShinobiI18N = {
     pack_lee_gates: { title: "Eight Gates Pack (Lee)", desc: "Adds Primary Lotus, Hidden Lotus & Morning Peacock to Lee's pool." },
     pack_tenten_arsenal: { title: "Ultimate Arsenal Pack (Tenten)", desc: "Adds Twin Rising Dragons & Treasured Tools to Tenten's pool." },
     pack_sasuke_raiton: { title: "Lightning & Dragon Pack (Sasuke)", desc: "Adds Chidori, Chidori Stream & Dragon Flame to Sasuke's pool." },
-    srelic_rouleau: { title: "Relic: First Hokage's Scroll", desc: "Unlock as starting relic: +1 Chakra on Turn 1 of every combat." },
+    srelic_rouleau: { title: "Relic: First Hokage's Scroll", desc: "Unlock as a starting relic. Gain 1 maximum Chakra for the rest of the run." },
     srelic_gourde: { title: "Relic: Weighted Shuriken Pouch", desc: "Unlock as starting relic: Clones gain +2 DMG (max +6) when you take damage." },
     srelic_ramen: { title: "Relic: Ichiraku Ramen Bowl", desc: "Unlock as starting relic: Heal +6 HP after every Elite or Boss combat." },
-    srelic_fumigene: { title: "Relic: Tactical Smoke Bomb", desc: "Unlock as starting relic: +6 Block and +1 card drawn on Turn 1." },
-    srelic_clochette: { title: "Relic: Focus Bell", desc: "Unlock as starting relic: Retained cards cost 1 less Chakra." },
-    srelic_bandeau_raye: { title: "Relic: Itachi's Scratched Headband", desc: "Unlock as starting relic: +1 damage on all Clones at end of turn." },
-    srelic_parchemin_elements: { title: "Relic: Five Elements Scroll", desc: "Unlock as starting relic: +2 damage on Elemental Jutsu and Attacks." },
+    srelic_fumigene: { title: "Relic: Tactical Smoke Bomb", desc: "Unlock as a starting relic. The first time you lose a Clone each combat, draw 1 card and gain 4 Block." },
+    srelic_clochette: { title: "Relic: Focus Bell", desc: "Unlock as a starting relic. Retained cards cost 1 less Chakra next turn." },
+    srelic_bandeau_raye: { title: "Relic: Itachi's Scratched Headband", desc: "Unlock as a starting relic. Start combat with 1 Clone. Each Clone deals 1 extra damage at the end of the turn." },
+    srelic_parchemin_elements: { title: "Relic: Five Elements Scroll", desc: "Unlock as a starting relic. Techniques costing at least 2 Chakra deal 5 extra damage." },
     srelic_griffe_kyubi: { title: "Relic: Nine-Tails Claw", desc: "Unlock as starting relic: +3 damage while HP is at 50% or below." },
     rl_blessed_curses: { title: "« Blessed Curse » Relics Pack", desc: "Unlocks 4 high-risk, high-reward Cursed Relics in Roguelike runs." },
     rl_seal_senpo: { title: "Initiative Seal (Senpō · Turn 1)", desc: "Unlocks the Innate Turn-1 Seal at the Seal Workshop." },
@@ -421,6 +421,185 @@ const ShinobiI18N = {
 
   // 10. Exact String Map (Static HTML + Modals + Buttons + Tags + Glossary + Keybinds)
   EXACT_EN: {
+    "Canalisation !": "Channeling!",
+    "Actif": "Ability",
+    "Copie": "Copy",
+    "Épuration": "Purge",
+    "Retirer définitivement cette carte du deck.": "Permanently remove this card from your deck.",
+    "Prologue · Le parchemin de Mizuki": "Prologue · Mizuki's Scroll",
+    "DÉFAITE...": "DEFEAT",
+    "Naruto est tombé au combat. La mission a échoué.": "Naruto fell in battle. Mission failed.",
+    "Retourner au Menu": "Return to Menu",
+    "VICTOIRE TOTALE SUR LE PAYS DES VAGUES !": "LAND OF WAVES COMPLETE!",
+    "Le pont Naruto est achevé. Zabuza a été vaincu !": "The Great Naruto Bridge is complete. Zabuza has fallen!",
+    "VICTOIRE ÉLITE SUR HAKU !": "ELITE VICTORY OVER HAKU!",
+    "Choisis une technique pour ton deck :": "Choose a technique for your deck.",
+    "Choisis une relique passive :": "Choose a passive relic.",
+    "Sauvegarde indisponible ici. Termine l’action en cours.": "Finish the current action before saving.",
+    "Partie sauvegardée dans ce navigateur.": "Game saved in this browser.",
+    "La sauvegarde a échoué. Vérifie le stockage de ton navigateur.": "Save failed. Check your browser storage.",
+    "Sauvegarde impossible : retour annulé.": "Save failed. Your game is still open.",
+    "📜 Cliquer pour dérouler": "📜 Click to expand",
+    "Aucune carte compatible pour ce sceau dans ton deck.": "No cards in your deck are compatible with this seal.",
+    "PV trop bas pour forcer le flux de Chakra !": "Not enough HP to force a Chakra Surge!",
+    "🔥 Flux forcé : -5 PV pour gagner +1 Chakra supplémentaire ce tour !": "🔥 Chakra Surge · Lost 5 HP and gained 1 Chakra this turn!",
+    "Pas assez de Chakra pour l'actif signature !": "Not enough Chakra for your signature ability!",
+    "Flux Forcé de Kyūbi : déjà utilisé ce tour (1×/tour).": "Chakra Surge has already been used this turn.",
+    "Flux Forcé de Kyūbi (Naruto) : Sacrifie 5 PV pour gagner +1 Chakra ce tour (1×/tour).": "Chakra Surge · Spend 5 HP to gain 1 Chakra once per turn.",
+    "Déploiement de Parchemin (Tenten) : crée en main 1 carte Objet éphémère à coût 0 (CD 3t).": "Scroll Deployment · Add a temporary free Weapon card to your hand. 3-turn cooldown.",
+    "Anticipation Sharingan (Sasuke) : copie en main la dernière attaque ennemie sous forme de technique temporaire (CD 3t).": "Sharingan Anticipation · Copy the last enemy attack as a temporary card. 3-turn cooldown.",
+    "Mode Surchauffe annulé.": "Overheat cancelled.",
+    "Aucune carte non-Fléau en main à sacrifier pour la Surchauffe.": "No cards in hand can be sacrificed for Overheat.",
+    "Mode Surchauffe actif : clique sur 1 carte non-Fléau de ta main pour la brûler (+5 DMG / +5 🛡️ sur la prochaine carte), ou reclique ici pour annuler.": "Choose a non-Curse card to burn. Your next card gains 5 damage or 5 Block. Click again to cancel.",
+    "Surchauffe de Sceau déjà utilisée dans ce combat (1× par combat).": "Overheat has already been used this combat.",
+    "Surchauffe de Sceau (1×/combat) : brûle 1 carte de ta main pour donner +5 DMG / +5 Bouclier à ta prochaine carte.": "Overheat · Once per combat, burn a card in hand to add 5 damage or 5 Block to your next card.",
+    "Impossible de sacrifier un Fléau ! Choisis une technique ou annule la Surchauffe.": "Curses cannot be sacrificed. Choose a technique or cancel Overheat.",
+    "Il te faut au moins 1 Clone actif à dissiper !": "You need at least 1 active Clone!",
+    "Ouverture réussie ! Prochaine attaque gratuite !": "Opening successful! Your next attack is free.",
+    "⚠️ ZABUZA ENRAGÉ : L'aura du Démon du Brouillard s'éveille !": "⚠️ ENRAGED ZABUZA · The Demon of the Mist awakens!",
+    "💥 CANALISATION ROMPUE ! Le Dragon Aqueux s'effondre !": "💥 Channel interrupted!",
+    "🌊 SUIRYŪDAN NO JUTSU ! Le Dragon Aqueux percute violemment Naruto !": "🌊 Water Dragon strikes!",
+    "Grande Cataracte ! Tous tes clones sont balayés !": "Great Waterfall swept away all your Clones!",
+    "Haku crible ta pioche d'Aiguilles Senbon !": "Haku fills your deck with Senbon Needles!",
+    "Zabuza projette une aura meurtrière dans ton deck !": "Zabuza adds Killing Intent to your deck!",
+    "La soif de sang de Zabuza t'étouffe !": "Zabuza’s killing intent overwhelms you!",
+    "👁️ Affronter Itachi Uchiwa (Élite)": "👁️ Face Itachi Uchiha (Elite)",
+    "Termine le rang précédent pour débloquer": "Clear the previous rank to unlock",
+    "★ ÉVEIL DE COMPAGNON · RANG II !": "★ ALLY AWAKENING · RANK II!",
+    "🕵️ Embuscade ! Vaincs le ninja déserteur pour confisquer une Relique et +45 Ryō !": "🕵️ Ambush! Defeat the rogue shinobi for a Relic and 45 Ryō.",
+    "Soutien & Sacrifice": "Support & Sacrifice",
+    "Forêt de la Mort terminée !": "Forest of Death complete!",
+    "Tu as survécu à Orochimaru. Les deux parchemins sont réunis : accès à la tour validé.": "You survived Orochimaru and collected both scrolls. The tower is open!",
+    "🎭 Intention masquée": "🎭 Hidden intent",
+
+    "Étape 1/4 : Port de Nami no Kuni": "Stage 1/4 · Land of Waves Harbor",
+    "Étape 2/4 : Embuscade dans les Marais": "Stage 2/4 · Ambush in the Marshes",
+    "Étape 3/4 : Miroirs Démoniaques (Élite)": "Stage 3/4 · Demonic Ice Mirrors (Elite)",
+    "Étape Finale : Combat sur le Grand Pont": "Final Stage · Battle on the Great Bridge",
+    "Chapitre 2 · Forêt de la Mort · 1/6 : Éclaireur rival": "Chapter 2 · Forest of Death · 1/6 · Rival Scout",
+    "Chapitre 2 · Forêt de la Mort · 2/6 : Serpent géant": "Chapter 2 · Forest of Death · 2/6 · Giant Serpent",
+    "Chapitre 2 · Forêt de la Mort · 3/6 : Équipe rivale": "Chapter 2 · Forest of Death · 3/6 · Rival Squad",
+    "Chapitre 2 · Forêt de la Mort · 4/6 : Équipe du Son": "Chapter 2 · Forest of Death · 4/6 · Sound Squad",
+    "Chapitre 2 · Forêt de la Mort · 5/6 : Équipe de la Pluie": "Chapter 2 · Forest of Death · 5/6 · Rain Squad",
+    "Chapitre 2 · Forêt de la Mort · 6/6 : Orochimaru": "Chapter 2 · Forest of Death · 6/6 · Orochimaru",
+    "Chapitre 3 · Examen Chūnin · Éliminatoires : Kiba et Akamaru": "Chapter 3 · Chūnin Exams · Preliminaries · Kiba & Akamaru",
+    "Chapitre 3 · Examen Chūnin · Finale : Neji Hyūga": "Chapter 3 · Chūnin Exams · Finals · Neji Hyūga",
+    "Examen Chūnin et attaque de Konoha · Entraînement : Jiraiya": "Chapter 3 · Chakra Training · Jiraiya",
+    "Examen Chūnin et attaque de Konoha · Entraînement à l’invocation : Gamabunta": "Chapter 3 · Summoning Training · Gamabunta",
+    "Examen Chūnin et attaque de Konoha · Attaque de Konoha : Gaara": "Chapter 3 · Attack on the Leaf · Gaara",
+    "Chapitre 4 · Éclaireur Akatsuki : Kisame Hoshigaki": "Chapter 4 · Akatsuki Scout · Kisame Hoshigaki",
+    "Chapitre 4 · Élite · Tsukuyomi : Itachi Uchiwa": "Chapter 4 · Elite · Tsukuyomi · Itachi Uchiha",
+    "Chapitre 4 · Bras droit d'Orochimaru : Kabuto Yakushi": "Chapter 4 · Orochimaru's Right Hand · Kabuto Yakushi",
+    "Chapitre 4 · Duel Final · Vallée de la Fin : Sasuke Uchiwa (Vallée de la Fin)": "Chapter 4 · Valley of the End · Sasuke Uchiha",
+    "Surmonte le blocage du chakra et interromps les 64 Paumes.": "Overcome the Chakra seal and interrupt the 64 Palms.",
+    "Dépense au moins 9 chakra avec tes cartes et résiste à 4 tours.": "Spend at least 9 Chakra on cards and survive 4 turns.",
+    "Absorbe au moins 18 dégâts avec ton bouclier et résiste à 4 tours.": "Block at least 18 damage and survive 4 turns.",
+    "Traverse sa défense de sable. À mi-vie, Gaara prend une forme de Shukaku plus agressive.": "Break through Gaara's sand defense. At half HP he turns into Shukaku.",
+    "Voracité de Samehada : si tu dépenses 4+ Chakra dans le tour, Kisame gagne +5 dégâts sur son coup suivant.": "Samehada’s Hunger · Spend 4 or more Chakra this turn and Kisame’s next hit deals 5 extra damage.",
+    "Dissipe les illusions d'Itachi (Distractions) et perce ses nuées de corbeaux protecteurs.": "Clear Itachi’s Distractions and break through his protective crows.",
+    "Régénération Cellulaire : au tour de Kabuto, 50% de son Bouclier non brisé le soigne en PV ! Brise sa garde.": "Cellular Regeneration · Kabuto heals for half his remaining Block on his turn. Break his guard.",
+    "Brise la canalisation de son Chidori ! À mi-vie, Sasuke active la Marque Maudite Niveau 2.": "Interrupt Chidori. At half HP, Sasuke activates the second stage of his Curse Mark.",
+    "Attaque (6 dmg)": "Attack (6 damage)",
+    "Défense (8 shield)": "Defend (8 Block)",
+    "Coup sournois (7 dmg ; +4 si 0 clone)": "Sneak Attack (7 damage, +4 if you have no Clones)",
+    "Chaîne d'Acier (4x2 dmg)": "Steel Chain (2 hits of 4 damage)",
+    "Riposte Vigilante (8 dmg ; +5 si ≥3 cartes jouées)": "Watchful Counter (8 damage, +5 if you play 3 or more cards)",
+    "Repli & Défense (10 shield)": "Retreat (10 Block)",
+    "Aiguilles Senbon (3x3 dmg) + 2 Fléaux": "Senbon Needles (3 hits of 3 damage) + 2 Curses",
+    "Miroir de Glace (13 shield)": "Ice Mirror (13 Block)",
+    "Vitesse Lumière (15 dmg)": "Light Speed (15 damage)",
+    "Camouflage dans la Brume + Peur": "Hidden Mist + Killing Intent",
+    "Entaille Légère (7 dmg) + Garde (8)": "Light Slash (7 damage) + 8 Block",
+    "Canalisation : Exécution Kubikiribôchô (22 dmg) !": "Channeling · Execution (22 damage)",
+    "Grande Cataracte (Balaye tous les clones)": "Great Waterfall (removes all Clones)",
+    "Canalisation : Dragon Aqueux (Suiryūdan) !": "Channeling · Water Dragon",
+    "Frénésie du Démon (6x3 dmg)": "Demon Frenzy (3 hits of 6 damage)",
+    "Brume Meurtrière Absolue + 2 Fléaux": "Deadly Mist + 2 Curses",
+    "Tranchage Brutal (16 dmg) + Garde (10)": "Brutal Slash (16 damage) + 10 Block",
+    "Éclaireur rival": "Rival Scout",
+    "Éliminatoires": "Preliminaries",
+    "Finale": "Finals",
+    "Entraînement": "Training",
+    "Entraînement à l’invocation": "Summoning Training",
+    "Attaque de Konoha": "Attack on the Leaf",
+    "Éclaireur Akatsuki": "Akatsuki Scout",
+    "Élite · Tsukuyomi": "Elite · Tsukuyomi",
+    "Bras droit d'Orochimaru": "Orochimaru's Right Hand",
+    "Duel Final · Vallée de la Fin": "Final Duel · Valley of the End",
+    "Griffes": "Claws",
+    "Prépare une attaque": "Preparing an attack",
+    "Rencontre sur la route": "Roadside Encounter",
+    "Événement": "Event",
+    "Une opportunité se présente sur ta route.": "An opportunity arises on your journey.",
+    "Cartes": "Cards",
+    "Fenêtre trop petite — Jeu en pause": "Window too small — Game paused",
+    "Agrandis la fenêtre du navigateur (ou passe en mode paysage) pour reprendre ta partie.": "Enlarge your browser window or rotate your device to landscape to resume.",
+    "Pioche — Clique pour inspecter les cartes restantes dans ton deck.": "Draw pile — Click to inspect the remaining cards in your deck.",
+    "Défausse — Clique pour inspecter les cartes jouées.": "Discard pile — Click to inspect played cards.",
+    "Posture Avant-garde : +25% dégâts sur tes attaques, mais tu subis +2 dégâts sur chaque coup ennemi.": "Vanguard stance · Deal 25% more damage and take 2 more damage per enemy hit.",
+    "Posture Repli : +3 Bouclier sur tes cartes défensives, mais -2 dégâts sur tes attaques.": "Retreat stance · Gain 3 extra Block from defenses and deal 2 less damage.",
+    "Bouclier ennemi : absorbe les prochains dégâts": "Enemy Block absorbs incoming damage.",
+    "Doubles d'illusion : annulent les prochaines attaques": "Illusions cancel incoming attacks.",
+    "Résonance : ta prochaine carte de protection donne 4 de bouclier en moins.": "Resonance reduces your next defensive card by 4 Block.",
+    "Survie · 6 tours": "Survive 6 turns",
+    "Intention : attaque · 6 dégâts": "Intent · Attack for 6 damage",
+    "Passe à 8 dégâts.": "Increases damage to 8.",
+    "Passe à 10 de bouclier.": "Increases Block to 10.",
+    "Coût réduit à 1 Chakra !": "Cost reduced to 1 Chakra!",
+    "Inflige 8 dégâts physiques renforcés.": "Deal 8 Taijutsu damage.",
+    "Substitution parfaite (+10 Bouclier) et passe en Posture Repli.": "Gain 10 Block and enter Retreat stance.",
+    "+2 Clones (+3 dégâts chacun). Coût réduit.": "Summon 2 Clones (3 damage each). Reduced cost.",
+    "Amélioration": "Upgrade",
+    "Toutes tes techniques de base sont déjà améliorées !": "All your basic techniques are already upgraded!",
+    "Ton deck est déjà minimal (5 cartes minimum).": "Your deck is already at the minimum of 5 cards.",
+    "Halte avant la Vallée de la Fin": "Rest before the Valley of the End",
+    "Campement Shinobi · Halte de Run": "Shinobi Camp · Rest Stop",
+    "Préparation de la finale": "Prepare for the Finals",
+    "Campement dans la forêt": "Forest Camp",
+    "Maison de Tazuna": "Tazuna's House",
+    "Coûte 1 chakra. Disparaît lorsque jouée ; retirée après le combat.": "Costs 1 Chakra. Disappears when played or at the end of combat.",
+    "[Éphémère] 4 dégâts directs perçant le bouclier.": "[Exhaust] Deal 4 piercing damage.",
+    "Kisame bat en retraite ! Quelle piste suis-tu vers la Vallée de la Fin ?": "Kisame retreats! Which route will you take to the Valley of the End?",
+    "👓 Intercepte Kabuto Yakushi (Tactique)": "👓 Intercept Kabuto Yakushi (Tactical)",
+    "Victoire sur Gaara · Konoha protégée !": "Gaara defeated · The Leaf is safe!",
+    "L'attaque de Konoha est repoussée. Une nouvelle menace approche : l'Akatsuki et la fuite de Sasuke.": "The Leaf has repelled the attack. The Akatsuki are closing in and Sasuke has fled.",
+    "Continuer · Chapitre 4 (Vallée de la Fin)": "Continue · Chapter 4 (Valley of the End)",
+    "Choisis une technique de l'Arc 4 pour ton deck :": "Choose a Chapter 4 technique for your deck.",
+    "DUEL DE LA VALLÉE DE LA FIN TERMINÉ !": "VALLEY OF THE END DUEL COMPLETE!",
+    "Tu as tenu tête à Sasuke au sommet de la Vallée de la Fin. Fin de la partie 1 de Naruto !": "You stood your ground against Sasuke at the Valley of the End. Naruto Part 1 complete!",
+    "Commencer le Chapitre 4 remplacera ta partie sauvegardée. Continuer ?": "Starting Chapter 4 will replace your Story save. Continue?",
+    "Commencer le chapitre 2 remplacera ta partie sauvegardée. Continuer ?": "Starting Chapter 2 will replace your Story save. Continue?",
+    "Commencer l’examen Chūnin remplacera ta partie sauvegardée. Continuer ?": "Starting the Chūnin Exams will replace your Story save. Continue?",
+    "Mode Test actif : tout le contenu est temporairement accessible sans achat (désactivable ci-dessous ou dans Options).": "Test Mode temporarily unlocks all content. Turn it off below or in Settings.",
+    "Gagne des Points de Mérite en fin de run selon tes étages, élites, boss et Rang Ninja, puis choisis tes déblocages.": "Earn Merit Points for floors cleared, elites, bosses and Ninja Rank. Spend them on unlocks after each run.",
+    "🏅 Solde :": "🏅 Balance",
+    "🔓 Débloqués :": "🔓 Unlocked",
+    "Bascule entre la progression normale et le mode test tout-débloqué": "Switch between normal progression and Test Mode",
+    "🧪 Mode Test : ON (Tout ouvert)": "🧪 Test Mode on (all unlocked)",
+    "🔒 Progression Normale": "🔒 Normal Progression",
+    "🏆 Carte MVP :": "🏆 MVP Card",
+    "⚔️ Dégâts infligés :": "⚔️ Damage dealt",
+    "💥 Plus gros coup :": "💥 Biggest hit",
+    "🩸 Dégâts subis :": "🩸 Damage taken",
+    "🎴 Cartes au deck :": "🎴 Deck size",
+    "Appuie sur": "Press",
+    "ou clique pour passer": "or click to skip",
+    "Le brouillard ennemi est totalement dissipé !": "The mist has cleared!",
+    "Volonté du Feu éveillée !": "Will of Fire awakened!",
+    "Attaque perdue dans l'épaisse brume de Zabuza !": "Your attack missed in Zabuza's mist!",
+    "Manteau du Démon déchaîné ! Dégâts doublés !": "Nine-Tails Cloak unleashed! Double damage!",
+    "Feinte de clone ! Shuriken Fûma dévastateur !": "Clone feint! Devastating Fūma Shuriken!",
+    "RATÉ !": "MISS!",
+    "Consumée": "Exhausted",
+    "Double dissipé": "Illusion dispelled",
+    "FRAPPE LOURDE !": "HEAVY HIT!",
+    "Relique Élite": "Elite Relic",
+    "Éclaireur": "Scout",
+    "Rivaux": "Rivals",
+    "Pluie": "Rain",
+    "Son": "Sound",
+    "Haku (Élite)": "Haku (Elite)",
+
     "Paramètres du Jeu": "Game Settings",
     "Langue / Language :": "Language:",
     "Taille du texte :": "Text Size:",
@@ -667,6 +846,115 @@ const ShinobiI18N = {
 
   // 11. Ordered Regex Patterns (STRICTLY VALID PAIRS — NO SPARSE HOLES!)
   REGEX_EN: [
+    [/^Assaut · (\d+) dégâts ; inflige (\d+) dégâts ce tour pour l’interrompre$/, "Assault · $1 damage, deal $2 this turn to interrupt"],
+    [/^🌀 Run Roguelike · Étage (.+) · Rang /, "🌀 Roguelike · Floor $1 · Rank "],
+    [/^Taille actuelle : (.+) · Minimum requis : /, "Window size: $1 · Minimum size: "],
+    [/^Rareté : /, "Rarity: "],
+    [/^⚡ RÉACTION KATON × RAITON \(Brûlure (\d+) consumée\).*/, "⚡ Kirin · Consumed $1 Burn for 10 piercing damage and −4 enemy ATK."],
+    [/^🔥 MODE SURCHAUFFE :.*/, "🔥 OVERHEAT · Select a card to burn for +5 damage or +5 Block on your next card. Click again to cancel."],
+    [/^🔥 Surchauffe : (.+) brûlée !.*/, "🔥 Burned $1. Your next card gains 5 damage or 5 Block."],
+    [/^Surchauffe prête :.*/, "Overheat ready · Your next card gains 5 damage or 5 Block."],
+    [/^Il te faut au moins (\d+) clone.*/, "Requires $1 active Clone(s)."],
+    [/^Kai ! (\d+) fléau.*/, "Kai! Removed $1 Curses (+$1 Chakra)."],
+    [/^Les clones frappent pour (\d+) dégâts !$/, "Clones strike for $1 damage!"],
+    [/^Victoire sur (.+) !$/, "Victory over $1!"],
+    [/^Victoire · /, "Victory · "],
+    [/^👒 Hokage : .+style, (.+)\. »$/, "👒 Hokage · Choose a mission that suits your style, $1."],
+    [/^Supprime la carte ET .+\((\d+\/\d+)\)\.$/, "Remove this card and ban it from all shops and rewards this run ($1)."],
+    [/^Butin d'Élite (.+) · Relique Passive$/, "Elite Loot $1 · Passive Relic"],
+    [/^🏯 Boutique du Village \(/, "🏯 Village Shop ("],
+    [/^🎲 Relancer le tirage \(/, "🎲 Reroll ("],
+    [/^🕸️ Piège \(/, "🕸️ Trap ("],
+    [/^Piège à Fil : chaque carte .+inflige (\d+) dégâts\.$/, "Wire Trap · Every card after the third deals $1 damage to you."],
+    [/^🔥 Brûlure /, "🔥 Burn "],
+    [/^Brûlure \((\d+)\) :.*/, "Burn ($1) · Deals $1 damage at the end of the turn. Trigger Kirin with Lightning."],
+    [/^🥋 Ouverture des Portes ! (\d+) .+ \((\d+) cartes .*/, "🥋 Inner Gates · $1 damage from $2 Taijutsu cards!"],
+    [/^📜 Déploiement de Parchemin : (.+) \(coût 0\).*/, "📜 Scroll Deployment · Added $1 to your hand for free!"],
+    [/^👁️ Anticipation Sharingan : .+\((\d+) dégâts.*/, "👁️ Sharingan · Added a copy dealing $1 damage for 1 Chakra."],
+    [/^Copie Sharingan \(/, "Sharingan Copy ("],
+    [/^\[Sharingan\] Copie .+ inflige (\d+) dégâts.*/, "[Sharingan] [Exhaust] Deal $1 damage."],
+    [/^\[Parchemin\] Coût 0 · Éphémère\./, "[Scroll] Free · Exhaust."],
+    [/^.+ : recharge \((\d+) tours?\)\.$/, "Cooldown · $1 turn(s)"],
+    [/^Ouverture des Portes .+ infligeant (\d+) dégâts .*/, "Inner Gates · Free Taijutsu strike for $1 damage. 3-turn cooldown."],
+    [/^🔥 Vendetta ! (.+) gagne \+(\d+) Force .*/, "🔥 Vendetta! $1 gains $2 permanent Strength when an ally falls."],
+    [/^Tenketsu bloqués : −(\d+) chakra .*/, "Chakra seal · −$1 Chakra this turn. Maximum Chakra is unchanged."],
+    [/^🧬 (.+) convertit .+ \+(\d+) PV !$/, "🧬 $1 converts remaining Block into $2 HP!"],
+    [/^(.+) \(À débloquer dans la Boutique du Village\)$/, "$1 (Unlock in the Village Shop)"],
+    [/^(.+) entrants ·$/, "$1 incoming ·"],
+    [/^-(\d+) PV nets$/, "−$1 HP"],
+    [/^(.+) Objet utilisé : (.+) !$/, "$1 Item used · $2!"],
+    [/^(.+) Soutien de (.+) ! /, "$1 Support from $2! "],
+
+    [/^🏯 Boutique du Village · (.+)$/, (_, rank) => "🏯 Village Shop · " + ({"Genin de Konoha":"Leaf Genin","Chūnin Confirmé":"Senior Chūnin","Jōnin d'Élite":"Elite Jōnin","Maître Sannin":"Sannin Master","Hokage Légendaire":"Legendary Hokage"}[rank] || rank)],
+    [/^🏅 Points de Mérite du Village · Solde :/, "🏅 Village Merit Points · Balance:"],
+    [/^Boutique du Village : (.+) déblocages/, "Village Shop · $1 unlocks"],
+    [/^Étages \(/, "Floors ("],
+    [/^Élites \(/, "Elites ("],
+    [/^RUN ROGUELIKE REMPORTÉ · RANG (.+) !$/, "ROGUELIKE VICTORY · RANK $1!"],
+    [/^📜 Historique des (\d+) derniers runs$/, "📜 Last $1 runs"],
+    [/^Récupère (\d+) PV, forge une technique \(\+\) ou épure une carte de ton deck\.$/, "Heal $1 HP, upgrade a technique (+) or remove a card from your deck."],
+    [/^Dormir \(\+(\d+) PV\)$/, "Sleep (+$1 HP)"],
+    [/\[Coût réduit\]/g, "[Reduced cost]"],
+    [/^Mizuki attaque : (\d+) PV perdus\./, "Mizuki attacks! You lose $1 HP."],
+    [/Tes clones ont infligé (\d+) dégâts\./, "Your Clones dealt $1 damage."],
+    [/Kawarimi a absorbé toute l’attaque !/, "Substitution blocked the entire attack!"],
+    [/Deux clones apparaissent !/, "Two Clones appear!"],
+    [/ de bouclier\.$/, " Block."],
+    [/^(.+) a été retirée de ta main\.$/, "$1 was removed from your hand."],
+    [/^(.+) : technique interrompue !$/, "$1 · Technique interrupted!"],
+    [/^Mudrâ libéré : \+(\d+) Chakra !$/, "Mudra released! +$1 Chakra"],
+    [/^Porte ouverte ! \+(\d+) dégâts sur tout ton Taijutsu !$/, "Gate opened! +$1 damage on all Taijutsu cards."],
+    [/^Transfert d'ombre : \+(\d+) Chakra et \+(\d+) carte\(s\) !$/, "Shadow Transfer · +$1 Chakra and +$2 cards!"],
+    [/^Intention : /, "Intent · "],
+    [/^Combat : /, "Battle · "],
+    [/^Parchemin du (Terre|Ciel) obtenu\. /, (_, key) => (key === "Terre" ? "Earth" : "Heaven") + " Scroll obtained. "],
+    [/Choisis une technique ou poursuis avec ton deck\./, "Choose a technique or keep your current deck."],
+    [/^Sélectionne une cible · Parchemins : (.+)$/, (_, scrolls) => "Select a target · Scrolls: " + scrolls.replace("Terre","Earth").replace("Ciel","Heaven")],
+    [/^Survis 6 tours · (\d+)\/6 terminés · dégâts d’interruption : /, "Survive 6 turns · $1/6 complete · Interrupt damage: "],
+    [/Tours : /, "Turns: "],
+    [/Chakra dépensé : /, "Chakra spent: "],
+    [/Dégâts absorbés : /, "Damage blocked: "],
+    [/mettre Akamaru hors combat réduit les attaques de Kiba\./, "defeat Akamaru to weaken Kiba’s attacks."],
+    [/coordination avec Akamaru/, "with Akamaru"],
+    [/Kiba seul/, "Kiba alone"],
+    [/^🕸️ Piège à Fil actif : chaque carte jouée au-delà de la 3e ce tour inflige (\d+) dégâts \((\d+)\/3 cartes sûres\)\.$/, "🕸️ Wire Trap · Each card after the third deals $1 damage to you ($2/3 safe cards)."],
+    [/^Bouclier actif \((\d+)\) :.*/, "Block ($1) absorbs damage before HP. Resets on your next turn."],
+    [/^Clones actifs \((\d+)\) : chaque clone inflige (\d+) .*/, "Active Clones ($1) · Each deals $2 damage at the end of your turn. Spend Clones on techniques or defense."],
+    [/^Bouclier ennemi \((\d+)\) :.*/, "Enemy Block ($1) absorbs non-piercing damage."],
+    [/^Zabuza lève son épée géante ! Inflige (\d+) .*/, "Zabuza is preparing Execution! Deal $1 damage to interrupt."],
+    [/^Zabuza malaxe .+ infligeant (\d+) dégâts !$/, "Zabuza is preparing Water Dragon! Deal $1 damage to interrupt."],
+    [/^Samehada · (\d+) dégâts ; prochain tour : −1 chakra$/, "Samehada · $1 damage, −1 Chakra next turn"],
+    [/^Tsukuyomi · (\d+) dégâts \+ ajoute une Distraction$/, "Tsukuyomi · $1 damage and a Distraction"],
+    [/^Confusion · ajoute une Distraction \+ (\d+) dégâts$/, "Confusion · Add a Distraction and deal $1 damage"],
+    [/^Nuée de Corbeaux · 2 doubles protecteurs$/, "Crow Swarm · 2 protective decoys"],
+    [/^Ailes Maudites · (\d+) dégâts et dissipe les clones$/, "Cursed Wings · $1 damage and remove all Clones"],
+    [/^Chidori( Noir)? · (\d+) dégâts ; inflige (\d+) dégâts ce tour pour interrompre$/, (_, dark, dmg, cost) => (dark ? "Black " : "") + `Chidori · ${dmg} damage, deal ${cost} this turn to interrupt`],
+    [/\/coup/g, "/hit"],
+    [/^Embuscade(?= · )/, "Ambush"],
+    [/^Morsure(?= · )/, "Bite"],
+    [/^Repli(?= · )/, "Retreat"],
+    [/^Assaut(?= · )/, "Assault"],
+    [/^Onde sonore(?= · )/, "Sound Wave"],
+    [/^Attaque(?= · )/, "Attack"],
+    [/^Garde(?= · )/, "Guard"],
+    [/^Serpents(?= · )/, "Snakes"],
+    [/^Étreinte(?= · )/, "Constriction"],
+    [/^Posture bestiale(?= · )/, "Beast Stance"],
+    [/^Mise à l’épreuve(?= · )/, "Test of Skill"],
+    [/^Pression(?= · )/, "Pressure"],
+    [/^Feinte(?= · )/, "Feint"],
+    [/^Coup de patte(?= · )/, "Paw Strike"],
+    [/^Bond(?= · )/, "Leap"],
+    [/^Provocation(?= · )/, "Taunt"],
+    [/^Épreuve finale(?= · )/, "Final Trial"],
+    [/^Prison Aqueuse(?= · )/, "Water Prison"],
+    [/^Requin Aqueux(?= · )/, "Water Shark"],
+    [/^Scalpel de Chakra(?= · )/, "Chakra Scalpel"],
+    [/^Régénération Cellulaire(?= · )/, "Cellular Regeneration"],
+    [/^Katon : Boule de Feu(?= · )/, "Fire Style Fireball"],
+    [/^Anticipation Sharingan(?= · )/, "Sharingan Anticipation"],
+    [/^Carapace Sombre(?= · )/, "Dark Armor"],
+
     [/^Volume Général\s*:/, "Master Volume:"],
     [/^Volume Musique\s*:/, "Music Volume:"],
     [/^Volume Effets Sonores \(SFX\)\s*:/, "SFX Volume:"],
@@ -830,7 +1118,13 @@ const ShinobiI18N = {
 
   setLang(newLang) {
     const clean = newLang === "fr" ? "fr" : "en";
-    try { localStorage.setItem(this.STORAGE_KEY, clean); } catch (_) {}
+    if (clean === this.lang) return;
+    if (document.getElementById("main-menu")?.style.display === "none" && !isGameOver &&
+        !MizukiTutorial.active && !saveFromOptions()) {
+      document.getElementById("lang-select").value = this.lang;
+      return;
+    }
+    try { localStorage.setItem(this.STORAGE_KEY, clean); } catch (_) { return; }
     if (clean !== this.lang) {
       location.reload();
     }
@@ -844,7 +1138,7 @@ const ShinobiI18N = {
     const lead = str.slice(0, startIdx);
     const trail = str.slice(startIdx + trimmed.length);
 
-    if (this.EXACT_EN[trimmed]) {
+    if (Object.prototype.hasOwnProperty.call(this.EXACT_EN, trimmed)) {
       return lead + this.EXACT_EN[trimmed] + trail;
     }
     let out = trimmed;
@@ -869,7 +1163,7 @@ const ShinobiI18N = {
     };
 
     if (typeof CARDS_POOL !== "undefined") patchCardList(CARDS_POOL);
-    if (typeof CURSE_POOL !== "undefined") patchCardList(CURSE_POOL);
+    if (typeof CURSE_POOL !== "undefined") patchCardList(Object.values(CURSE_POOL));
     if (typeof ARC4_REWARDS !== "undefined") patchCardList(ARC4_REWARDS);
     if (typeof EXAM_REWARDS !== "undefined") patchCardList(EXAM_REWARDS);
     if (typeof TRAINING_REWARDS !== "undefined") patchCardList(TRAINING_REWARDS);
@@ -1040,6 +1334,7 @@ const ShinobiI18N = {
         pat.forEach(mv => { if (mv && mv.intent) mv.intent = this.tStr(mv.intent); });
       };
       STAGES.forEach(st => {
+        if (st.round) st.round = this.tStr(st.round);
         if (st.title) st.title = this.tStr(st.title);
         if (st.objective) st.objective = this.tStr(st.objective);
         if (st.name) st.name = this.tStr(st.name);
@@ -1075,15 +1370,19 @@ const ShinobiI18N = {
         const next = this.tStr(orig);
         if (next !== orig) tn.nodeValue = next;
       });
-      if (root.querySelectorAll) {
-        root.querySelectorAll("[title]").forEach(el => {
-          const origT = el.getAttribute("title");
-          const nextT = this.tStr(origT);
-          if (nextT !== origT) el.setAttribute("title", nextT);
-        });
-      }
+      this.translateAttributes(root);
+      root.querySelectorAll?.("[title],[aria-label],[placeholder],[alt]").forEach(el => this.translateAttributes(el));
     } finally {
       this._translating = false;
+    }
+  },
+
+  translateAttributes(el) {
+    for (const attr of ["title", "aria-label", "placeholder", "alt"]) {
+      const orig = el.getAttribute?.(attr);
+      if (!orig) continue;
+      const next = this.tStr(orig);
+      if (next !== orig) el.setAttribute(attr, next);
     }
   },
 
@@ -1092,7 +1391,8 @@ const ShinobiI18N = {
     this._observer = new MutationObserver((mutations) => {
       if (this._translating || this.lang !== "en") return;
       for (const m of mutations) {
-        if (m.type === "characterData" && m.target) {
+        if (m.type === "attributes") this.translateAttributes(m.target);
+        else if (m.type === "characterData" && m.target) {
           this._translating = true;
           const next = this.tStr(m.target.nodeValue);
           if (next !== m.target.nodeValue) m.target.nodeValue = next;
@@ -1113,6 +1413,7 @@ const ShinobiI18N = {
     this._observer.observe(document.body, {
       childList: true,
       subtree: true,
+      attributeFilter: ["title", "aria-label", "placeholder", "alt"],
       characterData: true
     });
   }

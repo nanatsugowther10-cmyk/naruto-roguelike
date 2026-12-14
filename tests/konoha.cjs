@@ -8,11 +8,11 @@ for(const c of choices.slice(0,3)){assert.match(c.className,/reward-card/);asser
 assert.match(choices[3].textContent,/Continuer sans/);
 // Akamaru alone gets the smaller image; both portraits occupy equal baseline frames.
 run('loadStage(10)');
-let panels=document.getElementById('forest-targets').children.filter(e=>e.className==='forest-target');
+let panels=document.getElementById('forest-targets').children.filter(e=>e.className?.includes('forest-target'));
 assert.equal(panels.length,2);
-assert.equal(panels[0].children[0].className,'enemy-art-frame');
-assert(!panels[0].children[0].children[0].className.includes('small'));
-assert(panels[1].children[0].children[0].className.includes('small'));
+assert.match(panels[0].innerHTML,/enemy-art-frame/);
+assert.doesNotMatch(panels[0].innerHTML,/enemy-portrait-small/);
+assert.match(panels[1].innerHTML,/enemy-portrait-small/);
 // Training completion requires both the duration and the relevant card action, not enemy HP.
 run('loadStage(12);state.player.hp=60;Forest.turns=3;Forest.trainingChakra=8;state.player.shield=100;endTurn()');assert.equal(a.getPhase(),'combat');
 run('state.hand=[{...CARDS_POOL[1]}];state.player.chakra=3;playCard(0)');assert.equal(a.Forest.trainingChakra,9);

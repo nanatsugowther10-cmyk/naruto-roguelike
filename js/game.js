@@ -47,7 +47,6 @@ let assetsPromise;
 function imagePath(originalPath) {
   if (!originalPath) return null;
   const filename = originalPath.split('/').pop();
-  if (filename === "card_miroir.png") return null;
   if (filename.startsWith("card_")) {
     return `assets/cards/${filename.replace(/\.png$/, ".webp")}`;
   }
@@ -1108,7 +1107,7 @@ function loadStage(index) {
   busy = false;
   isGameOver = false;
 
-  updateNodeMap(index >= 4 ? index : index === 3 ? 4 : index);
+  updateNodeMap(index);
   document.body.className = stage.bgClass;
 
   const stageTitle = document.getElementById("stage-title");
@@ -1137,20 +1136,11 @@ function loadStage(index) {
     AudioEngine.playMusic("second_level.m4a");
   }
 
-  // Remettre toutes les cartes en deck (y compris Limbo éventuel)
-  if (state.limbo) {
-    state.deck.push(state.limbo);
-    state.limbo = null;
-  }
+  collectCombatDeck();
   state._lastPlayedCard = null;
-  state.deck.push(...state.hand, ...state.discard, ...state.exhausted);
-  state.hand = [];
-  state.discard = [];
-  state.exhausted = [];
-  state.deck = state.deck.filter(c => !c.isCurse && !c.temporary);
   shuffle(state.deck);
-
-  // Réinitialisation de l'ennemi
+  state.player.missionAttackBonus = 0;
+  state.enemy = {};
   state.enemy.hp = stage.maxHp;
   state.enemy.maxHp = stage.maxHp;
   state.enemy.shield = 0;
@@ -1184,7 +1174,8 @@ function loadStage(index) {
   if (channelBox) channelBox.style.display = "none";
 
   // Réinitialisation du joueur
-  state.player.shield = 0;
+  state.player.shield = state.nextCombatShield || 0;
+  state.nextCombatShield = 0;
   state.player.chakra = state.player.maxChakra;
   state.player.clones = 0;
   state.player.cardsPlayedThisTurn = 0;
@@ -1219,19 +1210,19 @@ function loadStage(index) {
     state.player.shield += 3;
     drawCards(1);
   }
+  if (typeof Forest !== "undefined" && Forest.prepare) {
+    Forest.prepare(stage);
+  }
   if (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && RoguelikeMode.onCombatStartHooks) {
     RoguelikeMode.onCombatStartHooks();
   }
 
-  if (typeof Forest !== "undefined" && Forest.prepare) {
-    Forest.prepare(stage);
-  }
   const enemyImg = document.getElementById("enemy-img");
   if (enemyImg && stage.sprite) resolveImgSrc(enemyImg, stage.sprite);
 
-  saveGame();
   prioritizeInnateCardsInDeck();
   drawCards(getTurnDrawCount(true));
+  saveGame(true);
   if (state.player.shield > (state.player.maxShieldThisCombat || 0)) {
     state.player.maxShieldThisCombat = state.player.shield;
   }
@@ -1584,7 +1575,7 @@ function checkPlayerDeath() {
     document.getElementById("overlay-title").style.color = "#ef4444";
     document.getElementById("overlay-sub").innerText = "Naruto est tombé au combat. La mission a échoué.";
     const picker = document.getElementById("rewards-picker");
-    picker.innerHTML = `<button id="end-turn-btn" style="padding:12px 28px; font-size:15px; background:#b91c1c;" onclick="location.reload()">Retourner au Menu</button>`;
+    picker.innerHTML = `<button class="menu-btn" style="padding:12px 28px; font-size:15px; background:#b91c1c;" onclick="location.reload()">Retourner au Menu</button>`;
     return true;
   }
   return false;
@@ -1593,7 +1584,13 @@ function checkPlayerDeath() {
 // ==========================================
 // 6. GESTION DU JEU DES CARTES
 // ==========================================
+function getEffectiveCost(card) {
+  if ((card.type === "attaque" || card.type === "taijutsu") && state.player.nextAttackFree) return 0;
+  return Math.max(0, card.cost - (card.retainedDiscount || 0) - (state.player.clones >= 1 ? card.cloneDiscount || 0 : 0));
+}
+
 function playCard(idx, opts = {}) {
+  if (storyPhase !== "combat") return;
   const isEcho = !!(opts && opts._isMinatoEcho);
   if (isGameOver || (busy && !isEcho) || window.__VIEWPORT_PAUSED__) return;
   const card = isEcho ? opts.echoCard : state.hand[idx];
@@ -1622,11 +1619,7 @@ function playCard(idx, opts = {}) {
     return;
   }
 
-  let effectiveCost = card.cost;
-  if ((card.type === "attaque" || card.type === "taijutsu") && state.player.nextAttackFree) {
-    effectiveCost = 0;
-  }
-
+  const effectiveCost = getEffectiveCost(card);
   if (!isEcho) {
     if (state.player.chakra < effectiveCost) {
       document.getElementById("log").innerText = "Pas assez de Chakra !";
@@ -1656,6 +1649,7 @@ function playCard(idx, opts = {}) {
   if (!isEcho) {
     state.limbo = playedCard;
     state._lastPlayedCard = playedCard;
+    delete playedCard.retainedDiscount;
     state.player.chakra -= effectiveCost;
     state.player.chakraSpentThisTurn = (state.player.chakraSpentThisTurn || 0) + effectiveCost;
     if (effectiveCost === 0 && !card.isCurse) {
@@ -1693,7 +1687,7 @@ function playCard(idx, opts = {}) {
     }
   }
 
-  if (isForestActive) Forest.recordChakraSpent(effectiveCost);
+  if (isForestActive && !isEcho) Forest.recordChakraSpent(effectiveCost);
   if (effectiveCost === 0 && state.player.nextAttackFree && (card.type === "attaque" || card.type === "taijutsu")) {
     state.player.nextAttackFree = false;
   }
@@ -1744,7 +1738,7 @@ function playCard(idx, opts = {}) {
   } else if (card.clones > 0) {
     AudioEngine.play("clone");
     spawnVFX("smoke", "naruto-box");
-  } else if (card.name.includes("Fûma")) {
+  } else if (card.id === "fuma") {
     AudioEngine.play("slash");
     triggerRush("naruto-box", true);
     spawnVFX("fuma");
@@ -1796,7 +1790,7 @@ function playCard(idx, opts = {}) {
     spawnFloatingText("naruto-box", "Finisher !", "shield");
   }
 
-  if (card.retain && card.channelBonus !== undefined) {
+  if (card.id === "mook_mudra") {
     const chakraGain = 1 + card.channelBonus;
     state.player.chakra = Math.min(state.player.maxChakra + 2, state.player.chakra + chakraGain);
     JuiceFX.popStat("chakra-display");
@@ -1818,7 +1812,7 @@ function playCard(idx, opts = {}) {
   if (card.purgeHandCurses) {
     let purgedCount = 0;
     for (let i = state.hand.length - 1; i >= 0; i--) {
-      if ((state.hand[i].isCurse || state.hand[i].temporary) && !state.hand[i].nonPurifiable) {
+      if (state.hand[i].isCurse && !state.hand[i].nonPurifiable) {
         const removed = state.hand.splice(i, 1)[0];
         if (!removed.temporary) state.exhausted.push(removed);
         purgedCount++;
@@ -1833,7 +1827,7 @@ function playCard(idx, opts = {}) {
   }
 
   if (card.chakraGain) {
-    state.player.chakra += card.chakraGain;
+    state.player.chakra += card.chakraGain + (state.player.hp <= state.player.maxHp / 2 ? card.lowHpExtraChakra || 0 : 0);
     JuiceFX.popStat("chakra-display");
   }
   if (card.nextTurnChakra) {
@@ -1855,6 +1849,7 @@ function playCard(idx, opts = {}) {
       (card.finisherShield && state.player.cardsPlayedThisTurn >= cfg.finisherMinCards ? card.finisherShield : 0) +
       (card.clutchShieldBonus && state.player.hp <= Math.floor(state.player.maxHp * 0.75) ? card.clutchShieldBonus : 0) +
       (card.channelBonus ? card.channelBonus * 2 : 0);
+    if (card.channelBonus) card.channelBonus = 0;
     const gained = Math.max(0, card.shield + sealShield + stanceShieldBonus + overheatShieldBonus + comboShieldBonus + extraCardShield - reduction);
     state.player.shield += gained;
     if (gained > 0 && typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && RoguelikeMode.recordRelicProgress) {
@@ -1895,7 +1890,7 @@ function playCard(idx, opts = {}) {
     document.getElementById("log").innerText = `Porte ouverte ! +${card.taijutsuBuff} dégâts sur tout ton Taijutsu !`;
   }
 
-  let bonusDmg = ((state.player.willOfFire && state.player.hp <= (state.player.maxHp / 2)) ? cfg.willOfFireBonus : 0) + getRelicLowHpAttackBonus() + getRelicHeavyCostAttackBonus(card) + (card.type === "taijutsu" ? (state.player.taijutsuBonus || 0) : 0);
+  let bonusDmg = (state.player.missionAttackBonus || 0) + ((state.player.willOfFire && state.player.hp <= (state.player.maxHp / 2)) ? cfg.willOfFireBonus : 0) + getRelicLowHpAttackBonus() + getRelicHeavyCostAttackBonus(card) + (card.type === "taijutsu" ? (state.player.taijutsuBonus || 0) : 0);
   let baseCardDmg = (card.dmg || 0) + ((card.seal && card.seal.id === "seal_kogeki" && (card.dmg || 0) > 0) ? 3 : 0);
   if (card.lowHpDouble && state.player.hp <= (state.player.maxHp / 2)) {
     baseCardDmg *= 2;
@@ -1939,7 +1934,7 @@ function playCard(idx, opts = {}) {
   if (card.spawnDiscountedObjects) {
     const objPool = (typeof CARDS_POOL !== "undefined" ? CARDS_POOL : []).filter(c => c.type === "objet" && !c.isCurse);
     for (let k = 0; k < card.spawnDiscountedObjects; k++) {
-      const pick = objPool[Math.floor(Math.random() * objPool.length)] || CARDS_POOL[0];
+      const pick = objPool[Math.floor(RunRNG.float("combat") * objPool.length)] || CARDS_POOL[0];
       state.hand.push({ ...pick, cost: Math.max(0, (pick.cost || 1) - 1), temporary: true, exhaust: true });
     }
     spawnFloatingText("naruto-box", `+${card.spawnDiscountedObjects} Objets`, "heal");
@@ -1954,7 +1949,7 @@ function playCard(idx, opts = {}) {
     document.getElementById("log").innerText = "Feinte de clone ! Shuriken Fûma dévastateur !";
   }
 
-  if (card.name.includes("Naruto Rendan")) {
+  if (card.id === "rendan") {
     dmg += (state.player.clones * cfg.rendanCloneBonus);
   }
 
@@ -1995,7 +1990,7 @@ function playCard(idx, opts = {}) {
       markConsumed = true;
     }
 
-    if (missChance > 0 && Math.random() < missChance) {
+    if (missChance > 0 && RunRNG.float("combat") < missChance) {
       document.getElementById("log").innerText = "Attaque perdue dans l'épaisse brume de Zabuza !";
       spawnFloatingText("enemy-box", "RATÉ !", "miss");
     } else if (card.aoe && isForestActive && Forest.alive) {
@@ -2132,6 +2127,7 @@ function playCard(idx, opts = {}) {
 // 7. FIN DU TOUR (AVEC BOSS PHASE 2 & SUIRYŪDAN)
 // ==========================================
 function endTurn() {
+  if (storyPhase !== "combat") return;
   if (window.__VIEWPORT_PAUSED__) return;
   if (typeof Forest !== "undefined" && Forest.active && Forest.active()) {
     Forest.endTurn();
@@ -2200,9 +2196,10 @@ function endTurn() {
   }
 
   const stage = STAGES[currentStageIndex];
-  const activePattern = (stage.hasPhase2 && state.enemy.inPhase2) ? stage.phase2Pattern : stage.pattern;
+  const activePattern = (stage.hasPhase2 && state.enemy.inPhase2) ? (state.enemy.phase2Pattern || stage.phase2Pattern) : (state.enemy.pattern || stage.pattern);
   const move = activePattern[(state.enemy.turnCount - 1) % activePattern.length];
 
+  const resolvingChannel = state.enemy.isChanneling;
   // Résolution de la canalisation si non rompue
   if (state.enemy.isChanneling) {
     state.enemy.isChanneling = false;
@@ -2262,7 +2259,7 @@ function endTurn() {
 
     if (move.addCurse) {
       for (let i = 0; i < move.addCurse.count; i++) {
-        state.discard.push({ ...CURSE_POOL[move.addCurse.key] });
+        state.discard.push({ ...CURSE_POOL[move.addCurse.key], temporary: true });
       }
       document.getElementById("log").innerText = move.addCurse.message;
       spawnFloatingText("naruto-box", "+Fléau", "miss");
@@ -2316,9 +2313,9 @@ function endTurn() {
 
     if (typeof SummonAllySystem !== "undefined" && SummonAllySystem.onTurnStart) SummonAllySystem.onTurnStart();
     drawCards(getTurnDrawCount(false));
-    updateUI();
     busy = false;
-  }, Math.max(totalAnimTime, 120));
+    updateUI();
+  }, Math.max(totalAnimTime, resolvingChannel ? 400 : 120));
 }
 
 
@@ -2376,15 +2373,7 @@ function computeCardPreviewStats(card) {
   const baseShield = card.shield || 0;
   let effectiveDmg = baseDmg;
   let effectiveShield = baseShield;
-  let effectiveCost = card.cost;
-
-  if ((card.type === "attaque" || card.type === "taijutsu") && state.player.nextAttackFree) {
-    effectiveCost = 0;
-  }
-  if (card.cloneDiscount && state.player.clones >= 1 && effectiveCost >= card.cloneDiscount) {
-    effectiveCost -= card.cloneDiscount;
-  }
-
+  const effectiveCost = getEffectiveCost(card);
   if (baseDmg > 0) {
     if (card.seal && card.seal.id === "seal_kogeki") {
       effectiveDmg += 3;
@@ -2404,6 +2393,11 @@ function computeCardPreviewStats(card) {
     if (card.fumaBonus && state.player.clones >= (cfg.fumaCloneThreshold || 2)) {
       effectiveDmg = cfg.fumaBonusDmg || 22;
     }
+    effectiveDmg += state.player.missionAttackBonus || 0;
+    if (card.scaleTaijutsuPlayed) effectiveDmg += (state.player.taijutsuPlayedThisTurn || 0) * card.scaleTaijutsuPlayed;
+    if (card.shieldBreakerBonus && state.enemy.shield > 0) effectiveDmg += card.shieldBreakerBonus;
+    if (card.type === "attaque" && typeof SummonAllySystem !== "undefined" &&
+        SummonAllySystem.getActiveDuoSynergy()?.id === "duo_sasuke_kakashi") effectiveDmg += 2;
     if (state.player.willOfFire && state.player.hp <= Math.floor(state.player.maxHp / 2)) {
       effectiveDmg += cfg.willOfFireBonus || 4;
     }
@@ -2442,7 +2436,10 @@ function computeCardPreviewStats(card) {
     const stanceShieldBonus = baseShield > 0 && state.player.stance === "retreat" ? 3 : 0;
     const overheatShieldBonus = baseShield > 0 ? (state.player.overheatBonus || 0) : 0;
     const reduction = baseShield > 0 ? ((state.player.resonance || 0) + (state.player.nextShieldPenalty || 0)) : 0;
-    effectiveShield = Math.max(0, baseShield + sealShieldBonus + stanceShieldBonus + overheatShieldBonus + comboShieldBonus + finisherShield - reduction);
+    const cardBonus = (card.channelBonus || 0) * 2 +
+      (state.player.cardsPlayedThisTurn >= cfg.finisherMinCards ? card.finisherShield || 0 : 0) +
+      (state.player.hp <= state.player.maxHp * 0.75 ? card.clutchShieldBonus || 0 : 0);
+    effectiveShield = Math.max(0, baseShield + cardBonus + sealShieldBonus + stanceShieldBonus + overheatShieldBonus + comboShieldBonus + finisherShield - reduction);
   }
 
   return { baseDmg, effectiveDmg, baseShield, effectiveShield, effectiveCost };
@@ -2454,7 +2451,7 @@ function formatDynamicCardDesc(card, stats) {
     const cls = stats.effectiveDmg > stats.baseDmg ? "stat-buffed" : "stat-nerfed";
     const arrow = stats.effectiveDmg > stats.baseDmg ? "▲" : "▼";
     desc = desc.replace(
-      new RegExp(`\\b${stats.baseDmg}(\\s*dégâts)`, "i"),
+      new RegExp(`\\b${stats.baseDmg}(\\s*(?:(?:Piercing |Taijutsu )*(?:damage|dégâts)))`, "i"),
       `<span class="${cls}">${stats.effectiveDmg}${arrow}$1</span>`
     );
   }
@@ -2462,7 +2459,7 @@ function formatDynamicCardDesc(card, stats) {
     const cls = stats.effectiveShield > stats.baseShield ? "stat-buffed" : "stat-nerfed";
     const arrow = stats.effectiveShield > stats.baseShield ? "▲" : "▼";
     desc = desc.replace(
-      new RegExp(`(\\+?)${stats.baseShield}(\\s*(?:de\\s+)?Bouclier)`, "i"),
+      new RegExp(`(\\+?)${stats.baseShield}(\\s*(?:de\\s+)?(?:Bouclier|Block))`, "i"),
       `$1<span class="${cls}">${stats.effectiveShield}${arrow}$2</span>`
     );
   }
@@ -2546,6 +2543,11 @@ function renderHand() {
   });
 }
 
+function tacticalDamageBonus(move) {
+  return (state.player.clones === 0 ? move.noCloneBonus || 0 : 0) +
+    (state.player.cardsPlayedThisTurn >= 3 ? move.busyTurnBonus || 0 : 0);
+}
+
 function updateUI() {
   document.getElementById("player-hp-txt").innerText = `${state.player.hp} / ${state.player.maxHp} PV`;
   document.getElementById("player-hp-bar").style.width = `${Math.max(0, (state.player.hp / state.player.maxHp) * 100)}%`;
@@ -2557,15 +2559,17 @@ function updateUI() {
   document.getElementById("chakra-display").innerText = `Chakra : ${state.player.chakra} / ${state.player.maxChakra}`;
 
   const stage = STAGES[currentStageIndex];
-  const activePattern = (stage.hasPhase2 && state.enemy.inPhase2) ? stage.phase2Pattern : stage.pattern;
+  const activePattern = (stage.hasPhase2 && state.enemy.inPhase2) ? (state.enemy.phase2Pattern || stage.phase2Pattern) : (state.enemy.pattern || stage.pattern);
   const nextMove = activePattern[(state.enemy.turnCount - 1) % activePattern.length];
   const intentEl = document.getElementById("enemy-intent");
   if (intentEl) {
     if (hasOwnedRelic("relic_masque_anbu")) {
+      intentEl.title = "";
       intentEl.innerHTML = `🎭 Intention masquée <span class="intent-net-tag">(? · Masque ANBU)</span>`;
     } else {
     const hitsCount = nextMove.multiHit ? nextMove.multiHit : (nextMove.dmg ? 1 : 0);
-    const perHitRaw = nextMove.multiHit ? (nextMove.hitDmg || 0) : (nextMove.dmg || 0);
+    const counter = tacticalDamageBonus(nextMove);
+    const perHitRaw = nextMove.multiHit ? (nextMove.hitDmg || 0) : (nextMove.dmg || 0) + counter;
     const str = (state.enemy && state.enemy.strength) || 0;
     const rage = (state.enemy && state.enemy.rage) || 0;
     const wk = (state.enemy && state.enemy.weakened) || 0;
@@ -2598,6 +2602,8 @@ function updateUI() {
 
   if (typeof Forest !== "undefined" && Forest.render) Forest.render();
   if (typeof renderOverheatButton === "function") renderOverheatButton();
+  if (typeof JutsuFlow !== "undefined") JutsuFlow.renderChannelButton();
+  if (typeof SummonAllySystem !== "undefined") SummonAllySystem.renderSlot();
   updateCounters();
 }
 
@@ -2668,6 +2674,7 @@ let restNextStage = 3;
 let storyPhase = "combat";
 
 function openRestSite(nextStage = 3) {
+  collectCombatDeck();
   TimerManager.clearAll();
   restNextStage = nextStage;
   storyPhase = "rest";
@@ -2685,9 +2692,11 @@ function openRestSite(nextStage = 3) {
         : nextStage >= 4
           ? "Campement dans la forêt"
           : "Maison de Tazuna";
-  document.querySelector(".rest-box p").innerText = `Récupère ${cfg.restHealAmount} PV, forge une technique (+) ou épure une carte de ton deck.`;
+  const heal = isRL && RoguelikeMode.selectedRank >= 2 ? 18 : cfg.restHealAmount;
+  document.querySelector("#rest-choices .primary-btn").innerText = `Dormir (+${heal} PV)`;
+  document.querySelector(".rest-box p").innerText = `Récupère ${heal} PV, forge une technique (+) ou épure une carte de ton deck.`;
   if (!isRL) {
-    updateNodeMap(nextStage >= 4 ? nextStage : 3);
+    updateNodeMap(nextStage >= 4 ? nextStage : 2.5);
     saveGame();
   }
 
@@ -2720,7 +2729,7 @@ function openUpgradePicker() {
   picker.style.display = "flex";
   picker.innerHTML = "";
 
-  const upgradable = state.deck.filter(c => !c.upgraded && (c.name === "Coup de Poing" || c.name === "Kawarimi" || c.name === "Kage Bunshin"));
+  const upgradable = state.deck.filter(c => !c.upgraded && (c.id === "poing" || c.id === "kawarimi" || c.id === "kage_bunshin"));
 
   if (upgradable.length === 0) {
     picker.innerHTML = `<p style="color:#ef4444;">Toutes tes techniques de base sont déjà améliorées !</p>`;
@@ -2734,14 +2743,14 @@ function openUpgradePicker() {
     el.style.transform = "scale(1.05)";
 
     let previewDesc = "";
-    if (card.name === "Coup de Poing") previewDesc = "Passe à 8 dégâts.";
-    if (card.name === "Kawarimi") previewDesc = "Passe à 10 de bouclier.";
-    if (card.name === "Kage Bunshin") previewDesc = "Coût réduit à 1 Chakra !";
+    if (card.id === "poing") previewDesc = "Passe à 8 dégâts.";
+    if (card.id === "kawarimi") previewDesc = "Passe à 10 de bouclier.";
+    if (card.id === "kage_bunshin") previewDesc = "Coût réduit à 1 Chakra !";
 
     el.innerHTML = `
       <div class="card-top">
         <span class="card-title">${card.name}+</span>
-        <span class="card-cost">${card.name === "Kage Bunshin" ? 1 : card.cost}</span>
+        <span class="card-cost">${card.id === "kage_bunshin" ? 1 : card.cost}</span>
       </div>
       <div class="card-art">
         <img class="card-img-el" alt="${card.name}">
@@ -2771,6 +2780,10 @@ function openUpgradePicker() {
   });
 }
 
+function gameText(text) {
+  return typeof ShinobiI18N !== "undefined" ? ShinobiI18N.tStr(text) : text;
+}
+
 function upgradeCard(cardRef) {
   if (!cardRef || cardRef.upgraded || cardRef.isCurse) return;
   cardRef.upgraded = true;
@@ -2788,18 +2801,19 @@ function upgradeCard(cardRef) {
     if ((cardRef.dmg || 0) > 0) {
       const oldDmg = cardRef.dmg;
       cardRef.dmg += 3;
-      cardRef.desc = (cardRef.desc || "").replace(new RegExp(`\\b${oldDmg}(\\s*dégâts)`, "i"), `${cardRef.dmg}$1`);
+      cardRef.desc = (cardRef.desc || "").replace(new RegExp(`\\b${oldDmg}(\\s*(?:(?:Piercing |Taijutsu )*(?:damage|dégâts)))`, "i"), `${cardRef.dmg}$1`);
     }
     if ((cardRef.shield || 0) > 0) {
       const oldSh = cardRef.shield;
       cardRef.shield += 3;
-      cardRef.desc = (cardRef.desc || "").replace(new RegExp(`\\b${oldSh}(\\s*(?:de\\s+)?Bouclier)`, "i"), `${cardRef.shield}$1`);
+      cardRef.desc = (cardRef.desc || "").replace(new RegExp(`\\b${oldSh}(\\s*(?:de\\s+)?(?:Bouclier|Block))`, "i"), `${cardRef.shield}$1`);
     }
     if (!(cardRef.dmg > 0) && !(cardRef.shield > 0) && (cardRef.cost || 0) > 0) {
       cardRef.cost = Math.max(0, cardRef.cost - 1);
       cardRef.desc = `${cardRef.desc || ""} [Coût réduit]`.trim();
     }
   }
+  cardRef.desc = gameText(cardRef.desc);
 }
 
 // ==========================================
@@ -2809,6 +2823,7 @@ function handleStageVictory() {
   if (storyPhase === "reward") return;
   storyPhase = "reward";
   TimerManager.clearAll();
+  if (currentStageIndex < 3) saveGame();
   if (currentStageIndex >= 4) {
     if (typeof Forest !== "undefined" && Forest.reward) Forest.reward();
     return;
@@ -2824,7 +2839,7 @@ function handleStageVictory() {
     document.getElementById("overlay-title").innerText = "VICTOIRE TOTALE SUR LE PAYS DES VAGUES !";
     document.getElementById("overlay-title").style.color = "#f59e0b";
     document.getElementById("overlay-sub").innerText = "Le pont Naruto est achevé. Zabuza a été vaincu !";
-    picker.innerHTML = `<button id="end-turn-btn" style="padding:12px 28px; font-size:15px;" onclick="Forest.enterChapter()">Continuer · Forêt de la Mort</button>`;
+    picker.innerHTML = `<button class="menu-btn" style="padding:12px 28px; font-size:15px;" onclick="Forest.enterChapter()">Continuer · Forêt de la Mort</button>`;
     return;
   }
 
@@ -2844,6 +2859,7 @@ function handleStageVictory() {
         <div class="card-tag">Relique Élite</div>
       `;
       el.onclick = () => {
+        if (storyPhase !== "reward") return;
         activeRelic = relic;
         if (relic.apply) relic.apply(state);
         document.getElementById("relics-bar").innerText = `Relique : ${relic.name}`;
@@ -2879,7 +2895,9 @@ function handleStageVictory() {
     resolveImgSrc(imgEl, reward.img, reward.icon);
 
     el.onclick = () => {
+      if (storyPhase !== "reward") return;
       state.deck.push({ ...reward });
+      if (typeof showStoryBranch === "function" && showStoryBranch()) return;
       overlay.style.display = "none";
       loadStage(currentStageIndex + 1);
     };
@@ -2892,8 +2910,101 @@ function handleStageVictory() {
 // ==========================================
 const SAVE_KEY = cfg.saveKey;
 
+function permanentDeck() {
+  return [...state.deck, ...state.hand, ...state.discard, ...state.exhausted, state.limbo]
+    .filter(c => c && !c.temporary)
+    .map(c => {
+      if (!c.channelBonus && !c.retainedDiscount) return c;
+      const clean = { ...c };
+      delete clean.retainedDiscount;
+      if (clean.channelBonus) clean.channelBonus = 0;
+      return clean;
+    });
+}
+
+function collectCombatDeck() {
+  state.deck = permanentDeck();
+  state.hand = [];
+  state.discard = [];
+  state.exhausted = [];
+  state.limbo = null;
+}
+
+// Keep saved stats, seals and upgrades when switching languages.
+function refreshCardText(cards) {
+  for (const card of cards) {
+    if (!card || card.isFused) continue;
+    const base = CARDS_POOL.find(c => c.id === card.id) || Object.values(CURSE_POOL).find(c => c.id === card.id);
+    if (!base) continue;
+    const localized = { ...base };
+    if (card.upgraded) upgradeCard(localized);
+    card.name = localized.name;
+    card.desc = localized.desc;
+  }
+}
+
+function combatSnapshot() {
+  return {
+    state,
+    forest: typeof Forest !== "undefined" && Forest.active() ? {
+      enemies: Forest.enemies, target: Forest.target, turns: Forest.turns,
+      turnDamage: Forest.turnDamage, trainingChakra: Forest.trainingChakra,
+      trainingBlocked: Forest.trainingBlocked
+    } : null,
+    jutsu: typeof JutsuFlow !== "undefined" ? {
+      abilityCooldown: JutsuFlow.abilityCooldown, channelUsedThisTurn: JutsuFlow.channelUsedThisTurn
+    } : null,
+    secondWind: typeof SecondWind !== "undefined" && SecondWind.triggeredThisCombat
+  };
+}
+
+function refreshMoveText(move, template) {
+  move.intent = template.intent;
+  if (move.dmg !== template.dmg && move.dmg > 0) {
+    move.intent = move.intent.replace(/\b\d+(?= (?:dmg|damage|DMG|dégâts))/, String(move.dmg));
+  }
+  if (typeof template.interrupt === "number" && move.interrupt !== template.interrupt) {
+    move.intent = move.intent.replace(String(template.interrupt), String(move.interrupt));
+  }
+  if (template.message) {
+    move.message = template.message;
+    if (typeof template.breakThreshold === "number" && move.breakThreshold !== template.breakThreshold) {
+      move.message = move.message.replace(String(template.breakThreshold), String(move.breakThreshold));
+    }
+  }
+}
+
+function restoreCombat(snapshot) {
+  Object.assign(state, snapshot.state);
+  for (const pile of [state.deck, state.hand, state.discard, state.exhausted]) refreshCardText(pile);
+  const group = snapshot.forest && Forest.active();
+  if (group) Object.assign(Forest, snapshot.forest);
+  const stage = STAGES[currentStageIndex];
+  const enemies = group ? Forest.enemies : [state.enemy];
+  enemies.forEach((enemy, i) => {
+    const template = (stage.members || [stage])[i];
+    if (!template) return;
+    enemy.name = template.name;
+    for (const key of ["pattern", "secondPattern", "phase2Pattern"]) {
+      enemy[key]?.forEach((move, j) => {
+        if (template[key]?.[j]) refreshMoveText(move, template[key][j]);
+      });
+    }
+  });
+  if (group) Forest.ensureTarget();
+  if (snapshot.jutsu && typeof JutsuFlow !== "undefined") Object.assign(JutsuFlow, snapshot.jutsu);
+  if (typeof SecondWind !== "undefined") SecondWind.triggeredThisCombat = !!snapshot.secondWind;
+  renderClones();
+  renderHand();
+  updateUI();
+  updateChannelUI();
+  document.getElementById("dense-mist-overlay").classList.toggle("active", !!state.enemy.denseMist);
+  document.getElementById("enemy-box").classList.toggle("demon-aura", !!state.enemy.inPhase2);
+}
+
+let restoringStory = false;
 function saveGame(exact = false) {
-  if (isGameOver) return;
+  if (restoringStory || storyPhase === "run_summary" || isGameOver || (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active)) return;
   const saveData = {
     version: 2,
     storyPhase,
@@ -2903,35 +3014,44 @@ function saveGame(exact = false) {
     playerHp: state.player.hp,
     playerMaxHp: state.player.maxHp,
     playerWillOfFire: state.player.willOfFire,
-    deck: [...state.deck, ...state.hand, ...state.discard, ...state.exhausted].filter(c => !c.isCurse && !c.temporary)
+    deck: permanentDeck(),
+    route: state.storyRoute || [],
+    seenEvents: typeof EventEngine !== "undefined" ? [...EventEngine.seenEvents] : [],
+    rng: RunRNG.snapshot()
   };
-  if (exact && storyPhase === "combat") {
-    const isForestActive = typeof Forest !== "undefined" && Forest.active && Forest.active();
-    saveData.snapshot = JSON.parse(JSON.stringify({
-      state,
-      forest: isForestActive ? {
-        enemies: Forest.enemies,
-        target: Forest.target,
-        turns: Forest.turns,
-        turnDamage: Forest.turnDamage,
-        trainingChakra: Forest.trainingChakra,
-        trainingBlocked: Forest.trainingBlocked
-      } : null
-    }));
+  if (exact && storyPhase === "combat") saveData.snapshot = combatSnapshot();
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+    return true;
+  } catch (_) {
+    return false;
   }
-  localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
 }
 
 function clearSave() {
   localStorage.removeItem(SAVE_KEY);
 }
 
+function readStorySave() {
+  try {
+    const data = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (!data || !Number.isInteger(data.currentStageIndex) || !STAGES[data.currentStageIndex] ||
+        !Number.isFinite(data.playerHp) || !Number.isFinite(data.playerMaxHp) ||
+        !Array.isArray(data.deck) || !data.deck.every(c => c && typeof c.id === "string")) return null;
+    const snap = data.snapshot?.state;
+    if (data.snapshot && (!snap?.player || !snap.enemy ||
+        ![snap.deck, snap.hand, snap.discard, snap.exhausted].every(Array.isArray))) return null;
+    return data;
+  } catch (_) { return null; }
+}
+
 function hasSavedGame() {
-  return localStorage.getItem(SAVE_KEY) !== null;
+  return !!readStorySave();
 }
 
 function continueGame() {
-  if (!assetsReady) return;
+  const data = readStorySave();
+  if (!assetsReady || !data) return;
   if (typeof RoguelikeMode !== "undefined") {
     RoguelikeMode.active = false;
     RoguelikeMode.selectedHeroId = "naruto";
@@ -2943,10 +3063,15 @@ function continueGame() {
   if (fighterNameEl) fighterNameEl.innerText = "Naruto Uzumaki";
   resolveImgSrc(document.getElementById("naruto-img"), "naruto.png");
   AudioEngine.init();
-  const raw = localStorage.getItem(SAVE_KEY);
-  if (!raw) return;
-  const data = JSON.parse(raw);
-
+  state.storyRoute = data.route || [];
+  state.nextCombatShield = 0;
+  state.limbo = null;
+  if (typeof EventEngine !== "undefined") {
+    EventEngine.seenEvents = new Set(data.seenEvents || []);
+    const event = EventEngine.eventForStage(data.currentStageIndex);
+    if (event) EventEngine.seenEvents.add(event.id);
+  }
+  refreshCardText(data.deck);
   isGameOver = false;
   state.player.hp = data.playerHp;
   state.player.maxHp = data.playerMaxHp;
@@ -2958,29 +3083,28 @@ function continueGame() {
   state.exhausted = [];
   state.deck = data.deck;
 
+  document.getElementById("relics-bar").innerText = "Relique : Aucune";
   if (data.activeRelicId) {
     activeRelic = RELICS_POOL.find(r => r.id === data.activeRelicId) || null;
-    if (activeRelic && activeRelic.apply) activeRelic.apply(state);
+    if (activeRelic?.apply) {
+      // The curse itself is already part of the persisted deck.
+      if (activeRelic.id === "relic_marque_maudite" && state.deck.some(c => c.id === "curse_douleur")) state.player.maxChakra++;
+      else activeRelic.apply(state);
+    }
     if (activeRelic) document.getElementById("relics-bar").innerText = `Relique : ${activeRelic.name}`;
   }
 
   document.getElementById("main-menu").style.display = "none";
-  if (!Number.isInteger(data.currentStageIndex) || !STAGES[data.currentStageIndex]) return;
-  loadStage(data.currentStageIndex);
-  if (data.snapshot && data.storyPhase === "combat") {
-    Object.assign(state, data.snapshot.state);
-    if (data.snapshot.forest && typeof Forest !== "undefined" && Forest.active && Forest.active()) {
-      Object.assign(Forest, data.snapshot.forest);
-      Forest.ensureTarget();
+  restoringStory = true;
+  try {
+    RunRNG.restore(data.rng);
+    loadStage(data.currentStageIndex);
+    if (data.snapshot && data.storyPhase === "combat") {
+      restoreCombat(data.snapshot);
+      RunRNG.restore(data.rng);
     }
-    renderClones();
-    renderHand();
-    updateUI();
-    updateChannelUI();
-    document.getElementById("dense-mist-overlay").classList.toggle("active", !!state.enemy.denseMist);
-    document.getElementById("enemy-box").classList.toggle("demon-aura", !!state.enemy.inPhase2);
-    saveGame(true);
-  }
+  } finally { restoringStory = false; }
+  if (data.storyPhase === "branch" && typeof showStoryBranch === "function") showStoryBranch();
   if (data.storyPhase === "rest") openRestSite(data.restNextStage || 3);
   if (data.storyPhase === "reward") handleStageVictory();
 }
@@ -2992,6 +3116,9 @@ function startNewGamePrompt() {
 }
 
 function initNewGame() {
+  state.storyRoute = [];
+  state.nextCombatShield = 0;
+  state.limbo = null;
   TimerManager.clearAll();
   JuiceFX.reset();
   if (typeof RoguelikeMode !== "undefined") {
@@ -3033,11 +3160,14 @@ function initNewGame() {
 // 13. PARAMÈTRES / OPTIONS
 // ==========================================
 function canSaveFromOptions() {
+  if (["run_summary", "run_setup"].includes(storyPhase) || (typeof EventEngine !== "undefined" && EventEngine.active)) return false;
+  if (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active &&
+      !["combat", "roguelike_map"].includes(storyPhase)) return false;
   return document.getElementById("main-menu").style.display === "none" &&
     !(typeof MizukiTutorial !== "undefined" && MizukiTutorial.active) &&
     !isGameOver &&
-    (!busy || storyPhase === "reward") &&
-    !(currentStageIndex === 14 && storyPhase === "reward");
+    (!busy || ["reward", "branch", "rest", "roguelike_map"].includes(storyPhase)) &&
+    !(currentStageIndex === STAGES.length - 1 && storyPhase === "reward");
 }
 
 function saveFromOptions() {
@@ -3047,7 +3177,9 @@ function saveFromOptions() {
     return false;
   }
   try {
-    saveGame(true);
+    if (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active) {
+      if (!RoguelikeMode.saveRunState()) throw new Error("Run save failed");
+    } else if (!saveGame(true)) throw new Error("Story save failed");
     status.innerText = "Partie sauvegardée dans ce navigateur.";
     return true;
   } catch (_) {
@@ -3063,23 +3195,20 @@ function returnToMainMenu() {
     return;
   }
   if (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active) {
-    closeSettingsModal();
-    if (RoguelikeMode.pauseToMainMenu) RoguelikeMode.pauseToMainMenu();
+    if (RoguelikeMode.pauseToMainMenu()) closeSettingsModal();
     return;
   }
   if (document.getElementById("main-menu").style.display !== "none") {
     closeSettingsModal();
     return;
   }
-  if (currentStageIndex === 14 && storyPhase === "reward") {
+  if (["run_summary", "run_setup"].includes(storyPhase) || (currentStageIndex === STAGES.length - 1 && storyPhase === "reward")) {
     TimerManager.clearAll();
     location.reload();
     return;
   }
   if (storyPhase === "reward" && !isGameOver) {
-    try {
-      saveGame();
-    } catch (_) {
+    if (!saveGame()) {
       document.getElementById("save-status").innerText = "Sauvegarde impossible : retour annulé.";
       return;
     }

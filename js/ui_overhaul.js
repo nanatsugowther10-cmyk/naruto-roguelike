@@ -620,13 +620,13 @@ try {
     if (isForest && Forest.alive) {
       Forest.alive().forEach(e => {
         const m = Forest.move(e);
-        if (!m) return;
-        const str = (e.strength || 0) + (e.rage || 0);
+        if (!m || (m.interrupt && Forest.turnDamage >= m.interrupt)) return;
+        const str = (e.strength || 0) + (e.rage || 0) + (m.interrupt ? e.strengthOnUnbrokenChannel || 0 : 0);
         const wk = e.weakened || 0;
         if (m.multiHit) {
           totalIncoming += m.multiHit * (Math.max(1, (m.hitDmg || 0) + str - wk) + vgExtra);
         } else if (m.dmg) {
-          totalIncoming += Math.max(1, m.dmg + str + (e.samehadaCharge || 0) - wk) + vgExtra;
+          totalIncoming += Math.max(1, m.dmg + str + (e.samehadaCharge || 0) + (state.player.chakraSpentThisTurn >= 4 ? e.samehadaVoracity || 0 : 0) - wk) + vgExtra;
         }
       });
       // Aura de brûlure sur les ennemis en feu
@@ -636,13 +636,14 @@ try {
       });
     } else if (state.enemy && state.enemy.hp > 0 && typeof STAGES !== "undefined") {
       const stage = STAGES[currentStageIndex];
-      const pat = (stage && stage.hasPhase2 && state.enemy.inPhase2) ? stage.phase2Pattern : (stage ? stage.pattern : null);
+      const pat = (stage && stage.hasPhase2 && state.enemy.inPhase2) ? (state.enemy.phase2Pattern || stage.phase2Pattern) : (state.enemy.pattern || stage?.pattern);
       const m = pat ? pat[(state.enemy.turnCount - 1) % pat.length] : null;
       if (m) {
         const str = (state.enemy.strength || 0) + (state.enemy.rage || 0);
         const wk = state.enemy.weakened || 0;
         if (m.multiHit) totalIncoming = m.multiHit * (Math.max(1, (m.hitDmg || 0) + str - wk) + vgExtra);
-        else if (m.dmg) totalIncoming = Math.max(1, m.dmg + str - wk) + vgExtra;
+        else if (m.dmg) totalIncoming = Math.max(1, m.dmg + tacticalDamageBonus(m) + str - wk) + vgExtra;
+        if (state.enemy.isChanneling) totalIncoming += Math.max(1, (state.enemy.channelSpellDmg || 28) + str - wk) + vgExtra;
       }
       const eBox = $("enemy-box");
       if (eBox) eBox.classList.toggle("is-burning", !!(state.enemy.burn > 0));

@@ -38,7 +38,7 @@ const _coreLoadStage = typeof loadStage === "function" ? loadStage : null;
 if (_coreLoadStage) {
   loadStage = function(index) {
     if (typeof FunEngine !== "undefined" && FunEngine.onTurnReset) FunEngine.onTurnReset();
-    if (typeof JutsuFlow !== "undefined" && JutsuFlow.resetTurn) JutsuFlow.resetTurn();
+    if (typeof JutsuFlow !== "undefined" && JutsuFlow.resetCombat) JutsuFlow.resetCombat();
     if (typeof SecondWind !== "undefined" && SecondWind.resetCombat) SecondWind.resetCombat();
     _coreLoadStage(index);
     CombatHooks.emitLoadStage(index);
@@ -49,7 +49,8 @@ if (_coreLoadStage) {
 // les réductions/bonus de cartes, le combo, le Triple Signe et Second Souffle)
 const _corePlayCard = typeof playCard === "function" ? playCard : null;
 if (_corePlayCard) {
-  playCard = function(idx) {
+  playCard = function(idx, opts) {
+    if (opts?._isMinatoEcho) return _corePlayCard(idx, opts);
     const card = state && state.hand ? state.hand[idx] : null;
     if (!card) {
       _corePlayCard(idx);
@@ -59,26 +60,10 @@ if (_corePlayCard) {
     const beforePlayedCount = state.player ? (state.player.cardsPlayedThisTurn || 0) : 0;
     const beforeEnemyHp = state.enemy ? state.enemy.hp : 0;
 
-    let appliedDiscount = 0;
-    if (card.cloneDiscount && state.player.clones >= 1 && card.cost >= card.cloneDiscount) {
-      appliedDiscount = card.cloneDiscount;
-      card.cost -= appliedDiscount;
-    }
-
-    _corePlayCard(idx);
-
-    if (appliedDiscount > 0) {
-      card.cost += appliedDiscount;
-    }
+    _corePlayCard(idx, opts);
 
     const played = state.player && (state.player.cardsPlayedThisTurn || 0) > beforePlayedCount;
     if (played) {
-      if (card.lowHpExtraChakra && state.player.hp <= Math.floor(state.player.maxHp / 2)) {
-        state.player.chakra += card.lowHpExtraChakra;
-        if (typeof JuiceFX !== "undefined" && JuiceFX.popStat) JuiceFX.popStat("chakra-display");
-        if (typeof updateUI === "function") updateUI();
-      }
-
       const playedCard = state._lastPlayedCard || card;
       if (typeof FunEngine !== "undefined" && FunEngine.onCardPlayed) {
         FunEngine.onCardPlayed(playedCard);
@@ -113,6 +98,7 @@ if (_corePlayCard) {
 const _coreEndTurn = typeof endTurn === "function" ? endTurn : null;
 if (_coreEndTurn) {
   endTurn = function() {
+    if (storyPhase !== "combat" || window.__VIEWPORT_PAUSED__) return;
     if (typeof isGameOver !== "undefined" && isGameOver) {
       _coreEndTurn();
       return;
@@ -124,7 +110,7 @@ if (_coreEndTurn) {
 
     const isForestActive = typeof Forest !== "undefined" && Forest.active && Forest.active();
     const stage = typeof STAGES !== "undefined" ? STAGES[currentStageIndex] : null;
-    const activePattern = (stage && stage.hasPhase2 && state.enemy && state.enemy.inPhase2) ? stage.phase2Pattern : stage?.pattern;
+    const activePattern = (stage && stage.hasPhase2 && state.enemy && state.enemy.inPhase2) ? (state.enemy.phase2Pattern || stage.phase2Pattern) : (state.enemy?.pattern || stage?.pattern);
     const move = activePattern && state.enemy && state.enemy.turnCount ? activePattern[(state.enemy.turnCount - 1) % activePattern.length] : null;
 
     let extraTacticalDmg = 0;

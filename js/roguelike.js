@@ -9,7 +9,7 @@ const NINJA_RANKS = [
   { rank: 2, title: "Tokubetsu Jōnin", desc: "Soins au campement réduits (18 PV au lieu de 25).", scoreMult: 1.3 },
   { rank: 3, title: "Jōnin", desc: "Débute le run avec 1 fléau Pression Meurtrière dans le deck.", scoreMult: 1.5 },
   { rank: 4, title: "ANBU", desc: "Les ennemis infligent +2 dégâts sur leurs attaques simples.", scoreMult: 1.75 },
-  { rank: 5, title: "Kage", desc: "Les Boss canalisent plus vite (-4 dégâts requis pour interrompre).", scoreMult: 2.0 }
+  { rank: 5, title: "Kage", desc: "Interrompre un Boss demande 4 dégâts de plus.", scoreMult: 2.0 }
 ];
 
 const LUCK_TIERS = [
@@ -343,10 +343,10 @@ const ROGUELIKE_EXCLUSIVE_EVENTS = [
           state.player.maxHp = Math.max(25, state.player.maxHp - 10);
           state.player.hp = Math.min(state.player.hp, state.player.maxHp);
           const pct = RoguelikeMode.calcEventSuccessPct(45, 35);
-          if (Math.random() * 100 < pct) {
+          if (RunRNG.float("events") * 100 < pct) {
             const unowned = (typeof RELICS_POOL !== "undefined" ? RELICS_POOL : []).filter(r => !RoguelikeMode.ownedRelicIds.has(r.id) && (typeof ShinobiMetaXP === "undefined" || ShinobiMetaXP.isRelicUnlocked(r)));
             if (unowned.length > 0 && RoguelikeMode.ownedRelicIds.size < RoguelikeMode.maxRelicSlots) {
-              const pick = unowned[Math.floor(Math.random() * unowned.length)];
+              const pick = unowned[Math.floor(RunRNG.float("events") * unowned.length)];
               RoguelikeMode.grantRelic(pick);
               spawnFloatingText("naruto-box", `+${pick.name}`, "heal");
             } else {
@@ -395,7 +395,7 @@ const ROGUELIKE_EXCLUSIVE_EVENTS = [
         title: "Forcer l'entraînement (Améliore 2 cartes, ajoute 1 Fléau Peur)",
         sub: "Booste fortement la puissance du deck au prix d'un fléau à gérer.",
         apply() {
-          const upgradable = state.deck.filter(c => !c.upgraded && ["Coup de Poing", "Kawarimi", "Kage Bunshin"].includes(c.name));
+          const upgradable = state.deck.filter(c => !c.upgraded && ["poing", "kawarimi", "kage_bunshin"].includes(c.id));
           upgradable.slice(0, 2).forEach(c => upgradeCard(c));
           if (typeof CURSE_POOL !== "undefined" && CURSE_POOL.peur) {
             state.deck.push({ ...CURSE_POOL.peur });
@@ -855,14 +855,7 @@ const RoguelikeMode = {
 
     const tier = this.getLuckTier();
     if (!chosen.upgraded && RunRNG.float("rewards") < tier.plusChance && typeof upgradeCard === "function") {
-      if (["Coup de Poing", "Kawarimi", "Kage Bunshin"].includes(chosen.name)) {
-        upgradeCard(chosen);
-      } else {
-        chosen.upgraded = true;
-        chosen.name = `${chosen.name}+`;
-        if (chosen.dmg) chosen.dmg += 3;
-        if (chosen.shield) chosen.shield += 3;
-      }
+      upgradeCard(chosen);
     }
     return chosen;
   },
@@ -1157,7 +1150,7 @@ const RoguelikeMode = {
       });
     }
 
-    this.currentNodeId = "r0_n0";
+    this.currentNodeId = null;
   },
 
   startRun() {
@@ -1176,6 +1169,7 @@ const RoguelikeMode = {
     if (this.selectedRank > meta.maxUnlockedRank) {
       this.selectedRank = meta.maxUnlockedRank;
     }
+    storyPhase = "run_setup";
     this.openRunSetupModal();
   },
 
@@ -1494,6 +1488,8 @@ const RoguelikeMode = {
     state.player.cardsPlayedThisTurn = 0;
     state.player.nextAttackFree = false;
 
+    state.limbo = null;
+    state.nextCombatShield = 0;
     const deckIds = hero && hero.startingDeckIds ? hero.startingDeckIds : ["poing", "poing", "poing", "kawarimi", "kawarimi", "kawarimi", "kage_bunshin", "kage_bunshin", "rendan", "kyubi"];
     state.deck = deckIds.map(cid => {
       const found = CARDS_POOL.find(c => c.id === cid) || CARDS_POOL[0];
@@ -1575,6 +1571,7 @@ const RoguelikeMode = {
   getSelectableNodes() {
     if (!this.currentNodeId) return this.rows[0] || [];
     const curr = this.rows.flat().find(n => n.id === this.currentNodeId);
+    if (curr && !this.completedIds.has(curr.id)) return [curr];
     if (!curr || !curr.next) return [];
     return this.rows.flat().filter(n => curr.next.includes(n.id));
   },
@@ -1646,6 +1643,7 @@ const RoguelikeMode = {
       return;
     }
     storyPhase = "roguelike_map";
+    busy = false;
     document.body.className = "bg-ruins";
     this.saveRunState();
     this.updateRelicsHud();
@@ -1742,6 +1740,7 @@ const RoguelikeMode = {
   },
 
   selectNode(node) {
+    if (storyPhase !== "roguelike_map" || !this.getSelectableNodes().some(n => n.id === node.id)) return;
     this.currentNodeId = node.id;
     this.floor = node.row + 1;
     this.closeMapModal();
@@ -1846,7 +1845,7 @@ const RoguelikeMode = {
     }
 
     const pool = (node.stagePool || [0]).filter(idx => typeof STAGES !== "undefined" && STAGES[idx]);
-    const stageIdx = pool[Math.floor(Math.random() * pool.length)];
+    const stageIdx = pool[Math.floor(RunRNG.float("combat") * pool.length)];
     this.pendingNode = node;
     storyPhase = "combat";
 
@@ -1869,6 +1868,7 @@ const RoguelikeMode = {
     const node = this.pendingNode;
     this.pendingNode = null;
     this.completedIds.add(node.id);
+    collectCombatDeck();
     this.evaluateMissionAndBuffsOnCombatEnd();
 
     if (this.trialMode) {
@@ -1898,8 +1898,8 @@ const RoguelikeMode = {
     if (typeof SummonAllySystem !== "undefined" && SummonAllySystem.getActiveDuoSynergy && SummonAllySystem.getActiveDuoSynergy()?.id === "duo_lee_sakura") {
       if (typeof healPlayer === "function") healPlayer(4, null);
     }
-    if (typeof TacticalScrollsBag !== "undefined" && TacticalScrollsBag.hasFreeSlot() && typeof TACTICAL_SCROLLS_POOL !== "undefined" && Math.random() < 0.35) {
-      const drop = TACTICAL_SCROLLS_POOL[Math.floor(Math.random() * TACTICAL_SCROLLS_POOL.length)];
+    if (typeof TacticalScrollsBag !== "undefined" && TacticalScrollsBag.hasFreeSlot() && typeof TACTICAL_SCROLLS_POOL !== "undefined" && RunRNG.float("events") < 0.35) {
+      const drop = TACTICAL_SCROLLS_POOL[Math.floor(RunRNG.float("events") * TACTICAL_SCROLLS_POOL.length)];
       TacticalScrollsBag.addScroll(drop.id);
     }
     // Restitution du butin volé par les Mercenaires de Gatô (+5 Ryō si bourse intacte)
@@ -2002,34 +2002,26 @@ const RoguelikeMode = {
       }
     }
 
-    if (hpMult > 1 && state.enemy) {
-      state.enemy.maxHp = Math.round(state.enemy.maxHp * hpMult);
-      state.enemy.hp = state.enemy.maxHp;
-      if (typeof Forest !== "undefined" && Forest.enemies) {
-        Forest.enemies.forEach(e => {
-          e.maxHp = Math.round(e.maxHp * hpMult);
-          e.hp = e.maxHp;
-        });
-      }
-    }
-
-    const stage = typeof STAGES !== "undefined" ? STAGES[currentStageIndex] : null;
-    if (stage) {
-      const tunePattern = (pat) => {
-        if (!Array.isArray(pat)) return;
-        pat.forEach(m => {
-          if (this.selectedRank >= 4 && typeof m.dmg === "number" && m.dmg > 0) {
-            m.dmg += 2;
-          }
+    // Forest targets alias state.enemy. Scale each actor only once and keep
+    // the shared story templates untouched across runs.
+    const group = typeof Forest !== "undefined" && Forest.active();
+    for (const enemy of group ? Forest.enemies : [state.enemy]) {
+      enemy.maxHp = Math.round(enemy.maxHp * hpMult);
+      enemy.hp = enemy.maxHp;
+      const template = group ? enemy : STAGES[currentStageIndex];
+      for (const key of ["pattern", "phase2Pattern", "secondPattern"]) {
+        if (!Array.isArray(template[key])) continue;
+        enemy[key] = template[key].map(move => {
+          const m = { ...move };
+          if (this.selectedRank >= 4 && m.dmg > 0) m.dmg += 2;
           if (this.selectedRank >= 5 && node.type === "boss") {
             if (typeof m.breakThreshold === "number") m.breakThreshold += 4;
             if (typeof m.interrupt === "number") m.interrupt += 4;
           }
+          refreshMoveText(m, move);
+          return m;
         });
-      };
-      tunePattern(stage.pattern);
-      tunePattern(stage.phase2Pattern);
-      tunePattern(stage.secondPattern);
+      }
     }
 
     if (mut && typeof mut.onCombatStart === "function") {
@@ -2101,7 +2093,7 @@ const RoguelikeMode = {
         state.player.clones += 2;
         if (typeof renderClones === "function") renderClones();
       } else if (b.id === "b_atk_plus4") {
-        state.player.willOfFire = true;
+        state.player.missionAttackBonus = 4;
       }
     });
     if (typeof RELIC_EVOLUTIONS !== "undefined" && this.evolvedRelicIds) {
@@ -2569,14 +2561,7 @@ const RoguelikeMode = {
     modal.querySelector("#fh-choice-curse").onclick = () => {
       const upgradable = state.deck.filter(c => !c.isCurse && !c.upgraded);
       RunRNG.shuffleCopy(upgradable, "rewards").slice(0, 2).forEach(c => {
-        if (["Coup de Poing", "Kawarimi", "Kage Bunshin"].includes(c.name) && typeof upgradeCard === "function") {
-          upgradeCard(c);
-        } else {
-          c.upgraded = true;
-          c.name = `${c.name}+`;
-          if (c.dmg) c.dmg += 3;
-          if (c.shield) c.shield += 3;
-        }
+        upgradeCard(c);
       });
       if (typeof CURSE_POOL !== "undefined" && CURSE_POOL.sceau_instable) {
         state.deck.push({ ...CURSE_POOL.sceau_instable });
@@ -2589,16 +2574,17 @@ const RoguelikeMode = {
     };
 
     modal.querySelector("#fh-choice-sacrifice").onclick = () => {
-      if (state.deck.length > 0) {
-        const unupgraded = state.deck.map((c, i) => ({ c, i })).filter(x => !x.c.upgraded);
-        const upgraded = state.deck.map((c, i) => ({ c, i })).filter(x => x.c.upgraded);
-        let chosenPool = state.deck.map((c, i) => ({ c, i }));
-        if (unupgraded.length > 0 && Math.random() * 100 < unupgradedPct) {
+      const eligible = state.deck.map((c, i) => ({ c, i })).filter(x => !x.c.nonPurifiable);
+      if (eligible.length > 0) {
+        const unupgraded = eligible.filter(x => !x.c.upgraded);
+        const upgraded = eligible.filter(x => x.c.upgraded);
+        let chosenPool = eligible;
+        if (unupgraded.length > 0 && RunRNG.float("events") * 100 < unupgradedPct) {
           chosenPool = unupgraded;
         } else if (upgraded.length > 0 && unupgraded.length === 0) {
           chosenPool = upgraded;
         }
-        const victim = chosenPool[Math.floor(Math.random() * chosenPool.length)];
+        const victim = chosenPool[Math.floor(RunRNG.float("events") * chosenPool.length)];
         state.deck.splice(victim.i, 1);
       }
       this.addLuck(15);
@@ -2917,7 +2903,7 @@ const RoguelikeMode = {
       }
 
       if (typeof TACTICAL_SCROLLS_POOL !== "undefined" && typeof TacticalScrollsBag !== "undefined") {
-        const scrollOffer = TACTICAL_SCROLLS_POOL[Math.floor(Math.random() * TACTICAL_SCROLLS_POOL.length)];
+        const scrollOffer = TACTICAL_SCROLLS_POOL[Math.floor(RunRNG.float("events") * TACTICAL_SCROLLS_POOL.length)];
         const canBuyScroll = TacticalScrollsBag.hasFreeSlot() && this.ryo >= scrollOffer.price;
         const scrollBtn = document.createElement("button");
         scrollBtn.type = "button";
@@ -3070,6 +3056,7 @@ const RoguelikeMode = {
   },
 
   showRunSummary(victory) {
+    storyPhase = "run_summary";
     this.active = false;
     this.pausedInMenu = false;
     this.clearRunState();
@@ -3301,14 +3288,18 @@ const RoguelikeMode = {
   saveRunState() {
     if (!this.active) return;
     try {
-      const fullDeck = [
-        ...(state.deck || []),
-        ...(state.hand || []),
-        ...(state.discard || []),
-        ...(state.exhausted || [])
-      ].filter(c => c && !c.temporary);
       const payload = {
         v: 1,
+        activeMissionId: this.activeMission?.id,
+        activeRelicId: activeRelic?.id,
+        rng: RunRNG.snapshot(),
+        combat: storyPhase === "combat" ? {
+          index: currentStageIndex, snapshot: combatSnapshot(), bg: document.body.className,
+          pendingNode: this.pendingNode, trialMode: this.trialMode,
+          combatStats: this.combatStats, combatDmgTaken: this.combatDmgTaken,
+          ambushBonusRyo: this.ambushBonusRyo,
+          allyCooldown: typeof SummonAllySystem !== "undefined" ? SummonAllySystem.cooldownRemaining : 0
+        } : null,
         savedAt: Date.now(),
         runSeed: this.runSeed,
         isDailyRun: !!this.isDailyRun,
@@ -3343,13 +3334,14 @@ const RoguelikeMode = {
         playerHp: state.player.hp,
         playerMaxHp: state.player.maxHp,
         playerMaxChakra: state.player.maxChakra,
-        deck: fullDeck,
+        deck: permanentDeck(),
         scrollIds: (typeof TacticalScrollsBag !== "undefined" && TacticalScrollsBag.slots)
           ? TacticalScrollsBag.slots.map(s => s ? s.id : null)
           : []
       };
       localStorage.setItem(this.SAVE_RUN_KEY, JSON.stringify(payload));
-    } catch (_) {}
+      return true;
+    } catch (_) { return false; }
   },
 
   loadRunState() {
@@ -3390,7 +3382,7 @@ const RoguelikeMode = {
     this.rows = saved.rows;
     this.runScore = Number(saved.runScore) || 0;
     this.elitesDefeated = Number(saved.elitesDefeated) || 0;
-    this.ryo = Number(saved.ryo) || 50;
+    this.ryo = Number(saved.ryo ?? 50);
     this.luck = Number(saved.luck) || 0;
     this.maxRelicSlots = Number(saved.maxRelicSlots) || 2;
     this.rerollsRemaining = Number(saved.rerollsRemaining) || 0;
@@ -3401,7 +3393,11 @@ const RoguelikeMode = {
     this.relicProgress = saved.relicProgress || {};
     this.soulChains = new Set(saved.soulChains || []);
     this.abyssPacts = new Set(saved.abyssPacts || []);
-    this.activeMission = null;
+    this.activeMission = HOKAGE_MISSIONS_POOL.find(m => m.id === saved.activeMissionId) || null;
+    activeRelic = RELICS_POOL.find(r => r.id === saved.activeRelicId) || null;
+    state.limbo = null;
+    state.nextCombatShield = 0;
+    state.player.willOfFire = false;
     this.tempBuffs = saved.tempBuffs || [];
     this.runTaijutsuBonus = Number(saved.runTaijutsuBonus) || 0;
     this.runStats = saved.runStats || { totalDmgDealt: 0, totalDmgTaken: 0, biggestHit: 0, cardDamageMap: {} };
@@ -3413,6 +3409,7 @@ const RoguelikeMode = {
     state.player.maxChakra = Math.max(2, Number(saved.playerMaxChakra) || 3);
     state.player.chakra = state.player.maxChakra;
     state.deck = Array.isArray(saved.deck) ? saved.deck : [];
+    refreshCardText(state.deck);
     state.hand = [];
     state.discard = [];
     state.exhausted = [];
@@ -3433,15 +3430,30 @@ const RoguelikeMode = {
 
     const mainMenu = document.getElementById("main-menu");
     if (mainMenu) mainMenu.style.display = "none";
-    this.openMapModal();
+    const combat = saved.combat;
+    if (combat?.snapshot?.state && STAGES[combat.index] && combat.pendingNode) {
+      this.pendingNode = combat.pendingNode;
+      this.trialMode = !!combat.trialMode;
+      loadStage(combat.index);
+      document.body.className = combat.bg || document.body.className;
+      this.combatStats = combat.combatStats;
+      this.combatDmgTaken = combat.combatDmgTaken;
+      this.ambushBonusRyo = combat.ambushBonusRyo;
+      if (typeof SummonAllySystem !== "undefined") SummonAllySystem.cooldownRemaining = combat.allyCooldown;
+      restoreCombat(combat.snapshot);
+      this.updateRelicsHud();
+      RunRNG.restore(saved.rng);
+    } else {
+      RunRNG.restore(saved.rng);
+      this.openMapModal();
+    }
     return true;
   },
 
   pauseToMainMenu() {
-    if (!this.active) return;
+    if (!this.active || !saveFromOptions()) return false;
     this.pausedInMenu = true;
     this._pausedScreen = (typeof storyPhase !== "undefined" && storyPhase === "roguelike_map") ? "map" : "combat";
-    this.saveRunState();
     this.closeMapModal();
     const specialModal = document.getElementById("roguelike-event-special-modal");
     if (specialModal) specialModal.style.display = "none";
@@ -3455,6 +3467,7 @@ const RoguelikeMode = {
     if (typeof MenuController !== "undefined" && MenuController.backToRoot) {
       MenuController.backToRoot();
     }
+    return true;
   },
 
   resumePausedRun() {
@@ -3551,6 +3564,7 @@ handleStageVictory = function() {
     overlay.style.display = "flex";
     const picker = document.getElementById("rewards-picker");
 
+    collectCombatDeck();
     const arch = RoguelikeMode.detectDeckArchetype();
     const archLabels = { clones: "Clones", tempo: "Tempo", kyubi: "Kyūbi" };
     const draftCount = RoguelikeMode.getCardDraftCount();
@@ -3660,6 +3674,7 @@ checkPlayerDeath = function() {
       RoguelikeMode.completedIds.add(RoguelikeMode.pendingNode.id);
       RoguelikeMode.pendingNode = null;
     }
+    collectCombatDeck();
     RoguelikeMode.evaluateMissionAndBuffsOnCombatEnd();
     if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", "Épreuve Échouée (1 PV)", "miss");
     RoguelikeMode.openMapModal();
@@ -3669,7 +3684,6 @@ checkPlayerDeath = function() {
     isGameOver = true;
     TimerManager.clearAll();
     state.player.hp = 0;
-    clearSave();
     updateUI();
     RoguelikeMode.showRunSummary(false);
     return true;

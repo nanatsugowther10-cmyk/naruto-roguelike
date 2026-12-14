@@ -45,7 +45,7 @@ const RunRNG = {
 
   makeSplitMix32(seedUint) {
     let a = seedUint >>> 0;
-    return function nextFloat() {
+    const nextFloat = function() {
       a = (a + 0x9e3779b9) >>> 0;
       let t = a ^ (a >>> 16);
       t = Math.imul(t, 0x21f0aaad) >>> 0;
@@ -54,6 +54,17 @@ const RunRNG = {
       t = t ^ (t >>> 15);
       return (t >>> 0) / 4294967296;
     };
+    nextFloat.getState = () => a >>> 0;
+    return nextFloat;
+  },
+
+  snapshot() {
+    return Object.fromEntries(Object.entries(this.streams).map(([name, next]) => [name, next.getState()]));
+  },
+
+  restore(streams) {
+    if (!streams) return;
+    this.streams = Object.fromEntries(Object.entries(streams).map(([name, value]) => [name, this.makeSplitMix32(value)]));
   },
 
   generateSeedCode() {
@@ -970,7 +981,7 @@ const RELICS_POOL = [
     desc: "Chaque carte gardée en main par Rétention coûte 1 Chakra de moins au tour suivant.",
     onCardRetained: (card) => {
       if (card && card.cost > 0) {
-        card.cost = Math.max(0, card.cost - 1);
+        card.retainedDiscount = 1;
       }
     }
   },

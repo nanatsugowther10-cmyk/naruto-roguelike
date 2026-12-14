@@ -1,12 +1,21 @@
 const fs = require('fs'), vm = require('vm'), assert = require('assert/strict');
-function context() {
+function context(full=false, lang='fr') {
   const elements=new Map(), storage=new Map();
-  const el=()=>({style:{},dataset:{},classList:{add(){},remove(){},toggle(){}},children:[],appendChild(c){this.children.push(c)},replaceChildren(){this.children=[]},setAttribute(){},remove(){},querySelector(){return el()},querySelectorAll(){return []},innerText:'',innerHTML:''});
-  const document={getElementById(id){if(!elements.has(id))elements.set(id,el());return elements.get(id)},createElement:el,querySelector:()=>el(),querySelectorAll:()=>[],body:el()};
-  const c=vm.createContext({console,document,window:{},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},setTimeout:()=>0,clearTimeout(){},location:{reload(){}},Image:function(){}});
-  for (const file of ['js/cards.js','js/game.js','js/tutorial.js','js/forest.js']) vm.runInContext(fs.readFileSync(file,'utf8'),c);
+  const el=()=>({pause(){},removeAttribute(){},load(){},parentElement:{parentElement:{classList:{contains:()=>true}},classList:{contains:()=>true}},style:{setProperty(){}},addEventListener(){},getBoundingClientRect:()=>({x:0,y:0,width:300,height:200,left:0,top:0}),dataset:{},classList:{*[Symbol.iterator](){},contains(){return false},add(){},remove(){},toggle(){}},children:[],appendChild(c){this.children.push(c)},replaceChildren(){this.children=[]},setAttribute(){},remove(){},querySelector(){return el()},querySelectorAll(){return []},textContent:'',innerText:'',get innerHTML(){return this.html||''},set innerHTML(v){this.html=v;this.children=[]}});
+  const document={addEventListener(){},getElementById(id){if(!elements.has(id))elements.set(id,el());return elements.get(id)},createElement:el,querySelector:()=>el(),querySelectorAll:()=>[],body:el()};
+  const c=vm.createContext({console,document,window:{addEventListener(){}},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},setTimeout:()=>0,clearTimeout(){},location:{reload(){}},Image:function(){}});
+  storage.set('naruto_lang_v1', lang);
+  document.documentElement=el();
+  document.createTreeWalker=()=>({nextNode(){}});
+  c.NodeFilter={SHOW_TEXT:4};
+  c.window.document=document;
+  c.window.localStorage=c.localStorage;
+  c.MutationObserver=class{observe(){} disconnect(){}};c.setInterval=()=>0;c.innerWidth=1600;c.innerHeight=1000;c.addEventListener=()=>{}; c.requestAnimationFrame=()=>0;
+  const scripts=[...fs.readFileSync('index.html','utf8').matchAll(/<script src="(js\/[^"]+)"/g)].map(m=>m[1]);
+  for (const file of full ? scripts : ['js/cards.js','js/game.js','js/tutorial.js','js/forest.js']) vm.runInContext(fs.readFileSync(file,'utf8'),c,{filename:file});
   vm.runInContext(`AudioEngine.play=()=>{}; AudioEngine.playMusic=()=>{}; AudioEngine.init=()=>{};
     spawnFloatingText=()=>{}; triggerShake=()=>{}; triggerRush=()=>{}; spawnVFX=()=>{};
+    triggerSpriteAnim=()=>{};triggerHitFeedback=()=>{};JuiceFX.popStat=()=>{};
     renderHand=()=>{}; renderClones=()=>{}; resolveImgSrc=()=>{}; assetsReady=true;
     this.api={state,Forest,STAGES,CARDS_POOL,RELICS_POOL,getStage:()=>currentStageIndex,getPhase:()=>storyPhase,setRelic:r=>activeRelic=r,reset:()=>{isGameOver=false;busy=false;storyPhase='combat'},getBusy:()=>busy};`,c);
   return {c, run:s=>vm.runInContext(s,c), a:c.api, document,storage};
@@ -14,13 +23,13 @@ function context() {
 const t=context(), {a,run}=t;
 run('initNewGame()'); assert.equal(a.STAGES.length,15);
 // Chapter 1 intentions must show the same move that resolves, not the next entry.
-assert.match(t.document.getElementById('enemy-intent').innerText,/Attaque \(6/);
+assert.match(t.document.getElementById('enemy-intent').title,/Feinte au Sabre \(5 dmg \+ 4 shield/);
 run('loadStage(3); state.enemy.hp=0; handleStageVictory()');
 assert.match(t.document.getElementById('rewards-picker').innerHTML,/Forest.enterChapter/);
 run('Forest.enterChapter()');assert.equal(a.getStage(),4);assert.equal(a.state.player.hp,60);
 // Target selection, shielding and removal of defeated actors.
 run('loadStage(6); Forest.target=1; Forest.ensureTarget(); dealDamageToEnemy(100); Forest.afterCard()');
-assert.equal(a.Forest.alive().length,1);assert.equal(a.state.enemy.name,'Assaillant');
+assert.equal(a.Forest.alive().length,1);assert.equal(a.state.enemy.name,'Soutien');
 a.state.player.shield=100;run('Forest.endTurn()');assert.equal(a.state.player.hp,60);
 // Illusions absorb one strike each; clones strike independently.
 run('loadStage(8); state.enemy.decoys=2; dealDamageToEnemy(22)');assert.equal(a.state.enemy.hp,32);assert.equal(a.state.enemy.decoys,1);

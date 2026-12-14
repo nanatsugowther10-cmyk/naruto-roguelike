@@ -24,7 +24,7 @@ const STORY_EVENTS_POOL = [
         title: "Méditer au calme (Améliore 1 technique aléatoire)",
         sub: "Renforce gratuitement une carte de base de ton deck.",
         apply() {
-          const upgradable = state.deck.filter(c => !c.upgraded && ["Coup de Poing", "Kawarimi", "Kage Bunshin"].includes(c.name));
+          const upgradable = state.deck.filter(c => !c.upgraded && ["poing", "kawarimi", "kage_bunshin"].includes(c.id));
           if (upgradable.length > 0) {
             const pick = upgradable[Math.floor(Math.random() * upgradable.length)];
             upgradeCard(pick);
@@ -39,7 +39,7 @@ const STORY_EVENTS_POOL = [
         title: "Poursuivre immédiatement (+5 Bouclier au prochain combat)",
         sub: "Garde ton rythme sans perdre de temps.",
         apply() {
-          state.player.shield += 5;
+          state.nextCombatShield = 5;
           AudioEngine.play("block");
         }
       }
@@ -58,8 +58,9 @@ const STORY_EVENTS_POOL = [
         sub: "Ajoute une carte avancée à ton deck au prix d'un contrecoup.",
         apply() {
           state.player.hp = Math.max(1, state.player.hp - 8);
-          const pool = REWARD_OPTIONS.filter(c => !state.deck.some(d => d.id === c.id));
-          const reward = (pool.length ? pool : REWARD_OPTIONS)[Math.floor(Math.random() * (pool.length || REWARD_OPTIONS.length))];
+          const rares = REWARD_OPTIONS.filter(c => c.rarity === "rare" && ["neutral", "naruto"].includes(c.owner));
+          const pool = rares.filter(c => !state.deck.some(d => d.id === c.id));
+          const reward = RunRNG.pick(pool.length ? pool : rares, "events");
           state.deck.push({ ...reward });
           AudioEngine.play("kyubi");
           spawnFloatingText("naruto-box", `+${reward.name}`, "heal");
@@ -185,8 +186,6 @@ const EventEngine = {
         const finishEvent = () => {
           this.active = false;
           modal.style.display = "none";
-          updateUI();
-          saveGame();
           const cb = this.pendingCallback;
           this.pendingCallback = null;
           if (cb) cb();
@@ -224,6 +223,7 @@ loadStage = function(index) {
   const isRoguelike = typeof RoguelikeMode !== "undefined" && RoguelikeMode.active;
   const ev = !isRoguelike ? EventEngine.eventForStage(index) : null;
   if (ev && !EventEngine.seenEvents.has(ev.id)) {
+    collectCombatDeck();
     EventEngine.open(ev, () => _baseLoadStageForEvents(index));
     return;
   }

@@ -72,16 +72,16 @@ const STORY_BRANCHES = {
   6: {
     prompt: "Carrefour de la Forêt : quelle équipe embusquer pour obtenir un parchemin ?",
     choices: [
-      { label: "🎵 Équipe du Son (Parchemin Terre)", action: () => loadStage(7) },
-      { label: "🌧️ Équipe de la Pluie (Parchemin Ciel)", action: () => loadStage(8) }
+      { label: "🎵 Équipe du Son (Parchemin Terre)", action: () => { state.storyRoute = [8, 9]; loadStage(7); } },
+      { label: "🌧️ Équipe de la Pluie (Parchemin Ciel)", action: () => { state.storyRoute = [7, 9]; loadStage(8); } }
     ]
   },
   // Arc 3 : Examen Chûnin (après Kiba & Akamaru à l'index 10)
   10: {
     prompt: "Entraînement avant la finale : choisis ton maître !",
     choices: [
-      { label: "🥷 Jiraiya (Contrôle du Chakra)", action: () => loadStage(12) },
-      { label: "🐸 Gamabunta (Garde de l'Invocateur)", action: () => loadStage(13) }
+      { label: "🥷 Jiraiya (Contrôle du Chakra)", action: () => { state.storyRoute = [13, 11]; loadStage(12); } },
+      { label: "🐸 Gamabunta (Garde de l'Invocateur)", action: () => { state.storyRoute = [12, 11]; loadStage(13); } }
     ]
   }
 };
@@ -98,7 +98,7 @@ updateNodeMap = function(currentIndex) {
         { idx: 1, icon: "🌲", label: "Marais" },
         { branch: [
           { idx: 2, icon: "❄️", label: "Haku (Élite)" },
-          { idx: 3, icon: "🍜", label: "Tazuna" }
+          { idx: 2.5, icon: "🍜", label: "Tazuna" }
         ]},
         { idx: 3, icon: "🌉", label: "Zabuza" }
       ]
@@ -123,11 +123,19 @@ updateNodeMap = function(currentIndex) {
           { idx: 14, icon: "🏜️", label: "Gaara" }
         ];
 
+  const stageOrder = [0, 1, 2, 2.5, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 11, 14];
+  const passed = idx => {
+    if ([7, 8, 12, 13].includes(idx) && state.storyRoute?.length) {
+      return !state.storyRoute.includes(idx) && idx !== currentIndex &&
+        (idx < 10) === (currentIndex < 10);
+    }
+    return stageOrder.indexOf(idx) < stageOrder.indexOf(currentIndex);
+  };
   nodeMap.innerHTML = arcNodes.map((item, pos) => {
     const line = pos > 0 ? `<div class="node-line"></div>` : "";
     if (item.branch) {
       const sub = item.branch.map(b => {
-        const cls = b.idx === currentIndex ? "active" : b.idx < currentIndex ? "completed" : "";
+        const cls = b.idx === currentIndex ? "active" : passed(b.idx) ? "completed" : "";
         return `<div class="node ${cls}" style="flex-direction:row;gap:4px;">
           <span class="node-icon" style="width:20px;height:20px;font-size:10px;">${b.icon}</span>
           <span class="node-label" style="margin:0;">${b.label}</span>
@@ -135,7 +143,7 @@ updateNodeMap = function(currentIndex) {
       }).join("");
       return `${line}<div class="node-branch-group">${sub}</div>`;
     }
-    const cls = item.idx === currentIndex ? "active" : item.idx < currentIndex ? "completed" : "";
+    const cls = item.idx === currentIndex ? "active" : passed(item.idx) ? "completed" : "";
     return `${line}<div class="node ${cls}" id="node-${item.idx}">
       <span class="node-icon">${item.icon}</span>
       <span class="node-label">${item.label}</span>
@@ -143,45 +151,34 @@ updateNodeMap = function(currentIndex) {
   }).join("");
 };
 
-// Surcharge de l'écran de récompense pour proposer l'embranchement après choix de carte
-const _baseHandleStageVictory = handleStageVictory;
-handleStageVictory = function() {
+// Branch only after the actual reward callback has granted the card or relic.
+function showStoryBranch() {
   const branch = STORY_BRANCHES[currentStageIndex];
-  _baseHandleStageVictory();
-  if (!branch) return;
-
+  if (!branch) return false;
+  storyPhase = "branch";
+  busy = false;
+  saveGame();
   const picker = document.getElementById("rewards-picker");
-  if (!picker) return;
-
-  const renderBranchChoice = () => {
-    document.getElementById("overlay-title").innerText = "Embranchement Tactique";
-    document.getElementById("overlay-sub").innerText = branch.prompt;
-    picker.replaceChildren();
-    branch.choices.forEach(ch => {
-      const btn = document.createElement("button");
-      btn.className = "menu-btn node-choice";
-      btn.style.padding = "14px 20px";
-      btn.style.width = "auto";
-      btn.textContent = ch.label;
-      btn.onclick = () => {
-        document.getElementById("overlay").style.display = "none";
-        ch.action();
-      };
-      picker.appendChild(btn);
-    });
-  };
-
-  [...picker.children].forEach(child => {
-    child.onclick = () => {
-      if (child.classList.contains("reward-card") || child.classList.contains("card")) {
-        const cardName = child.querySelector(".card-title")?.innerText;
-        const found = [...REWARD_OPTIONS, ...EXAM_REWARDS, ...TRAINING_REWARDS].find(c => c.name === cardName);
-        if (found) state.deck.push({ ...found });
-      }
-      renderBranchChoice();
+  document.getElementById("overlay").style.display = "flex";
+  document.getElementById("overlay-title").innerText = "Embranchement Tactique";
+  document.getElementById("overlay-sub").innerText = branch.prompt;
+  picker.replaceChildren();
+  branch.choices.forEach(ch => {
+    const btn = document.createElement("button");
+    btn.className = "menu-btn node-choice";
+    btn.style.padding = "14px 20px";
+    btn.style.width = "auto";
+    btn.textContent = ch.label;
+    btn.onclick = () => {
+      document.getElementById("overlay").style.display = "none";
+      if (storyPhase !== "branch") return;
+      storyPhase = "transition";
+      ch.action();
     };
+    picker.appendChild(btn);
   });
-};
+  return true;
+}
 
 // ==========================================
 // 3. ÉPURATION DE DECK AU CAMPEMENT (-1 CARTE)
@@ -202,6 +199,7 @@ function openPurgePicker() {
   }
 
   state.deck.forEach((card, idx) => {
+    if (card.nonPurifiable) return;
     const el = document.createElement("div");
     el.className = `card card-${card.type} card-purge-hover`;
     el.innerHTML = `

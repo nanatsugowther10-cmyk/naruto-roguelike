@@ -156,14 +156,13 @@ const Forest = {
   ensureTarget() {
     if (!this.enemies || !this.enemies.length) return;
     const frontIdx = this.getFrontlineIndex();
-    if (!this.enemies[this.target] || this.enemies[this.target].hp <= 0 || this.target > frontIdx) {
+    if (!this.enemies[this.target] || this.enemies[this.target].hp <= 0 || (currentStageIndex !== 10 && this.target > frontIdx)) {
       this.target = frontIdx;
     }
     if (this.target >= 0) state.enemy = this.enemies[this.target];
   },
   absorbDecoy(amt) {
     if (!this.active() || amt <= 0) return false;
-    this.ensureTarget();
     this.turnDamage += amt;
     if (state.enemy.decoys > 0) { state.enemy.decoys--; spawnFloatingText('enemy-box', 'Double dissipé', 'miss'); return true; }
     return false;
@@ -223,6 +222,10 @@ const Forest = {
     root.replaceChildren();
     const stage = STAGES[currentStageIndex];
     const isRL = typeof RoguelikeMode !== 'undefined' && RoguelikeMode.active;
+    const firstScroll = state.storyRoute?.length === 2;
+    const scrolls = currentStageIndex >= 9 ? 'Terre + Ciel'
+      : firstScroll ? '—' : currentStageIndex === 8 ? 'Terre'
+      : currentStageIndex === 7 && state.storyRoute?.length === 1 ? 'Ciel' : '—';
     const objective = document.createElement('p');
     objective.textContent = stage.training
       ? `${stage.objective} Tours : ${this.turns}/${stage.training.turns} · ${stage.training.chakra ? 'Chakra dépensé : ' + this.trainingChakra + '/' + stage.training.chakra : 'Dégâts absorbés : ' + this.trainingBlocked + '/' + stage.training.blocked}`
@@ -230,11 +233,11 @@ const Forest = {
         ? stage.objective
         : stage.exam
           ? `${stage.round} · ${stage.name}${stage.members ? ' — mettre Akamaru hors combat réduit les attaques de Kiba.' : ' — Jūken réduit le chakra du prochain tour ; interromps les 64 Paumes.'}`
-          : stage.survival
+          : stage.survival && !isRL
             ? `Survis 6 tours · ${this.turns}/6 terminés · dégâts d’interruption : ${this.turnDamage}/18`
             : isRL
               ? '' 
-              : `Sélectionne une cible · Parchemins : ${currentStageIndex >= 9 ? 'Terre + Ciel' : currentStageIndex >= 8 ? 'Terre' : '—'}`;
+              : `Sélectionne une cible · Parchemins : ${scrolls}`;
     if (objective.textContent) root.appendChild(objective);
     if (state.player.resonance) { const p = document.createElement('p'); p.textContent = 'Résonance : ta prochaine carte de protection donne 4 de bouclier en moins.'; root.appendChild(p); }
     if (state.player.chakraSeal) {
@@ -244,7 +247,7 @@ const Forest = {
       const p = document.createElement('p'); p.textContent = `🕸️ Piège à Fil actif : chaque carte jouée au-delà de la 3e ce tour inflige ${state.player.wireTrapDmg} dégâts (${state.player.cardsPlayedThisTurn || 0}/3 cartes sûres).`; root.appendChild(p);
     }
     const frontIdx = this.getFrontlineIndex();
-    const multiAlive = this.alive().length > 1;
+    const multiAlive = currentStageIndex !== 10 && this.alive().length > 1;
     this.enemies.forEach((e, i) => {
       const isGuarded = multiAlive && e.hp > 0 && i > frontIdx;
       const isVanguard = multiAlive && e.hp > 0 && i === frontIdx;
@@ -273,8 +276,8 @@ const Forest = {
             : '';
 
       const hpPct = dead ? 0 : Math.max(0, Math.min(100, Math.round((e.hp / e.maxHp) * 100)));
-      const hpLabel = dead ? 'Hors combat' : stage.training ? 'Entraînement' : stage.survival ? 'Survie · 6 tours' : `${e.hp} / ${e.maxHp} PV`;
-      const formSuffix = e.secondPattern && e.hp <= e.maxHp / 2 ? ' · Shukaku' : '';
+      const hpLabel = dead ? 'Hors combat' : stage.training ? 'Entraînement' : stage.survival && !isRL ? 'Survie · 6 tours' : `${e.hp} / ${e.maxHp} PV`;
+      const formSuffix = e.secondPattern && e.hp <= e.maxHp / 2 ? (currentStageIndex === 14 ? ' · Shukaku' : ' · Phase 2') : '';
 
       const pillsHtml = !dead ? `
         <div class="ft-pills-row">
@@ -312,11 +315,13 @@ const Forest = {
               : isSpec
                 ? 'assets/ui/ui_intent_special.png'
                 : 'assets/ui/ui_intent_buff.png';
+          const attack = amount => Math.max(1, amount + atkBoost - (e.weakened || 0)) +
+            (state.player.stance === "vanguard" ? 2 : 0);
           let shortVal = '';
           if (move.multiHit) {
-            shortVal = `${(move.hitDmg || 0) + atkBoost}×${move.multiHit}`;
+            shortVal = `${attack(move.hitDmg || 0)}×${move.multiHit}`;
           } else if (move.dmg) {
-            shortVal = `${move.dmg + atkBoost + chargeBonus}`;
+            shortVal = `${attack(move.dmg + chargeBonus)}`;
           } else if (move.shield) {
             shortVal = `+${move.shield}`;
           } else if (move.protect) {
@@ -395,8 +400,13 @@ const Forest = {
     const retained = [];
     for (const c of state.hand) {
       if (c.isCurse && c.endTurnDmg) hitPlayer(c.endTurnDmg);
-      if (c.retain && !c.isCurse) { if (c.channelBonus !== undefined) c.channelBonus++; retained.push(c); }
-      else state.discard.push(c);
+      if (c.retain && !c.isCurse) { if (c.channelBonus !== undefined) c.channelBonus++;
+        triggerRelicHook("onCardRetained", c);
+        retained.push(c);
+      } else {
+        if (c.seal?.id === "seal_zanzo") state.player.shield += 4;
+        state.discard.push(c);
+      }
     }
     state.hand = retained;
     if (isGameOver) { busy = false; return; }
@@ -428,7 +438,10 @@ const Forest = {
       if (m.resonance) state.player.resonance = 4;
       if (m.constrict) draw = Math.max(1, draw - 1);
       if (m.wireTrap) nextWireTrap = Math.max(nextWireTrap, m.wireTrap);
-      if (m.clearClones) state.player.clones = 0;
+      if (m.clearClones && state.player.clones) {
+        state.player.clones = 0;
+        triggerRelicHook("onCloneLost", state);
+      }
       const interrupted = m.interrupt && this.turnDamage >= m.interrupt;
       if (interrupted) document.getElementById('log').innerText = `${e.name} : technique interrompue !`;
       if (!interrupted) {
@@ -444,6 +457,7 @@ const Forest = {
           hits[0] += e.samehadaCharge;
           e.samehadaCharge = 0;
         }
+        if (hits.length) e.lastAttackDmg = hits.reduce((a, b) => a + b, 0);
         for (const damage of hits) { hitPlayer(damage, { fromEnemy: true, attacker: e }); if (isGameOver) break; }
       }
       // Montée en Force périodique (Orochimaru : +1 Force tous les 2 tours ; autres : strengthPerTurn)
@@ -469,8 +483,11 @@ const Forest = {
       if (isGameOver) { busy = false; renderClones(); return; }
     }
     this.turns++; this.turnDamage = 0;
+    this.enemies.forEach(e => { e.turnCount = this.turns + 1; });
+    state.player.taijutsuPlayedThisTurn = 0;
+    state.player.objectsPlayedThisTurn = 0;
     if (this.trainingWon()) { busy = false; this.completed = true; handleStageVictory(); return; }
-    if (STAGES[currentStageIndex].survival && this.turns >= 6) { busy = false; this.completed = true; handleStageVictory(); return; }
+    if (this.enemies[0].survival && this.turns >= this.enemies[0].survival) { busy = false; this.completed = true; handleStageVictory(); return; }
     if (!this.alive().length) { busy = false; this.completed = true; handleStageVictory(); return; }
     state.player.shield = 0; state.player.chakraSeal = nextChakraSeal;
     state.player.chakra = Math.max(0, state.player.maxChakra + (state.player.nextTurnChakraBonus || 0) - nextChakraSeal);
@@ -496,12 +513,10 @@ const Forest = {
       storyPhase = 'transition';
       if (reward) state.deck.push({ ...reward });
       overlay.style.display = 'none';
-      // Full piles are merged by loadStage; the rest choice only changes HP or a card.
-      if ([6, 8, 10, 11, 12, 13].includes(currentStageIndex)) {
-        state.deck.push(...state.hand, ...state.discard, ...state.exhausted); state.hand = []; state.discard = []; state.exhausted = [];
-        state.deck = state.deck.filter(c => !c.isCurse && !c.temporary);
-        openRestSite(stage.nextStage ?? currentStageIndex + 1);
-      } else loadStage(stage.nextStage ?? currentStageIndex + 1);
+      if (typeof showStoryBranch === "function" && showStoryBranch()) return;
+      const nextStage = state.storyRoute?.shift() ?? stage.nextStage ?? currentStageIndex + 1;
+      if ([6, 10, 11, 12, 13].includes(currentStageIndex) || nextStage === 9) openRestSite(nextStage);
+      else loadStage(nextStage);
     };
     const button = (text, action) => { const b = document.createElement('button'); b.className = 'menu-btn'; b.textContent = text; b.onclick = action; picker.appendChild(b); };
     if (stage.survival) {
@@ -538,7 +553,7 @@ const Forest = {
   },
   startExam() {
     if (!assetsReady) return;
-    if (hasSavedGame() && !window.confirm('Commencer l’examen Chūnin remplacera ta partie sauvegardée. Continuer ?')) return;
+    if (hasSavedGame() && !window.confirm(gameText('Commencer l’examen Chūnin remplacera ta partie sauvegardée. Continuer ?'))) return;
     AudioEngine.init(); document.getElementById('main-menu').style.display = 'none';
     if (typeof EventEngine !== 'undefined') EventEngine.skipNextStage0Event = true;
     initNewGame();
@@ -548,7 +563,7 @@ const Forest = {
   },
   startChapter() {
     if (!assetsReady) return;
-    if (hasSavedGame() && !window.confirm('Commencer le chapitre 2 remplacera ta partie sauvegardée. Continuer ?')) return;
+    if (hasSavedGame() && !window.confirm(gameText('Commencer le chapitre 2 remplacera ta partie sauvegardée. Continuer ?'))) return;
     // Chapter selection lets existing players enter without replaying chapter 1.
     AudioEngine.init(); document.getElementById('main-menu').style.display = 'none';
     if (typeof EventEngine !== 'undefined') EventEngine.skipNextStage0Event = true;

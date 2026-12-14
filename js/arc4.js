@@ -139,7 +139,7 @@ if (typeof STORY_BRANCHES !== "undefined") {
   STORY_BRANCHES[15] = {
     prompt: "Kisame bat en retraite ! Quelle piste suis-tu vers la Vallée de la Fin ?",
     choices: [
-      { label: "👁️ Affronter Itachi Uchiwa (Élite · +1 Relique)", action: () => loadStage(16) },
+      { label: "👁️ Affronter Itachi Uchiwa (Élite)", action: () => loadStage(16) },
       { label: "👓 Intercepte Kabuto Yakushi (Tactique)", action: () => loadStage(17) }
     ]
   };
@@ -150,7 +150,7 @@ const Arc4 = {
   startChapter() {
     if (typeof assetsReady !== "undefined" && !assetsReady) return;
     if (typeof hasSavedGame === "function" && hasSavedGame()) {
-      if (!window.confirm("Commencer le Chapitre 4 remplacera ta partie sauvegardée. Continuer ?")) return;
+      if (!window.confirm(gameText("Commencer le Chapitre 4 remplacera ta partie sauvegardée. Continuer ?"))) return;
     }
     if (typeof AudioEngine !== "undefined" && AudioEngine.init) AudioEngine.init();
     const mainMenu = document.getElementById("main-menu");
@@ -168,35 +168,6 @@ const Arc4 = {
     if (kawarimi && typeof upgradeCard === "function") upgradeCard(kawarimi);
 
     loadStage(15);
-  }
-};
-
-// 5. Prise en charge de la réduction de coût avec clone (Rasengan Parfait) et bonus PV bas
-const _basePlayCardForArc4 = playCard;
-playCard = function(idx) {
-  const card = state.hand[idx];
-  if (!card) {
-    _basePlayCardForArc4(idx);
-    return;
-  }
-
-  let appliedDiscount = 0;
-  if (card.cloneDiscount && state.player.clones >= 1 && card.cost >= card.cloneDiscount) {
-    appliedDiscount = card.cloneDiscount;
-    card.cost -= appliedDiscount;
-  }
-
-  const beforeLen = state.hand.length;
-  _basePlayCardForArc4(idx);
-
-  if (appliedDiscount > 0) {
-    card.cost += appliedDiscount;
-  }
-
-  if (state.hand.length < beforeLen && card.lowHpExtraChakra && state.player.hp <= Math.floor(state.player.maxHp / 2)) {
-    state.player.chakra += card.lowHpExtraChakra;
-    if (typeof JuiceFX !== "undefined" && JuiceFX.popStat) JuiceFX.popStat("chakra-display");
-    if (typeof updateUI === "function") updateUI();
   }
 };
 
@@ -328,33 +299,7 @@ if (typeof Forest !== "undefined" && Forest.reward) {
         if (reward) state.deck.push({ ...reward });
         overlay.style.display = "none";
 
-        if (currentStageIndex === 15 && typeof STORY_BRANCHES !== "undefined" && STORY_BRANCHES[15]) {
-          const branch = STORY_BRANCHES[15];
-          overlay.style.display = "flex";
-          document.getElementById("overlay-title").innerText = "Embranchement Tactique";
-          document.getElementById("overlay-sub").innerText = branch.prompt;
-          picker.replaceChildren();
-          branch.choices.forEach(ch => {
-            const btn = document.createElement("button");
-            btn.className = "menu-btn node-choice";
-            btn.style.padding = "14px 20px";
-            btn.style.width = "auto";
-            btn.textContent = ch.label;
-            btn.onclick = () => {
-              overlay.style.display = "none";
-              ch.action();
-            };
-            picker.appendChild(btn);
-          });
-          return;
-        }
-
-        // Campement de préparation avant Sasuke (index 18)
-        state.deck.push(...state.hand, ...state.discard, ...state.exhausted);
-        state.hand = [];
-        state.discard = [];
-        state.exhausted = [];
-        state.deck = state.deck.filter(c => !c.isCurse && !c.temporary);
+        if (typeof showStoryBranch === "function" && showStoryBranch()) return;
         openRestSite(18);
       };
 
