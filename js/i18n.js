@@ -421,6 +421,14 @@ const ShinobiI18N = {
 
   // 10. Exact String Map (Static HTML + Modals + Buttons + Tags + Glossary + Keybinds)
   EXACT_EN: {
+    "Mode Histoire": "Story Mode",
+    "Ennemi": "Enemy",
+    "Ryō disponibles pour le Marchand et la Forge": "Ryō available at the Merchant and Forge",
+    "Chance : améliore la rareté des récompenses et événements": "Luck increases the chance of rare rewards and events.",
+    "Seed fixe du jour avec héros, relique et modificateur imposés": "Daily challenge with a fixed seed, hero, relic and modifier",
+    "Bureau du Hokage": "Hokage’s Office",
+    "Régénération Cellulaire : convertit 50% de son Bouclier non brisé en soin PV au début de son tour.": "Cellular Regeneration · At the start of its turn, the enemy heals for 50% of its remaining Block.",
+    "Masque de l'ANBU : intentions masquées contre +2 pioche/tour": "ANBU Mask · Enemy intents are hidden. Draw 2 extra cards per turn.",
     "Canalisation !": "Channeling!",
     "Actif": "Ability",
     "Copie": "Copy",

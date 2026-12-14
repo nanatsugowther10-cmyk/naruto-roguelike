@@ -71,4 +71,27 @@ for (const language of ["en", "fr"]) {
   assert.equal(en.run("JutsuFlow.abilityCooldown"), 2);
   assert.equal(en.run("localStorage.setItem=()=>{throw new Error('quota')};saveGame(true)"), false);
 }
+
+// MenuController creates this title after initial localization. These tooltips
+// and image descriptions must also work when inserted after page load.
+{
+  const { run, document } = context(true, "en");
+  run("MenuController.openStory()");
+  const locale = run("ShinobiI18N");
+  assert.equal(locale.tStr(document.getElementById("menu-view-subtitle").innerText), "Story Mode");
+  const values = {
+    alt: "Ennemi",
+    title: "Chance : améliore la rareté des récompenses et événements"
+  };
+  const element = {
+    getAttribute: key => values[key],
+    setAttribute: (key, value) => { values[key] = value; }
+  };
+  locale.translateAttributes(element);
+  assert.equal(values.alt, "Enemy");
+  assert.match(values.title, /^Luck .*rare rewards and events/);
+  const once = { ...values };
+  locale.translateAttributes(element);
+  assert.deepEqual(values, once);
+}
 console.log("PASS FR/EN integration");
