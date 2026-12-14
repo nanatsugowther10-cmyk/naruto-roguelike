@@ -11,7 +11,7 @@ function context(full=false, lang='fr') {
   c.window.document=document;
   c.window.localStorage=c.localStorage;
   c.MutationObserver=class{observe(){} disconnect(){}};c.setInterval=()=>0;c.innerWidth=1600;c.innerHeight=1000;c.addEventListener=()=>{}; c.requestAnimationFrame=()=>0;
-  const scripts=[...fs.readFileSync('index.html','utf8').matchAll(/<script src="(js\/[^"]+)"/g)].map(m=>m[1]);
+  const scripts=[...fs.readFileSync('index.html','utf8').matchAll(/<script src="(js\/[^"]+)"/g)].map(m=>m[1].split('?')[0]);
   for (const file of full ? scripts : ['js/cards.js','js/game.js','js/tutorial.js','js/forest.js']) vm.runInContext(fs.readFileSync(file,'utf8'),c,{filename:file});
   vm.runInContext(`AudioEngine.play=()=>{}; AudioEngine.playMusic=()=>{}; AudioEngine.init=()=>{};
     spawnFloatingText=()=>{}; triggerShake=()=>{}; triggerRush=()=>{}; spawnVFX=()=>{};
