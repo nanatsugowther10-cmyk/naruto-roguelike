@@ -2506,6 +2506,9 @@ function formatDynamicCardDesc(card, stats) {
       `$1<span class="${cls}">${stats.effectiveShield}${arrow}$2</span>`
     );
   }
+  if (card.setStance === "retreat" && typeof MiniRun !== "undefined" && MiniRun.active) {
+    desc += " " + gameText("Le Repli prend fin à ton prochain tour.");
+  }
   return desc;
 }
 

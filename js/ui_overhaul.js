@@ -377,6 +377,9 @@ try {
         } else if (st === "retreat") {
           stanceEl.textContent = "🛡️ Repli";
           stanceEl.title = "Posture Repli : +3 Bouclier sur tes cartes défensives, mais -2 dégâts sur tes attaques.";
+          if (typeof MiniRun !== "undefined" && MiniRun.active) {
+            stanceEl.title = gameText(stanceEl.title) + " " + gameText("Le Repli prend fin à ton prochain tour.");
+          }
           stanceEl.style.display = "inline-flex";
         } else {
           stanceEl.style.display = "none";

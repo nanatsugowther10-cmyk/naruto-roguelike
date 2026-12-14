@@ -13,6 +13,17 @@ for (const language of ["fr", "en"]) {
   assert.equal(a.getPhase(), "combat");
   assert.equal(run("canSaveFromOptions()"), false);
 
+  run('state.hand=[{...CARDS_POOL[1]},{...CARDS_POOL[1]}]; playCard(0); playCard(0)');
+  assert.equal(a.state.player.stance, "retreat");
+  assert.equal(a.state.player.shield, 15, "A second defense benefits from Retreat");
+  assert.equal(run("computeCardPreviewStats(CARDS_POOL[0]).effectiveDmg"), 3);
+  assert.match(run("formatDynamicCardDesc(CARDS_POOL[1], computeCardPreviewStats(CARDS_POOL[1]))"), /prochain tour|next turn/);
+  run("endTurn()");
+  assert.equal(a.state.player.stance, "neutral");
+  assert.equal(run("computeCardPreviewStats(CARDS_POOL[0]).effectiveDmg"), 5);
+  run('MiniRun.start("TEST-MINI")');
+
+
   run('state.player.wireTrapDmg=4; state.player.cardsPlayedThisTurn=3; state.player.shield=1');
   assert.match(run('MiniRun.cardWarning(CARDS_POOL[0], {effectiveDmg:5})'), /−3 (PV|HP).*−1/);
   const win = () => run("Forest.enemies[0].hp=0; Forest.afterCard()");

@@ -421,6 +421,8 @@ const ShinobiI18N = {
 
   // 10. Exact String Map (Static HTML + Modals + Buttons + Tags + Glossary + Keybinds)
   EXACT_EN: {
+    "Le Repli prend fin à ton prochain tour.": "Retreat ends at the start of your next turn.",
+
     "Expédition courte · 3 combats": "Short Expedition · 3 Fights",
     "Expédition courte réussie": "Short Expedition Complete",
     "Expédition courte terminée": "Short Expedition Ended",

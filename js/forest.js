@@ -637,6 +637,9 @@ const Forest = {
     state.player.sacrificeMode = false;
     this.enemies.forEach(e => { e.weakened = 0; e.rage = 0; e._zeroCostGainedThisTurn = 0; });
     if (typeof SummonAllySystem !== "undefined" && SummonAllySystem.onTurnStart) SummonAllySystem.onTurnStart();
+    if (typeof MiniRun !== 'undefined' && MiniRun.active && state.player.stance === 'retreat') {
+      setPlayerStance('neutral');
+    }
     this.ensureTarget(); renderClones(); drawCards(draw); busy = false; updateUI();
   },
   reward() {
