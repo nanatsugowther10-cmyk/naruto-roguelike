@@ -821,6 +821,71 @@ try {
       }
     }, true);
   })();
+  // 13. Ambiance Menu Principal : Braises / Lucioles de Konoha (pause auto hors menu & reduce-motion)
+  (function initMenuEmbers() {
+    const menu = $("main-menu");
+    if (!menu || typeof window === "undefined" || typeof requestAnimationFrame !== "function") return;
+    if ($("menu-embers-canvas")) return;
+    const canvas = document.createElement("canvas");
+    canvas.id = "menu-embers-canvas";
+    canvas.setAttribute("aria-hidden", "true");
+    menu.insertBefore(canvas, menu.firstChild);
+    const ctx = canvas.getContext && canvas.getContext("2d");
+    if (!ctx) return;
+
+    const embers = Array.from({ length: 24 }, (_, i) => ({
+      x: ((i * 83) % 100) / 100,
+      y: ((i * 47) % 100) / 100,
+      r: 1.2 + (i % 4) * 0.7,
+      vy: 0.00035 + (i % 5) * 0.00014,
+      vx: ((i % 3) - 1) * 0.00012,
+      phase: i * 0.9
+    }));
+
+    let rafId = null;
+    const tick = (now) => {
+      rafId = null;
+      const hidden = menu.style.display === "none" || document.hidden || (document.body && document.body.classList.contains("reduce-motion"));
+      if (hidden) return;
+      const w = menu.clientWidth || window.innerWidth;
+      const h = menu.clientHeight || window.innerHeight;
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      ctx.clearRect(0, 0, w, h);
+      const t = (now || 0) * 0.0014;
+      for (let i = 0; i < embers.length; i++) {
+        const e = embers[i];
+        e.y -= e.vy;
+        e.x += e.vx + Math.sin(t + e.phase) * 0.00018;
+        if (e.y < -0.04) { e.y = 1.04; e.x = ((e.x + 0.37) % 1 + 1) % 1; }
+        const alpha = 0.22 + 0.42 * (0.5 + 0.5 * Math.sin(t * 1.8 + e.phase));
+        const px = e.x * w;
+        const py = e.y * h;
+        const g = ctx.createRadialGradient(px, py, 0, px, py, e.r * 3.2);
+        g.addColorStop(0, `rgba(255, 232, 168, ${alpha.toFixed(2)})`);
+        g.addColorStop(0.45, `rgba(240, 138, 36, ${(alpha * 0.55).toFixed(2)})`);
+        g.addColorStop(1, "rgba(240, 138, 36, 0)");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(px, py, e.r * 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const startIfVisible = () => {
+      if (!rafId && menu.style.display !== "none" && !document.hidden) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+    if (typeof MutationObserver !== "undefined") {
+      new MutationObserver(startIfVisible).observe(menu, { attributes: true, attributeFilter: ["style"] });
+    }
+    document.addEventListener("visibilitychange", startIfVisible);
+    startIfVisible();
+  })();
 } catch (e) {
   console.warn("ui_overhaul:", e);
 }

@@ -3680,3 +3680,582 @@ body > #deck-info .pile-btn.scroll-pile-btn {
   border-color: #f59e0b;
   box-shadow: 0 0 10px rgba(245, 158, 11, 0.35);
 }
+
+
+/* ============================================================================
+   UI OVERHAUL v5.0 — INDIE SHINOBI ART DIRECTION (Hades × Ghost of Tsushima × StS2)
+   Palette : Obsidian Lacquer (#0d0a08 / #17120e) · Aged Brass (#c89b4b / #e8c070)
+             Konoha Vermilion (#b83227) · Washi Ivory (#f2e6cf) · Chakra (#2fa4e7)
+   ============================================================================ */
+
+@font-face {
+  font-family: "ShinobiDisplay";
+  src: url("assets/njnaruto.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --lacquer-deep: #0b0908;
+  --lacquer-mid: #16110e;
+  --lacquer-elevated: #211914;
+  --brass: #c89b4b;
+  --brass-bright: #ecd08c;
+  --brass-dim: rgba(200, 155, 75, 0.34);
+  --vermilion: #b83227;
+  --vermilion-bright: #e04f3e;
+  --washi: #f3e7d0;
+  --washi-muted: #b8a890;
+  --f-display: "ShinobiDisplay", "Palatino Linotype", Georgia, serif;
+  --f-serif: "Palatino Linotype", "Book Antiqua", "Hiragino Mincho ProN", "Yu Mincho", Georgia, serif;
+  --f-ui: "Segoe UI", "Noto Sans", system-ui, sans-serif;
+}
+
+body {
+  font-family: var(--f-ui);
+  color: var(--washi);
+  background-color: var(--lacquer-deep);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Chiffres tabulaires pour éviter tout tremblement de HUD */
+.hp-text,
+.shield-text,
+.clones-text,
+.chip,
+.card-cost,
+#chakra-display,
+#draw-count,
+#discard-count,
+#asset-loading-pct,
+.vshop-item-price,
+.codex-tel-table td {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- 1. MENU PRINCIPAL : ÉCRAN TITRE INDÉ (HADES / GHOST OF TSUSHIMA) ---- */
+#main-menu {
+  background:
+    radial-gradient(ellipse at 74% 46%, rgba(232, 168, 72, 0.08) 0%, transparent 56%),
+    linear-gradient(95deg, rgba(9, 7, 6, 0.96) 0%, rgba(12, 9, 7, 0.82) 38%, rgba(12, 9, 7, 0.24) 100%),
+    url("assets/ui/bg_main_menu.webp") center / cover no-repeat !important;
+}
+
+#menu-embers-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+#main-menu .menu-content {
+  position: relative;
+  z-index: 3;
+}
+
+#main-menu .menu-title {
+  font-family: var(--f-display) !important;
+  font-size: calc(82px * var(--u)) !important;
+  font-weight: 400 !important;
+  letter-spacing: 0.06em !important;
+  line-height: 1.02 !important;
+  margin: 0 0 calc(8px * var(--u)) !important;
+  background: linear-gradient(180deg, #fff6d6 0%, #f5c358 52%, #d96b1f 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  -webkit-text-stroke: 1.5px rgba(24, 12, 5, 0.75);
+  filter: drop-shadow(0 5px 0 rgba(14, 7, 4, 0.95)) drop-shadow(0 0 28px rgba(232, 138, 36, 0.42)) !important;
+  text-shadow: none !important;
+}
+
+#main-menu .menu-subtitle {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(10px * var(--u));
+  font-family: var(--f-serif) !important;
+  font-size: calc(15px * var(--u)) !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.28em !important;
+  color: var(--brass-bright) !important;
+  padding-bottom: calc(10px * var(--u));
+  margin: 0 0 calc(26px * var(--u)) !important;
+  border-bottom: 1px solid var(--brass-dim);
+  position: relative;
+}
+
+#main-menu .menu-subtitle::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 38%;
+  height: 2px;
+  background: linear-gradient(90deg, var(--vermilion-bright), transparent);
+}
+
+#main-menu .menu-btn {
+  position: relative;
+  overflow: hidden;
+  border-radius: 2px !important;
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+  background: linear-gradient(95deg, rgba(20, 15, 11, 0.95) 0%, rgba(30, 22, 16, 0.88) 70%, rgba(22, 16, 12, 0.82) 100%) !important;
+  border: 1px solid rgba(200, 155, 75, 0.36) !important;
+  border-left: 4px solid var(--brass) !important;
+  color: var(--washi) !important;
+  font-family: var(--f-serif) !important;
+  letter-spacing: 0.06em !important;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 232, 185, 0.08) !important;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease !important;
+}
+
+#main-menu .menu-btn::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 65%;
+  height: 100%;
+  background: linear-gradient(110deg, transparent 0%, rgba(255, 224, 158, 0.16) 50%, transparent 100%);
+  transition: left 0.42s ease;
+  pointer-events: none;
+}
+
+#main-menu .menu-btn:hover:not(:disabled)::before {
+  left: 140%;
+}
+
+#main-menu .menu-btn.primary-btn,
+#main-menu .menu-btn.menu-btn-roguelike {
+  border-left: 4px solid var(--vermilion-bright) !important;
+  border-color: rgba(236, 208, 140, 0.56) !important;
+  background: linear-gradient(95deg, rgba(64, 18, 14, 0.94) 0%, rgba(32, 19, 13, 0.92) 55%, rgba(22, 15, 11, 0.88) 100%) !important;
+}
+
+#main-menu .menu-btn:hover:not(:disabled) {
+  transform: translateX(calc(10px * var(--u))) !important;
+  border-color: var(--brass-bright) !important;
+  border-left-color: #fde047 !important;
+  background: linear-gradient(95deg, rgba(84, 26, 16, 0.96) 0%, rgba(44, 28, 16, 0.92) 100%) !important;
+  box-shadow: 0 0 24px rgba(200, 155, 75, 0.34), 0 10px 24px rgba(0, 0, 0, 0.8) !important;
+}
+
+#main-menu .menu-btn:disabled {
+  opacity: 0.48 !important;
+  filter: grayscale(0.45);
+}
+
+.menu-badge-soon {
+  border-radius: 2px !important;
+  padding: 2px 9px !important;
+  font-family: var(--f-ui) !important;
+  font-size: calc(11px * var(--u)) !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.1em !important;
+  text-transform: uppercase;
+  background: rgba(184, 50, 39, 0.28) !important;
+  border: 1px solid rgba(236, 208, 140, 0.48) !important;
+  color: var(--brass-bright) !important;
+}
+
+/* ---- 2. ARÈNE DE COMBAT : ATMOSPHÈRE, TOP BAR & PLAQUES COMBATTANTS ---- */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background:
+    radial-gradient(ellipse at 50% 45%, transparent 54%, rgba(6, 4, 3, 0.56) 100%),
+    linear-gradient(180deg, rgba(8, 6, 5, 0.55) 0%, transparent 14%, transparent 78%, rgba(7, 5, 4, 0.82) 100%);
+}
+
+#top-bar {
+  background: linear-gradient(180deg, rgba(13, 10, 8, 0.96) 0%, rgba(13, 10, 8, 0.78) 82%, rgba(13, 10, 8, 0) 100%) !important;
+  border-bottom: 1px solid rgba(200, 155, 75, 0.28) !important;
+}
+
+.rl-ico {
+  border-radius: 3px !important;
+  border: 1.5px solid var(--brass) !important;
+  background: linear-gradient(180deg, #211914 0%, #0e0b09 100%) !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 232, 185, 0.18) !important;
+}
+
+.chip,
+#top-bar .pile-btn {
+  border-radius: 3px !important;
+  background: linear-gradient(180deg, rgba(28, 21, 16, 0.94) 0%, rgba(14, 10, 8, 0.94) 100%) !important;
+  border: 1px solid rgba(200, 155, 75, 0.42) !important;
+  color: var(--washi) !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 232, 185, 0.1) !important;
+}
+
+#top-bar .pile-btn:hover {
+  border-color: var(--brass-bright) !important;
+  color: #fff6dc !important;
+}
+
+/* Bannière de log façon calligraphie sumi-e (fini la pilule arrondie) */
+#log {
+  border-radius: 2px !important;
+  background: linear-gradient(90deg, transparent 0%, rgba(14, 10, 8, 0.9) 14%, rgba(14, 10, 8, 0.9) 86%, transparent 100%) !important;
+  border: 0 !important;
+  border-top: 1px solid rgba(200, 155, 75, 0.42) !important;
+  border-bottom: 1px solid rgba(200, 155, 75, 0.42) !important;
+  padding: calc(5px * var(--u)) calc(34px * var(--u)) !important;
+  font-family: var(--f-serif) !important;
+  color: var(--washi) !important;
+  letter-spacing: 0.02em;
+  backdrop-filter: none !important;
+}
+
+/* Plaques de statut combattants : laque sombre biseautée (zéro glassmorphism Apple) */
+.status-panel {
+  border-radius: 3px !important;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  background: linear-gradient(180deg, rgba(24, 18, 14, 0.93) 0%, rgba(12, 9, 7, 0.96) 100%) !important;
+  border: 1px solid rgba(200, 155, 75, 0.48) !important;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 230, 178, 0.16) !important;
+  backdrop-filter: none !important;
+}
+
+.fighter-name {
+  font-family: var(--f-serif) !important;
+  color: var(--washi) !important;
+  letter-spacing: 0.03em;
+}
+
+/* Barre de PV biseautée avec repères tactiques (25% / 50% / 75%) */
+.hp-bar-bg,
+.ft-hp-bg {
+  border-radius: 2px !important;
+  background: linear-gradient(180deg, #16090a 0%, #240f11 100%) !important;
+  border: 1.5px solid rgba(200, 155, 75, 0.52) !important;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.85) !important;
+}
+
+.hp-bar-bg::after,
+.ft-hp-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: linear-gradient(90deg,
+    transparent 24.6%, rgba(0, 0, 0, 0.48) 24.6%, rgba(0, 0, 0, 0.48) 25.4%, transparent 25.4%,
+    transparent 49.5%, rgba(255, 224, 158, 0.36) 49.5%, rgba(255, 224, 158, 0.36) 50.5%, transparent 50.5%,
+    transparent 74.6%, rgba(0, 0, 0, 0.48) 74.6%, rgba(0, 0, 0, 0.48) 75.4%, transparent 75.4%
+  );
+}
+
+.hp-bar-fill {
+  border-radius: 1px !important;
+  background: linear-gradient(180deg, #62d97c 0%, #248f42 52%, #18642d 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.enemy-hp-fill {
+  border-radius: 1px !important;
+  background: linear-gradient(180deg, #f06d5b 0%, #b82c21 54%, #7a1812 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 220, 210, 0.32);
+}
+
+/* Badges d'intention & dégâts entrants biseautés */
+.intent-badge,
+#incoming-threat-badge {
+  border-radius: 3px !important;
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+  backdrop-filter: none !important;
+  letter-spacing: 0.03em;
+}
+
+.intent-badge.intent-attack {
+  background: linear-gradient(180deg, rgba(120, 22, 18, 0.92), rgba(68, 12, 10, 0.95)) !important;
+  border: 1.5px solid #e05242 !important;
+  color: #fde4df !important;
+}
+
+.intent-badge.intent-defend {
+  background: linear-gradient(180deg, rgba(16, 62, 84, 0.92), rgba(10, 36, 52, 0.95)) !important;
+  border: 1.5px solid #4db8e8 !important;
+  color: #dcf2fc !important;
+}
+
+/* Bouton Fin de Tour forgé */
+#end-turn-btn {
+  border-radius: 3px !important;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  font-family: var(--f-serif) !important;
+  background: linear-gradient(180deg, #dfa247 0%, #9e4714 68%, #632408 100%) !important;
+  border: 2px solid var(--brass-bright) !important;
+  color: #fff8e8 !important;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85);
+  box-shadow: 0 0 24px rgba(218, 134, 42, 0.38), 0 6px 0 #3a1405, 0 12px 24px rgba(0, 0, 0, 0.72) !important;
+}
+
+/* ---- 3. CARTES DE JEU : FINITION OBJET PHYSIQUE & BRILLANCE LÉGENDAIRE ---- */
+.card {
+  border-radius: 4px !important;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 228, 178, 0.1) 0%, transparent 56%),
+    linear-gradient(180deg, #241b15 0%, #16110e 58%, #0f0b09 100%) !important;
+  border: 2px solid #6b5332 !important;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.78), inset 0 0 0 1px rgba(236, 208, 140, 0.18) !important;
+  overflow: hidden;
+}
+
+/* Reflet métallique diagonal discret au survol */
+.card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(125deg, transparent 22%, rgba(255, 240, 205, 0.16) 46%, rgba(255, 240, 205, 0.03) 54%, transparent 72%);
+  transform: translateX(-115%);
+  transition: transform 0.36s ease;
+  z-index: 4;
+}
+
+.card:hover::after {
+  transform: translateX(115%);
+}
+
+/* Teintes de laque propres par famille */
+.card-attaque  { border-color: #b83227 !important; background: linear-gradient(180deg, #2e1513 0%, #180d0c 60%, #100909 100%) !important; }
+.card-taijutsu { border-color: #c87b22 !important; background: linear-gradient(180deg, #2b1d11 0%, #17110b 60%, #100c08 100%) !important; }
+.card-defense  { border-color: #2f7cb8 !important; background: linear-gradient(180deg, #13212e 0%, #0d141c 60%, #090d12 100%) !important; }
+.card-clone    { border-color: #2c8f52 !important; background: linear-gradient(180deg, #13281b 0%, #0d1811 60%, #09100c 100%) !important; }
+.card-kyubi    { border-color: #c92a2a !important; background: radial-gradient(circle at 50% 10%, #4a1010 0%, #190909 62%, #0e0606 100%) !important; }
+.card-objet    { border-color: #c89b4b !important; background: linear-gradient(180deg, #2a2213 0%, #17130c 60%, #100d08 100%) !important; }
+.card-chakra   { border-color: #2094a8 !important; background: linear-gradient(180deg, #10262b 0%, #0b161a 60%, #080f12 100%) !important; }
+
+.card-top {
+  font-family: var(--f-serif) !important;
+  color: #fdf4e3 !important;
+  text-shadow: 0 1px 3px #000;
+  padding-bottom: 2px;
+}
+
+.card-cost {
+  background: radial-gradient(circle at 35% 30%, #7ad4ff 0%, #1c7ed6 58%, #0c3b6e 100%) !important;
+  border: 1.5px solid #d4ecff !important;
+  color: #ffffff !important;
+  font-weight: 900 !important;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.8), inset 0 1px 1px rgba(255, 255, 255, 0.5) !important;
+}
+
+.card-art {
+  border-radius: 2px !important;
+  border: 1px solid rgba(200, 155, 75, 0.45) !important;
+  box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.75) !important;
+  background: #0a0807 !important;
+}
+
+.card-desc {
+  background: rgba(10, 8, 7, 0.66);
+  border: 1px solid rgba(200, 155, 75, 0.16);
+  border-radius: 2px;
+  padding: 3px 4px;
+  color: #efe2c8 !important;
+  margin-bottom: 3px;
+}
+
+.card-tag {
+  color: var(--washi-muted) !important;
+  letter-spacing: 0.06em;
+}
+
+.badge-tag {
+  border-radius: 2px !important;
+  background: rgba(200, 155, 75, 0.16) !important;
+  border: 1px solid rgba(200, 155, 75, 0.42) !important;
+  color: var(--brass-bright) !important;
+}
+
+/* Halo doré animé pour les cartes Légendaires */
+@keyframes legendary-foil-pulse {
+  0%, 100% { box-shadow: 0 0 14px rgba(244, 63, 94, 0.55), 0 0 24px rgba(245, 158, 11, 0.38), inset 0 0 0 1px rgba(254, 240, 138, 0.55); }
+  50% { box-shadow: 0 0 22px rgba(244, 63, 94, 0.8), 0 0 34px rgba(245, 158, 11, 0.65), inset 0 0 0 1px rgba(254, 240, 138, 0.9); }
+}
+
+.card[style*="244, 63, 94"],
+.card[style*="#f43f5e"] {
+  animation: legendary-foil-pulse 2.6s ease-in-out infinite;
+}
+
+/* ---- 4. UNIFICATION COMPLÈTE DE TOUTES LES MODALES (FINI LE GITHUB DARK #161b22) ---- */
+.modal-box,
+.settings-box,
+.inspector-box,
+.rest-box,
+.event-box,
+.vp-pause-card {
+  border-radius: 4px !important;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(200, 155, 75, 0.08) 0%, transparent 55%),
+    linear-gradient(180deg, #1b1410 0%, #100c09 100%) !important;
+  border: 2px solid var(--brass) !important;
+  box-shadow: 0 26px 64px rgba(0, 0, 0, 0.92), inset 0 0 0 1px rgba(255, 232, 185, 0.12), inset 0 0 32px rgba(0, 0, 0, 0.55) !important;
+  color: var(--washi) !important;
+}
+
+.event-box {
+  border-color: var(--brass) !important;
+}
+
+.modal-box h2,
+.rest-box h2,
+.settings-header h3,
+#inspector-title,
+#event-title {
+  font-family: var(--f-serif) !important;
+  color: var(--brass-bright) !important;
+  letter-spacing: 0.04em;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+}
+
+#overlay-title {
+  font-family: var(--f-display) !important;
+  letter-spacing: 0.06em;
+  text-shadow: 0 4px 12px rgba(0, 0, 0, 0.9);
+}
+
+.modal-box p,
+#event-desc,
+.setting-group {
+  color: var(--washi-muted) !important;
+}
+
+.event-badge {
+  border-radius: 2px !important;
+  background: rgba(184, 50, 39, 0.28) !important;
+  border: 1px solid rgba(200, 155, 75, 0.52) !important;
+  color: var(--brass-bright) !important;
+  letter-spacing: 0.12em !important;
+}
+
+.settings-header,
+.inspector-header {
+  border-bottom: 1px solid var(--brass-dim) !important;
+}
+
+.setting-divider {
+  border-top: 1px solid var(--brass-dim) !important;
+}
+
+/* Choix d'événements, Missions, Fūja Hōin, Abysses, Boss Relics */
+.event-choice-btn,
+.rl-choice-card {
+  border-radius: 3px !important;
+  background: linear-gradient(95deg, rgba(28, 21, 16, 0.94) 0%, rgba(17, 13, 10, 0.94) 100%) !important;
+  border: 1px solid rgba(200, 155, 75, 0.34) !important;
+  border-left: 3px solid var(--brass) !important;
+  color: var(--washi) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease !important;
+}
+
+.event-choice-btn:hover,
+.rl-choice-card:hover {
+  transform: translateX(4px) !important;
+  border-color: var(--brass-bright) !important;
+  border-left-color: var(--vermilion-bright) !important;
+  background: linear-gradient(95deg, rgba(58, 24, 16, 0.92) 0%, rgba(28, 19, 13, 0.94) 100%) !important;
+}
+
+.rl-choice-card.selected {
+  border-color: var(--brass-bright) !important;
+  border-left-color: #fde047 !important;
+  background: linear-gradient(95deg, rgba(96, 36, 18, 0.72) 0%, rgba(30, 20, 13, 0.95) 100%) !important;
+}
+
+.event-choice-title,
+.rl-choice-title {
+  font-family: var(--f-serif) !important;
+  color: #fdf4e3 !important;
+}
+
+.event-choice-sub,
+.rl-choice-desc {
+  color: var(--washi-muted) !important;
+}
+
+/* Contrôles formulaires (Options) : sliders forgés & selects en laque */
+.setting-group select {
+  border-radius: 3px !important;
+  background: #140f0c !important;
+  border: 1px solid rgba(200, 155, 75, 0.45) !important;
+  color: var(--washi) !important;
+  padding: 6px 10px !important;
+}
+
+.setting-group input[type="range"] {
+  accent-color: #d49b42 !important;
+}
+
+/* Onglets Boutique & Codex + barre portefeuille */
+.village-shop-wallet-bar {
+  border-radius: 3px !important;
+  background: rgba(14, 10, 8, 0.94) !important;
+  border: 1px solid var(--brass-dim) !important;
+}
+
+.vshop-tab-btn {
+  border-radius: 3px !important;
+  background: rgba(24, 18, 14, 0.9) !important;
+  border: 1px solid rgba(200, 155, 75, 0.3) !important;
+  color: var(--washi-muted) !important;
+}
+
+.vshop-tab-btn.active,
+.vshop-tab-btn:hover {
+  border-color: var(--brass-bright) !important;
+  background: linear-gradient(180deg, rgba(132, 36, 24, 0.75) 0%, rgba(44, 22, 14, 0.95) 100%) !important;
+  color: #fff6dc !important;
+}
+
+/* Boutons standards dans les modales */
+.modal-box .menu-btn,
+.settings-footer .menu-btn,
+.rest-box .menu-btn,
+.rl-map-top-actions .menu-btn {
+  border-radius: 3px !important;
+  background: linear-gradient(180deg, #271d16 0%, #15100c 100%) !important;
+  border: 1px solid rgba(200, 155, 75, 0.45) !important;
+  color: var(--washi) !important;
+  font-family: var(--f-serif) !important;
+}
+
+.modal-box .menu-btn.primary-btn,
+.rest-box .menu-btn.primary-btn {
+  border-color: var(--brass-bright) !important;
+  background: linear-gradient(180deg, #a83324 0%, #6b1a12 100%) !important;
+  color: #fff8e8 !important;
+  box-shadow: 0 4px 14px rgba(168, 51, 36, 0.45) !important;
+}
+
+.modal-box .menu-btn:hover:not(:disabled),
+.settings-footer .menu-btn:hover:not(:disabled),
+.rest-box .menu-btn:hover:not(:disabled),
+.rl-map-top-actions .menu-btn:hover:not(:disabled) {
+  border-color: var(--brass-bright) !important;
+  filter: brightness(1.12);
+}
+
+/* Glossaire Mots-Clés & Stats MVP harmonisés en laque */
+#card-keyword-tooltip,
+.run-mvp-stats-box {
+  border-radius: 3px !important;
+  background: linear-gradient(180deg, rgba(22, 16, 12, 0.96) 0%, rgba(12, 9, 7, 0.97) 100%) !important;
+  border: 1.5px solid var(--brass) !important;
+}
+
+.run-hist-row {
+  border-radius: 2px !important;
+  background: rgba(24, 18, 14, 0.85) !important;
+  border-left: 2px solid var(--brass-dim);
+}
