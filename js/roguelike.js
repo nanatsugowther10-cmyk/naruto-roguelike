@@ -980,17 +980,18 @@ const RoguelikeMode = {
       1                                            // Étage 10 : Boss Final
     ];
 
-    // Plafonds stricts par run calibrés pour 11 étages
+    // Plafonds stricts par Acte calibrés pour une expédition en 2 Actes (22 étages)
+    const isAct2Map = this.act >= 2;
     const maxPerRun = {
-      mission: 3,
-      fuinjutsu: 3,
-      fuja_hoin: 2,
-      fusion: 2,
-      abyss: 2,
-      event: 4,
-      merchant: 3,
-      rest: 3,
-      elite: 4
+      mission: 2,
+      fuinjutsu: 2,
+      fuja_hoin: isAct2Map ? 2 : 1,
+      fusion: isAct2Map ? 2 : 0,
+      abyss: isAct2Map ? 2 : 0,
+      event: isAct2Map ? 2 : 3,
+      merchant: 2,
+      rest: 2,
+      elite: 3
     };
     const typeCounts = {
       combat: 0,
@@ -1983,6 +1984,12 @@ const RoguelikeMode = {
       } else if (this.elitesDefeated === 3) {
         this.rerollsRemaining += 1;
         this.addLuck(10);
+      } else if (this.elitesDefeated === 4) {
+        this.addRyo(40);
+        this.addLuck(10);
+        if (typeof spawnFloatingText === "function") {
+          spawnFloatingText("naruto-box", gameText("🏆 Palier 4 Élites : +40 Ryō & +10 Chance !"), "heal");
+        }
       }
       this.updateRelicsHud();
 
@@ -2015,6 +2022,9 @@ const RoguelikeMode = {
     }
     if (this.activeMission && this.activeMission.enemyHpMult) {
       hpMult *= this.activeMission.enemyHpMult;
+    }
+    if (this.act >= 2) {
+      hpMult *= 1.22;
     }
     if (this.selectedRank >= 1 && (node.type === "elite" || node.type === "boss")) {
       hpMult *= 1.15;
@@ -2064,6 +2074,9 @@ const RoguelikeMode = {
     for (const enemy of group ? Forest.enemies : [state.enemy]) {
       enemy.maxHp = Math.round(enemy.maxHp * hpMult);
       enemy.hp = enemy.maxHp;
+      if (this.act >= 2 && (node.type === "elite" || node.type === "boss")) {
+        enemy.strength = (enemy.strength || 0) + 1;
+      }
       const template = group ? enemy : STAGES[currentStageIndex];
       for (const key of ["pattern", "phase2Pattern", "secondPattern"]) {
         if (!Array.isArray(template[key])) continue;
