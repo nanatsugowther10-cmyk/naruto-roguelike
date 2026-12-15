@@ -484,6 +484,7 @@ const Forest = {
           const subTag = move.interrupt ? ` <span class="ft-int-sub">${this.turnDamage}/${move.interrupt}</span>` : '';
           const fullTip = `${rawIntent}${atkBoost > 0 && isAtk ? ` (+${atkBoost}/coup)` : ''}${chargeBonus > 0 && isAtk ? ` (+${chargeBonus} Samehada)` : ''}`;
           intentHtml = `<div class="ft-intent-sts2 ${intentCat}" title="${fullTip}"><img class="intent-ico-img" src="${iconSrc}" alt=""><strong>${shortVal}</strong>${partnerBadge}${subTag}</div>`;
+          if (move.constrict && isRL) intentHtml += `<span class="ft-tactical-hint">${gameText("Blocage total → pioche préservée")}</span>`;
           if (move.fullBlockOpening || move.wireTrapSafeCards) intentHtml += `<span class="ft-tactical-hint">${gameText(move.fullBlockOpening ? "Blocage total → Riposte +50 %" : "Piège au tour suivant")}</span>`;
         }
       }

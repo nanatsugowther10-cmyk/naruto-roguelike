@@ -1203,7 +1203,7 @@ const RoguelikeMode = {
     if (overlay) overlay.style.display = "none";
     const mainMenu = document.getElementById("main-menu");
     if (mainMenu) mainMenu.style.display = "none";
-    document.body.className = "bg-ruins";
+    this.setBodyBgClass("bg-ruins");
     const meta = this.loadMeta();
     if (this.selectedRank > meta.maxUnlockedRank) {
       this.selectedRank = meta.maxUnlockedRank;
@@ -1485,6 +1485,7 @@ const RoguelikeMode = {
 
     this.active = true;
     this.act = 1;
+    this.previousActFloors = 0;
     this.bossRelicIds = [];
     this.pausedInMenu = false;
     this.pendingNode = null;
@@ -1688,7 +1689,7 @@ const RoguelikeMode = {
     }
     storyPhase = "roguelike_map";
     busy = false;
-    document.body.className = "bg-ruins";
+    this.setBodyBgClass("bg-ruins");
     this.saveRunState();
     this.updateRelicsHud();
     let modal = document.getElementById("roguelike-map-modal");
@@ -1977,7 +1978,8 @@ const RoguelikeMode = {
       // Paliers uniques bornés (ne se cumulent plus au-delà de 3 Élites sur les runs longs) :
       // 1 Élite -> 4 choix max | 2 Élites -> +1 slot Relique (plafonné à 3) | 3 Élites -> +1 Relance & +10 Chance (1 seule fois)
       if (this.elitesDefeated === 2) {
-        this.maxRelicSlots = Math.min(3, this.maxRelicSlots + 1);
+        const slotCap = this.bossRelicIds.includes("boss_heart_hokage") ? 4 : 3;
+        this.maxRelicSlots = Math.min(slotCap, this.maxRelicSlots + 1);
       } else if (this.elitesDefeated === 3) {
         this.rerollsRemaining += 1;
         this.addLuck(10);
@@ -3109,7 +3111,7 @@ const RoguelikeMode = {
     });
   },
 
-  openBossRelicModal() {
+  openBossRelicModal(savedHeal = null) {
     storyPhase = "boss_relic";
     let modal = document.getElementById("roguelike-event-special-modal");
     if (!modal) {
@@ -3119,15 +3121,17 @@ const RoguelikeMode = {
       document.body.appendChild(modal);
     }
 
-    const healAmt = Math.min(25, state.player.maxHp - state.player.hp);
-    if (healAmt > 0) state.player.hp += healAmt;
+    const healAmt = savedHeal ?? Math.max(0, Math.min(25, state.player.maxHp - state.player.hp));
+    if (savedHeal === null) state.player.hp += healAmt;
+    this.bossRelicHeal = healAmt;
+    this.saveRunState();
 
     modal.innerHTML = `<div class="modal-box roguelike-map-box" style="max-width:780px;width:100%;border-color:#f59e0b;">
-      <div class="event-badge">Acte 1 Terminé · Coffre de Relique de Boss</div>
-      <h2>🏆 Victoire sur le Boss de l'Acte 1 !</h2>
+      <div class="event-badge">${gameText("Acte 1 Terminé · Coffre de Relique de Boss")}</div>
+      <h2>${gameText("🏆 Victoire sur le Boss de l'Acte 1 !")}</h2>
       <p style="color:#cbd5e1;line-height:1.5;">
-        Tu récupères <strong>+${healAmt} PV</strong> avant d'entrer dans l'<strong>Acte 2 (Examen Chūnin &amp; Vallée de la Fin)</strong>.<br>
-        Choisis <strong>1 Relique de Boss</strong> pour transformer ton deck :
+        ${gameText(`Tu récupères +${healAmt} PV avant d’entrer dans l’acte 2.`)}<br>
+        ${gameText("Choisis une relique de boss.")}
       </p>
       <div class="rl-setup-grid" id="rl-boss-relic-choices" style="grid-template-columns:1fr;gap:10px;margin:14px 0;"></div>
     </div>`;
@@ -3137,8 +3141,9 @@ const RoguelikeMode = {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "rl-choice-card";
-      btn.innerHTML = `<span class="rl-choice-title">${br.icon} ${br.name}</span><span class="rl-choice-desc">${br.desc}</span>`;
+      btn.innerHTML = `<span class="rl-choice-title">${br.icon} ${gameText(br.name)}</span><span class="rl-choice-desc">${gameText(br.desc)}</span>`;
       btn.onclick = () => {
+        if (storyPhase !== "boss_relic" || this.act >= this.maxActs) return;
         if (!Array.isArray(this.bossRelicIds)) this.bossRelicIds = [];
         this.bossRelicIds.push(br.id);
         if (br.apply) br.apply(this);
@@ -3153,11 +3158,13 @@ const RoguelikeMode = {
   },
 
   advanceToAct2() {
+    this.previousActFloors += this.completedIds.size;
     this.act = 2;
     this.floor = 0;
     this.currentNodeId = null;
     this.lastCombatStage = null;
     this.generateMap();
+    storyPhase = "roguelike_map";
     this.saveRunState();
     this.openMapModal();
   },
@@ -3170,6 +3177,7 @@ const RoguelikeMode = {
     this.closeMapModal();
 
     const rankObj = NINJA_RANKS[this.selectedRank] || NINJA_RANKS[0];
+    const floorsCleared = this.previousActFloors + this.completedIds.size;
     const finalScore = Math.round(this.runScore * rankObj.scoreMult);
     const meta = this.loadMeta();
     let unlockNote = "";
@@ -3207,15 +3215,15 @@ const RoguelikeMode = {
       : "FIN DU RUN ROGUELIKE";
     document.getElementById("overlay-title").style.color = victory ? "#22c55e" : "#ef4444";
     document.getElementById("overlay-sub").innerText =
-      `Score final : ${finalScore} pts (×${rankObj.scoreMult}) · Étapes : ${this.completedIds.size} · Élites : ${this.elitesDefeated}${unlockNote}`;
+      `Score final : ${finalScore} pts (×${rankObj.scoreMult}) · Étapes : ${floorsCleared} · Élites : ${this.elitesDefeated}${unlockNote}`;
     const meritCalc = (typeof ShinobiMetaXP !== "undefined" && ShinobiMetaXP.calculateRunMerit)
       ? ShinobiMetaXP.calculateRunMerit({
-          floorsCleared: this.completedIds.size,
+          floorsCleared,
           elitesDefeated: this.elitesDefeated,
           victory,
           scoreMult: rankObj.scoreMult
         })
-      : { floorsCleared: this.completedIds.size, elitesDefeated: this.elitesDefeated, floorsPts: this.completedIds.size * 12, elitesPts: this.elitesDefeated * 25, bossPts: victory ? 80 : 0, mult: rankObj.scoreMult, earned: 25 };
+      : { floorsCleared, elitesDefeated: this.elitesDefeated, floorsPts: floorsCleared * 12, elitesPts: this.elitesDefeated * 25, bossPts: victory ? 80 : 0, mult: rankObj.scoreMult, earned: 25 };
 
     const meritRes = (typeof ShinobiMetaXP !== "undefined" && ShinobiMetaXP.addRunMerit)
       ? ShinobiMetaXP.addRunMerit(meritCalc.earned, meritCalc)
@@ -3282,7 +3290,7 @@ const RoguelikeMode = {
       victory: !!victory,
       daily: !!this.isDailyRun,
       score: finalScore,
-      floor: this.completedIds.size,
+      floor: floorsCleared,
       mvp: mvpDmg > 0 ? `${mvpName} (${mvpDmg})` : "—"
     });
 
@@ -3305,11 +3313,16 @@ const RoguelikeMode = {
       ${statsCardHtml}
       <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
         ${shopBtnHtml}
-        ${this.runSeed ? `<button class="menu-btn" style="padding:12px 18px;" onclick="RoguelikeMode.copySeedToClipboard('${this.runSeed}', this)">📋 Copier Seed (${this.runSeed})</button>` : ""}
+        ${this.runSeed ? `<button type="button" class="menu-btn" id="rl-copy-seed-summary" style="padding:12px 18px;"></button>` : ""}
         <button class="menu-btn primary-btn" style="padding:12px 24px;" onclick="RoguelikeMode.startRun()">Nouveau Run</button>
         <button class="menu-btn" style="padding:12px 24px;" onclick="location.reload()">Menu Principal</button>
       </div>
     </div>`;
+    const copySeed = picker.querySelector("#rl-copy-seed-summary");
+    if (copySeed && this.runSeed) {
+      copySeed.innerText = gameText("📋 Copier Seed") + " (" + this.runSeed + ")";
+      copySeed.onclick = () => this.copySeedToClipboard(this.runSeed, copySeed);
+    }
   },
 
   abandonRun() {
@@ -3474,6 +3487,8 @@ const RoguelikeMode = {
         selectedModifierId: this.selectedModifierId,
         selectedStarterRelicId: this.selectedStarterRelicId,
         act: this.act || 1,
+        previousActFloors: this.previousActFloors || 0,
+        bossRelicHeal: storyPhase === "boss_relic" ? this.bossRelicHeal : null,
         bossRelicIds: Array.isArray(this.bossRelicIds) ? [...this.bossRelicIds] : [],
         floor: this.floor,
         maxFloors: this.maxFloors,
@@ -3542,6 +3557,7 @@ const RoguelikeMode = {
     this.selectedModifierId = saved.selectedModifierId || "standard";
     this.selectedStarterRelicId = saved.selectedStarterRelicId || "bandeau";
     this.act = Number(saved.act) || 1;
+    this.previousActFloors = saved.previousActFloors ?? (this.act === 2 ? (Number(saved.maxFloors) || 11) : 0);
     this.bossRelicIds = Array.isArray(saved.bossRelicIds) ? [...saved.bossRelicIds] : [];
     this.floor = Number(saved.floor) || 0;
     this.maxFloors = Number(saved.maxFloors) || 11;
@@ -3604,7 +3620,9 @@ const RoguelikeMode = {
       this.pendingNode = combat.pendingNode;
       this.trialMode = !!combat.trialMode;
       loadStage(combat.index);
+      const reduceMotion = document.body.classList.contains("reduce-motion");
       document.body.className = combat.bg || document.body.className;
+      document.body.classList.toggle("reduce-motion", reduceMotion);
       this.combatStats = combat.combatStats;
       this.combatDmgTaken = combat.combatDmgTaken;
       this.ambushBonusRyo = combat.ambushBonusRyo;
@@ -3614,7 +3632,11 @@ const RoguelikeMode = {
       RunRNG.restore(saved.rng);
     } else {
       RunRNG.restore(saved.rng);
-      this.openMapModal();
+      if (this.act < this.maxActs && Number.isFinite(saved.bossRelicHeal)) {
+        this.openBossRelicModal(saved.bossRelicHeal);
+      } else {
+        this.openMapModal();
+      }
     }
     return true;
   },
@@ -3622,7 +3644,7 @@ const RoguelikeMode = {
   pauseToMainMenu() {
     if (!this.active || !saveFromOptions()) return false;
     this.pausedInMenu = true;
-    this._pausedScreen = (typeof storyPhase !== "undefined" && storyPhase === "roguelike_map") ? "map" : "combat";
+    this._pausedScreen = storyPhase;
     this.closeMapModal();
     const specialModal = document.getElementById("roguelike-event-special-modal");
     if (specialModal) specialModal.style.display = "none";
@@ -3644,7 +3666,9 @@ const RoguelikeMode = {
     this.pausedInMenu = false;
     const mainMenu = document.getElementById("main-menu");
     if (mainMenu) mainMenu.style.display = "none";
-    if (this._pausedScreen === "map") {
+    if (this._pausedScreen === "boss_relic") {
+      this.openBossRelicModal(this.bossRelicHeal);
+    } else if (this._pausedScreen === "roguelike_map") {
       this.openMapModal();
     } else {
       if (typeof updateUI === "function") updateUI();
@@ -3739,6 +3763,7 @@ handleStageVictory = function() {
 
     const renderDraftChoices = () => {
       picker.replaceChildren();
+      let resolved = false;
       const options = RoguelikeMode.rollCombatRewards();
       options.forEach(r => RoguelikeMode.recordDraftTelemetry("offered", r.id));
       picker.style.setProperty("--reward-columns", Math.min(4, Math.max(1, options.length)));
@@ -3755,6 +3780,8 @@ handleStageVictory = function() {
         el.innerHTML = `<div class="card-top"><span class="card-title">${reward.name}</span><span class="card-cost">${reward.cost}</span></div><div class="card-art"><img class="card-img-el" alt="${reward.name}"><span class="card-art-placeholder" style="display:none;">${reward.icon || "🎴"}</span></div><div class="card-desc">${reward.desc}</div><div class="card-footer-info"><span class="card-tag">${reward.type}</span><span class="badge-tag" style="color:${rMeta.color};border-color:${rMeta.color};">${rMeta.label}</span></div>`;
         resolveImgSrc(el.querySelector(".card-img-el"), reward.img, reward.icon);
         el.onclick = () => {
+          if (resolved) return;
+          resolved = true;
           RoguelikeMode.recordDraftTelemetry("picked", reward.id);
           const addedCard = typeof ensureCardInstanceId === "function" ? ensureCardInstanceId({ ...reward }) : { ...reward };
           state.deck.push(addedCard);
@@ -3772,6 +3799,8 @@ handleStageVictory = function() {
         rerollBtn.style.borderColor = "#38bdf8";
         rerollBtn.textContent = `🎲 Relancer le tirage (${RoguelikeMode.rerollsRemaining})`;
         rerollBtn.onclick = () => {
+          if (resolved) return;
+          resolved = true;
           RoguelikeMode.rerollsRemaining -= 1;
           renderDraftChoices();
         };
@@ -3783,6 +3812,8 @@ handleStageVictory = function() {
       skipBtn.style.padding = "10px 20px";
       skipBtn.textContent = gameText("Passer (+5 PV / +15 pts)");
       skipBtn.onclick = () => {
+        if (resolved) return;
+        resolved = true;
         state.player.hp = Math.min(state.player.maxHp, state.player.hp + 5);
         RoguelikeMode.runScore += 15;
         if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", "+5 PV", "heal");

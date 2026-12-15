@@ -919,9 +919,10 @@ function playCloneProcCascade(cloneCount) {
   if (!cloneCount || cloneCount <= 0) return;
   if (typeof document === "undefined" || (document.body && document.body.classList && document.body.classList.contains("reduce-motion"))) return;
   const count = Math.min(cloneCount, 6);
-  const stepMs = (typeof isFastCombatEnabled === "function" && isFastCombatEnabled()) ? 55 : 95;
+  const stepMs = 95;
   for (let i = 0; i < count; i++) {
-    setTimeout(() => {
+    TimerManager.set(() => {
+      if (storyPhase !== "combat") return;
       if (typeof AudioEngine !== "undefined" && AudioEngine.play) {
         AudioEngine.play("hit", { pitchMult: 0.92 + i * 0.11 });
       }
@@ -1137,7 +1138,9 @@ function loadStage(index) {
   isGameOver = false;
 
   updateNodeMap(index);
+  const reduceMotion = document.body.classList.contains("reduce-motion");
   document.body.className = stage.bgClass;
+  document.body.classList.toggle("reduce-motion", reduceMotion);
   document.body.classList.toggle("mini-run", typeof MiniRun !== "undefined" && MiniRun.active);
 
   const stageTitle = document.getElementById("stage-title");
@@ -1288,7 +1291,7 @@ function checkBossPhaseTransition() {
 }
 
 function dealDamageToEnemy(amt, piercing = false, opts = {}) {
-  if (typeof Forest !== "undefined" && Forest.absorbDecoy && Forest.absorbDecoy(amt)) return;
+  if (typeof Forest !== "undefined" && Forest.absorbDecoy && Forest.absorbDecoy(amt)) return false;
   triggerShake("enemy-box");
   let directHpDmg = amt;
 
@@ -1359,6 +1362,7 @@ function dealDamageToEnemy(amt, piercing = false, opts = {}) {
 
   if (STAGES[currentStageIndex].training) state.enemy.hp = Math.max(1, state.enemy.hp);
   checkBossPhaseTransition();
+  return true;
 }
 
 function updateChannelUI() {
@@ -1425,7 +1429,6 @@ function prioritizeInnateCardsInDeck() {
 
 function isSasukeActive() {
   return typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && RoguelikeMode.selectedHeroId === "sasuke";
-      if (typeof ShinobiAchievements !== "undefined") ShinobiAchievements.unlock("ach_kirin");
 }
 
 function setPlayerStance(newStance) {
@@ -1459,6 +1462,7 @@ function triggerKirinReaction(targetEnemy) {
   if (logEl) {
     logEl.innerText = `⚡ RÉACTION KATON × RAITON (Brûlure ${consumedBurn} consumée) : Orage Kirin inflige 10 dégâts perçants et affaiblit l'ennemi (-4 ATK) !`;
   }
+  if (typeof ShinobiAchievements !== "undefined") ShinobiAchievements.unlock("ach_kirin");
   return true;
 }
 
@@ -1525,18 +1529,13 @@ function renderOverheatButton() {
   btn.innerHTML = `<img class="medallion-img" src="assets/ui/ui_btn_overheat.png" alt="Surchauffe" onerror="this.style.display='none'"><span class="medallion-label">${ovLabel}</span><span class="medallion-badge ${used && !charged ? "used" : "ready"}">${ovBadge}</span>`;
 }
 
+function getEnemyHitDamage(amount, attacker = state.enemy) {
+  return Math.max(1, amount + (attacker?.strength || 0) + (attacker?.rage || 0) - (attacker?.weakened || 0)) +
+    (state.player.stance === "vanguard" ? 2 : 0);
+}
+
 function hitPlayer(amt, opts = {}) {
-  let finalAmt = amt;
-  if (opts && opts.fromEnemy) {
-    const attacker = opts.attacker || state.enemy;
-    const strBonus = (attacker && attacker.strength) ? attacker.strength : 0;
-    const rageBonus = (attacker && attacker.rage) ? attacker.rage : 0;
-    const wk = (attacker && attacker.weakened) ? attacker.weakened : 0;
-    finalAmt = Math.max(1, finalAmt + strBonus + rageBonus - wk);
-    if (state.player.stance === "vanguard") {
-      finalAmt += 2;
-    }
-  }
+  const finalAmt = opts.fromEnemy ? getEnemyHitDamage(amt, opts.attacker || state.enemy) : amt;
   if (typeof Forest !== "undefined" && Forest.active && Forest.active()) {
     Forest.recordBlocked(Math.min(state.player.shield, finalAmt));
   }
@@ -1734,9 +1733,6 @@ function playCard(idx, opts = {}) {
     state.limbo = playedCard;
     ensureCardInstanceId(playedCard);
     state._lastPlayedCard = playedCard;
-    if (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && RoguelikeMode.recordDraftTelemetry) {
-      RoguelikeMode.recordDraftTelemetry("played", playedCard.id);
-    }
     delete playedCard.retainedDiscount;
     state.player.chakra -= effectiveCost;
     state.player.chakraSpentThisTurn = (state.player.chakraSpentThisTurn || 0) + effectiveCost;
@@ -1778,6 +1774,10 @@ function playCard(idx, opts = {}) {
       state.limbo = null;
       return;
     }
+  }
+
+  if (!isEcho && typeof RoguelikeMode !== "undefined" && RoguelikeMode.active) {
+    RoguelikeMode.recordDraftTelemetry?.("played", playedCard.id);
   }
 
   if (isForestActive && !isEcho) Forest.recordChakraSpent(effectiveCost);
@@ -2048,12 +2048,7 @@ function playCard(idx, opts = {}) {
     document.getElementById("log").innerText = "Feinte de clone ! Shuriken Fûma dévastateur !";
   }
 
-  if (card.id === "naruto_rasenshuriken_legend") {
-      effectiveDmg += (state.player.clones || 0) * 3;
-    }
-    if (card.id === "rendan") {
-    dmg += (state.player.clones * cfg.rendanCloneBonus);
-  }
+  dmg += getCloneAttackBonus(card);
 
   // Précision en fonction de la brume
   if (dmg > 0) {
@@ -2103,6 +2098,12 @@ function playCard(idx, opts = {}) {
       spawnFloatingText("enemy-box", gameText("Riposte +50 %"), "heal");
     }
 
+    let landed = false;
+    const applyBurn = () => {
+      if (!card.applyBurn || state.enemy.hp <= 0) return;
+      state.enemy.burn = (state.enemy.burn || 0) + card.applyBurn;
+      spawnFloatingText("enemy-box", `🔥 Brûlure (+${card.applyBurn})`, "damage");
+    };
     if (missed) {
       document.getElementById("log").innerText = "Attaque perdue dans l'épaisse brume de Zabuza !";
       spawnFloatingText("enemy-box", "RATÉ !", "miss");
@@ -2112,7 +2113,7 @@ function playCard(idx, opts = {}) {
       targets.forEach(t => {
         if (t.hp <= 0) return;
         state.enemy = t;
-        dealDamageToEnemy(dmg, !!card.piercing);
+        if (dealDamageToEnemy(dmg, !!card.piercing)) applyBurn();
       });
       state.enemy = prevTarget;
       if (card.spawnSenbonsPerTarget && targets.length > 0) {
@@ -2131,14 +2132,14 @@ function playCard(idx, opts = {}) {
       for (let h = 0; h < hitCount; h++) {
         if (isForestActive && Forest.ensureTarget) Forest.ensureTarget();
         if (!state.enemy || state.enemy.hp <= 0) break;
-        dealDamageToEnemy(dmg, !!card.piercing);
+        landed = dealDamageToEnemy(dmg, !!card.piercing);
       }
       spawnFloatingText("enemy-box", `💥 ${hitCount}×${dmg} !`, "damage");
     } else {
       const hpBefore = state.enemy.hp;
       const shieldBefore = state.enemy.shield || 0;
-      dealDamageToEnemy(dmg, !!card.piercing);
-      if (duoBarrage) {
+      landed = dealDamageToEnemy(dmg, !!card.piercing);
+      if (duoBarrage && typeof Forest !== "undefined") {
         Forest.paintBarrage(Forest.target, state.player.clones, hpBefore - state.enemy.hp, shieldBefore - (state.enemy.shield || 0));
       }
       if (markConsumed && !guardCounter) spawnFloatingText("enemy-box", shortRun ? gameText("Riposte +50 %") : "👁️ Marque +50% !", "heal");
@@ -2153,7 +2154,8 @@ function playCard(idx, opts = {}) {
     }
 
     // Mécanique exclusive Sasuke : Katon (Brûlure) × Raiton (Orage Kirin)
-    if (isSasukeActive() && state.enemy && state.enemy.hp > 0) {
+    if (landed && !card.doubleBurn) applyBurn();
+    if (landed && isSasukeActive() && state.enemy.hp > 0) {
       if (card.doubleBurn) {
         if ((state.enemy.burn || 0) > 0) {
           state.enemy.burn = state.enemy.burn * 2;
@@ -2162,10 +2164,7 @@ function playCard(idx, opts = {}) {
           state.enemy.burn = card.applyBurnFallback || 4;
           spawnFloatingText("enemy-box", `🔥 Brûlure (${state.enemy.burn})`, "damage");
         }
-      } else if (card.applyBurn) {
-        state.enemy.burn = (state.enemy.burn || 0) + card.applyBurn;
-        spawnFloatingText("enemy-box", `🔥 Brûlure (+${card.applyBurn})`, "damage");
-      } else if (card.element === "raiton") {
+      } else if (!card.applyBurn && card.element === "raiton") {
         triggerKirinReaction(state.enemy);
       }
     }
@@ -2512,6 +2511,12 @@ function getRelicHeavyCostAttackBonus(card) {
   return getOwnedRelicsList().reduce((sum, r) => sum + (r.heavyCostAttackBonus || 0), 0);
 }
 
+function getCloneAttackBonus(card) {
+  if (card.id === "rendan") return state.player.clones * cfg.rendanCloneBonus;
+  if (card.id === "naruto_rasenshuriken_legend") return state.player.clones * 3;
+  return 0;
+}
+
 function computeCardPreviewStats(card) {
   const baseDmg = card.dmg || 0;
   const baseShield = card.shield || 0;
@@ -2531,9 +2536,7 @@ function computeCardPreviewStats(card) {
     if (card.finisher && state.player.cardsPlayedThisTurn >= cfg.finisherMinCards) {
       effectiveDmg += cfg.finisherBonusDmg;
     }
-    if (card.id === "rendan") {
-      effectiveDmg += state.player.clones * (cfg.rendanCloneBonus || 4);
-    }
+    effectiveDmg += getCloneAttackBonus(card);
     if (card.fumaBonus && state.player.clones >= (cfg.fumaCloneThreshold || 2)) {
       effectiveDmg = cfg.fumaBonusDmg || 22;
     }
@@ -3340,7 +3343,7 @@ function canSaveFromOptions() {
   if ((typeof MiniRun !== "undefined" && MiniRun.active) || (typeof Forest !== "undefined" && Forest.practice)) return false;
   if (["run_summary", "run_setup"].includes(storyPhase) || (typeof EventEngine !== "undefined" && EventEngine.active)) return false;
   if (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active &&
-      !["combat", "roguelike_map"].includes(storyPhase)) return false;
+      !["combat", "roguelike_map", "boss_relic"].includes(storyPhase)) return false;
   return document.getElementById("main-menu").style.display === "none" &&
     !(typeof MizukiTutorial !== "undefined" && MizukiTutorial.active) &&
     !isGameOver &&

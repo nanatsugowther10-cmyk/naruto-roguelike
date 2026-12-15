@@ -549,7 +549,9 @@ try {
       const prev = computeCardPreviewStats(card);
       const isMini = typeof MiniRun !== "undefined" && MiniRun.active;
       const isScout = typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && currentStageIndex === 4;
-      const isSerpentRL = typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && currentStageIndex === 5 && typeof Forest !== "undefined" && Forest.move && Forest.move(state.enemy)?.constrict;
+      const serpentMove = typeof RoguelikeMode !== "undefined" && RoguelikeMode.active &&
+        currentStageIndex === 5 && !hasOwnedRelic("relic_masque_anbu") ? Forest.move(state.enemy) : null;
+      const isSerpentRL = !!serpentMove?.constrict;
       const playable = !state.player.sacrificeMode && prev.effectiveCost <= state.player.chakra &&
         (card.cloneCost || 0) <= state.player.clones && (!card.sacrificeAllClones || state.player.clones > 0);
       const fatalTrap = playable && getWireTrapDamage() >= state.player.shield + state.player.hp;
@@ -560,11 +562,13 @@ try {
       }
       const counterWarning = playable ? watchfulCounterWarning() : "";
       if (playable && (isMini || isScout || isSerpentRL || counterWarning)) {
-        const serpentWarn = isSerpentRL && prev.effectiveShield > 0
-          ? ((state.player.shield + prev.effectiveShield >= (Forest.move(state.enemy)?.dmg || 6))
+        let serpentWarn = "";
+        if (isSerpentRL && prev.effectiveShield > 0) {
+          const damage = getEnemyHitDamage(serpentMove.dmg);
+          serpentWarn = state.player.shield + prev.effectiveShield >= damage
             ? gameText("Constriction évitée (pioche préservée)")
-            : gameText("Bloque 6 pour éviter −1 pioche"))
-          : "";
+            : gameText(`Bloque ${damage} pour éviter −1 pioche`);
+        }
         const warning = isMini ? MiniRun.cardWarning(card, prev) : counterWarning || getWireTrapWarning(card) || serpentWarn;
         if (totalDmg > 0 || warning) {
           const preview = document.createElement("div");
@@ -745,7 +749,7 @@ try {
     };
 
     handEl.addEventListener("pointerdown", (e) => {
-      if (e.button !== undefined && e.button !== 0) return;
+      if (dragState || e.isPrimary === false || (e.button !== undefined && e.button !== 0)) return;
       if (typeof storyPhase === "undefined" || storyPhase !== "combat") return;
       if (typeof state === "undefined" || !Array.isArray(state.hand) || (state.player && state.player.sacrificeMode)) return;
       const cardEl = e.target.closest(".card");
@@ -756,6 +760,7 @@ try {
       const rect = cardEl.getBoundingClientRect();
       dragState = {
         idx,
+        pointerId: e.pointerId,
         card: state.hand[idx],
         cardEl,
         startX: e.clientX,
@@ -767,7 +772,7 @@ try {
     });
 
     window.addEventListener("pointermove", (e) => {
-      if (!dragState) return;
+      if (!dragState || e.pointerId !== dragState.pointerId) return;
       const dx = e.clientX - dragState.startX;
       const dy = e.clientY - dragState.startY;
       if (!dragState.active) {
@@ -778,42 +783,36 @@ try {
       const isAtk = (dragState.card.dmg || 0) > 0 || dragState.card.type === "attaque" || dragState.card.type === "taijutsu";
       drawArrow(dragState.originX, dragState.originY, e.clientX, e.clientY, isAtk);
 
-      // Surbrillance & sélection automatique de cible en combat multi-ennemis
       document.querySelectorAll(".drag-target-hover").forEach(el => el.classList.remove("drag-target-hover"));
       const under = document.elementFromPoint(e.clientX, e.clientY);
-      const ft = under && under.closest ? under.closest("#forest-targets .forest-target:not(.is-defeated)") : null;
-      if (ft && typeof Forest !== "undefined" && Forest.active && Forest.active()) {
-        ft.classList.add("drag-target-hover");
-        const targets = [...document.querySelectorAll("#forest-targets .forest-target")];
-        const tIdx = targets.indexOf(ft);
-        if (tIdx >= 0 && Forest.enemies && Forest.enemies[tIdx] && Forest.enemies[tIdx].hp > 0 && Forest.target !== tIdx) {
-          Forest.target = tIdx;
-          if (typeof Forest.render === "function") Forest.render();
-        }
-      } else {
-        const soloBox = under && under.closest ? under.closest("#enemy-box") : null;
-        if (soloBox && isAtk) soloBox.classList.add("drag-target-hover");
-      }
+      const target = under?.closest(".forest-target") || (!Forest.active() && under?.closest("#enemy-box"));
+      if (target && !target.disabled && isAtk) target.classList.add("drag-target-hover");
     });
 
     window.addEventListener("pointerup", (e) => {
-      if (!dragState) return;
-      const wasActive = dragState.active;
-      const idx = dragState.idx;
-      const handRect = handEl.getBoundingClientRect();
+      if (!dragState || e.pointerId !== dragState.pointerId) return;
+      const { active, idx, card, cardEl } = dragState;
       cleanupDrag();
-      if (!wasActive) return;
+      if (!active) return;
 
-      // Relâché dans l'arène au-dessus de la main -> joue la carte !
-      if (e.clientY < handRect.top - 16 && typeof playCard === "function") {
-        // Évite le double déclenchement avec le clic natif du navigateur
-        handEl.dataset.suppressClick = "1";
-        setTimeout(() => { handEl.dataset.suppressClick = ""; }, 90);
-        playCard(idx);
-      }
+      handEl.dataset.suppressClick = "1";
+      setTimeout(() => { handEl.dataset.suppressClick = ""; }, 0);
+      if (!cardEl.isConnected || state.hand[idx] !== card || busy || isGameOver || storyPhase !== "combat") return;
+      const drop = document.elementFromPoint(e.clientX, e.clientY);
+      if (!drop?.closest("#combat-zone")) return;
+
+      const target = drop.closest(".forest-target");
+      if (target?.disabled) return;
+      const needsTarget = (card.dmg > 0 || card.type === "attaque" || card.type === "taijutsu") && !card.aoe;
+      if (needsTarget && !target && (Forest.active() || !drop.closest("#enemy-box"))) return;
+      if (target && needsTarget) target.click();
+      playCard(idx);
     });
 
-    window.addEventListener("pointercancel", cleanupDrag);
+    window.addEventListener("blur", cleanupDrag);
+    window.addEventListener("pointercancel", e => {
+      if (dragState?.pointerId === e.pointerId) cleanupDrag();
+    });
     handEl.addEventListener("click", (e) => {
       if (handEl.dataset.suppressClick === "1") {
         e.preventDefault();
