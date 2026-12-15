@@ -557,8 +557,9 @@ try {
         const hits = Math.min(card.maxMultiHits || 8, card.multiHitBase + (card.multiHitPerClone || 0) * (state.player.clones || 0));
         totalDmg *= hits;
       }
-      if ((isMini || isScout) && playable) {
-        const warning = isMini ? MiniRun.cardWarning(card, prev) : getWireTrapWarning(card);
+      const counterWarning = playable ? watchfulCounterWarning() : "";
+      if (playable && (isMini || isScout || counterWarning)) {
+        const warning = isMini ? MiniRun.cardWarning(card, prev) : counterWarning || getWireTrapWarning(card);
         if (totalDmg > 0 || warning) {
           const preview = document.createElement("div");
           preview.id = "mini-card-preview";

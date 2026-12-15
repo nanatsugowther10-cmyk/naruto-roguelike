@@ -2650,9 +2650,26 @@ function renderHand() {
   });
 }
 
+function watchfulCounterBonus(move) {
+  if (!move?.busyTurnBonus) return 0;
+  if (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && RoguelikeMode.lastCombatStage != null) {
+    return move.busyTurnBonus + 3;
+  }
+  return move.busyTurnBonus;
+}
+
+function watchfulCounterWarning() {
+  if (storyPhase !== "combat" || busy || isGameOver || currentStageIndex !== 1 ||
+      state.player.cardsPlayedThisTurn !== 2 || hasOwnedRelic("relic_masque_anbu")) return "";
+  const pattern = state.enemy.pattern || STAGES[currentStageIndex].pattern;
+  const move = pattern[(state.enemy.turnCount - 1) % pattern.length];
+  const bonus = watchfulCounterBonus(move);
+  return bonus > 0 ? gameText(`Si l’ennemi survit, sa riposte gagne +${bonus} dégâts.`) : "";
+}
+
 function tacticalDamageBonus(move) {
   return (state.player.clones === 0 ? move.noCloneBonus || 0 : 0) +
-    (state.player.cardsPlayedThisTurn >= 3 ? move.busyTurnBonus || 0 : 0);
+    (state.player.cardsPlayedThisTurn >= 3 ? watchfulCounterBonus(move) : 0);
 }
 
 function updateUI() {
@@ -2693,7 +2710,11 @@ function updateUI() {
         : isDef
           ? "assets/ui/ui_intent_defend.png"
           : "assets/ui/ui_intent_buff.png";
-    intentEl.title = `Intention : ${nextMove.intent}`;
+    const watchfulBonus = watchfulCounterBonus(nextMove);
+    const intent = watchfulBonus
+      ? gameText(`Riposte Vigilante · ${nextMove.dmg} dégâts, +${watchfulBonus} dès la 3e carte jouée.`)
+      : `Intention : ${nextMove.intent}`;
+    intentEl.title = intent;
     if (incomingRaw > 0) {
       const netHpLoss = Math.max(0, incomingRaw - (state.player.shield || 0));
       const dmgLabel = nextMove.multiHit ? `${adjustedPerHit}×${hitsCount}` : `${adjustedPerHit}`;

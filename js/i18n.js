@@ -974,6 +974,8 @@ const ShinobiI18N = {
     [/coordination avec Akamaru/, "with Akamaru"],
     [/Kiba seul/, "Kiba alone"],
     [/^Piège à Fil · (\d+) carte\(s\) sûre\(s\)\. Puis (\d+) dégâts avant chaque carte\.$/, "Wire Trap · $1 safe card(s). Then take $2 damage before each card."],
+    [/^Riposte Vigilante · (\d+) dégâts, \+(\d+) dès la 3e carte jouée\.$/, "Watchful Counter · $1 damage, +$2 if you play 3 or more cards."],
+    [/^Si l’ennemi survit, sa riposte gagne \+(\d+) dégâts\.$/, "If the enemy survives, its counter deals +$1 damage."],
     [/^Contre-attaque tactique · \+(\d+) dégâts$/, "Tactical Counter · +$1 damage"],
     [/^Embuscade · (\d+) dégâts\. Bloque tout pour préparer une riposte\.$/, "Ambush · $1 damage. Block it all to prepare a counter."],
     [/^🕸️ Piège à Fil actif : chaque carte jouée au-delà de la 3e ce tour inflige (\d+) dégâts \((\d+)\/3 cartes sûres\)\.$/, "🕸️ Wire Trap · Each card after the third deals $1 damage to you ($2/3 safe cards)."],

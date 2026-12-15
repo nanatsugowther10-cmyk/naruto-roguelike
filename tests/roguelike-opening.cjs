@@ -75,13 +75,31 @@ for (const language of ['fr', 'en']) {
     loadStage(1);
     const queue = [];
     TimerManager.set = fn => queue.push(fn);
-    state.enemy.turnCount = 2;
-    state.player.cardsPlayedThisTurn = 3;
-    state.player.shield = 0;
-    state.player.hp = 40;
-    endTurn();
-    while (queue.length) queue.shift()();
+    const enemyTurn = () => {
+      endTurn();
+      while (queue.length) queue.shift()();
+    };
+    const prepareCounter = (count, hp = 40, shield = 0) => {
+      loadStage(1);
+      state.enemy.turnCount = 2;
+      state.player.cardsPlayedThisTurn = count;
+      state.player.hp = hp;
+      state.player.shield = shield;
+      updateUI();
+    };
+    prepareCounter(2);
   `);
+  assert.match(run('watchfulCounterWarning()'), language === 'en' ? /counter deals \+8 damage/ : /riposte gagne \+8 dégâts/);
+  assert.match(document.getElementById('enemy-intent').title, /\+8/);
+  run('enemyTurn()');
+  assert.equal(a.state.player.hp, 32);
+  run('prepareCounter(3); enemyTurn()');
+  assert.equal(a.state.player.hp, 24);
+  run('prepareCounter(3, 40, 16); enemyTurn()');
+  assert.equal(a.state.player.hp, 40);
+  run('RoguelikeMode.lastCombatStage = null; prepareCounter(3); enemyTurn()');
+  assert.equal(a.state.player.hp, 27);
+  run('RoguelikeMode.active = false; RoguelikeMode.lastCombatStage = 0; prepareCounter(3); enemyTurn()');
   assert.equal(a.state.player.hp, 27);
 
 }
