@@ -768,6 +768,59 @@ const CARDS_POOL = [
     desc: "[Raiton] 12 dégâts perçants & +8 🛡️. Sur cible Brûlée : Orage Kirin (+10 DMG & Affaibli -4).",
     img: "card_sasuke_chidori_nagashi.png",
     icon: "🌩️"
+  },
+  {
+    id: "naruto_rasenshuriken_legend", owner: "naruto", rarity: "legendary", affinity: "clones",
+    name: "Fūton : Rasen-Shuriken",
+    cost: 2,
+    dmg: 24,
+    piercing: true,
+    exhaust: true,
+    type: "attaque",
+    desc: "[Légendaire · Éphémère] 24 dégâts perçants (+3 par Clone actif).",
+    img: "card_rasengan_parfait.webp",
+    icon: "🌀"
+  },
+  {
+    id: "lee_huitieme_porte_legend", owner: "lee", rarity: "legendary", affinity: "tempo",
+    name: "Éléphant du Soir (Sekizō)",
+    cost: 2,
+    dmg: 28,
+    selfDmg: 6,
+    piercing: true,
+    exhaust: true,
+    setStance: "vanguard",
+    type: "taijutsu",
+    desc: "[Légendaire · Éphémère] Perds 6 PV. 28 dégâts Taijutsu perçants et passe en Avant-garde.",
+    img: "card_lee_lotus_verso.webp",
+    icon: "🐘"
+  },
+  {
+    id: "tenten_eventail_bashosen_legend", owner: "tenten", rarity: "legendary", affinity: "konoha",
+    name: "Bashōsen · Cinq Éléments",
+    cost: 2,
+    dmg: 16,
+    shield: 10,
+    aoe: true,
+    applyBurn: 3,
+    exhaust: true,
+    type: "objet",
+    desc: "[Légendaire · Éphémère] 16 dégâts à TOUS les ennemis, +3 Brûlure et +10 Bouclier.",
+    img: "card_tenten_six_chemins.webp",
+    icon: "🪭"
+  },
+  {
+    id: "sasuke_kirin_legend", owner: "sasuke", rarity: "legendary", affinity: "kyubi",
+    name: "Raiton : Kirin Céleste",
+    cost: 2,
+    dmg: 22,
+    piercing: true,
+    exhaust: true,
+    element: "raiton",
+    type: "attaque",
+    desc: "[Légendaire · Raiton · Éphémère] 22 dégâts perçants. Sur cible Brûlée : Orage Kirin (+10 DMG & Affaibli -4).",
+    img: "card_sasuke_chidori.webp",
+    icon: "🐉"
   }
 ];
 

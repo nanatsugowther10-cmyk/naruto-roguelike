@@ -80,6 +80,10 @@ const ShinobiI18N = {
     sasuke_anticipation: { name: "Perfect Anticipation", desc: "[Retain] [Exhaust] Gain 6 Block and 2 Chakra." },
     sasuke_chidori_nagashi: { name: "Chidori Stream", desc: "[Lightning] Deal 14 piercing damage and gain 10 Block. Against a burning enemy, Kirin adds 10 damage and 4 Weakness." },
 
+    naruto_rasenshuriken_legend: { name: "Wind Style: Rasenshuriken", desc: "[Legendary · Exhaust] Deal 24 Piercing damage (+3 per active Clone)." },
+    lee_huitieme_porte_legend: { name: "Evening Elephant (Sekizō)", desc: "[Legendary · Exhaust] Lose 6 HP. Deal 28 Piercing Taijutsu damage and enter Vanguard stance." },
+    tenten_eventail_bashosen_legend: { name: "Bashōsen: Five Elements", desc: "[Legendary · Exhaust] Deal 16 damage to ALL enemies, apply 3 Burn, and gain +10 Block." },
+    sasuke_kirin_legend: { name: "Lightning Style: Kirin", desc: "[Legendary · Lightning · Exhaust] Deal 22 Piercing damage. Triggers Kirin Storm on Burning targets!" },
     // Curses
     curse_senbon: { name: "Senbon Needle", desc: "[Curse] Costs 1 Chakra to Exhaust. Deals 3 damage if left in hand." },
     curse_peur: { name: "Killing Intent", desc: "[Curse] Spend 1 Chakra to discard this card." },

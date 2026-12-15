@@ -657,7 +657,7 @@ const ROGUELIKE_EXCLUSIVE_EVENTS = [
         apply() {
           if (RoguelikeMode.ryo >= 25) {
             RoguelikeMode.ryo -= 25;
-            const pool = RoguelikeMode.getHeroAllowedRewardPool().filter(c => c.rarity === "rare" || c.rarity === "epic");
+            const pool = RoguelikeMode.getHeroAllowedRewardPool().filter(c => c.rarity === "rare" || c.rarity === "epic" || c.rarity === "legendary");
             const chosen = { ...(RunRNG.pick(pool.length ? pool : RoguelikeMode.getHeroAllowedRewardPool(), "rewards") || CARDS_POOL[0]) };
             if (typeof upgradeCard === "function") upgradeCard(chosen);
             state.deck.push(chosen);

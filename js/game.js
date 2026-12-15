@@ -1626,7 +1626,9 @@ function retreatEndsNextTurn() {
 }
 
 function getWireTrapSafeCards() {
-  return state.player.wireTrapSafeCards ?? 3;
+  const base = state.player.wireTrapSafeCards ?? 3;
+  const heroBonus = (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && RoguelikeMode.selectedHeroId === "tenten") ? 1 : 0;
+  return base + heroBonus;
 }
 
 function getWireTrapDamage() {
@@ -2026,7 +2028,10 @@ function playCard(idx, opts = {}) {
     document.getElementById("log").innerText = "Feinte de clone ! Shuriken Fûma dévastateur !";
   }
 
-  if (card.id === "rendan") {
+  if (card.id === "naruto_rasenshuriken_legend") {
+      effectiveDmg += (state.player.clones || 0) * 3;
+    }
+    if (card.id === "rendan") {
     dmg += (state.player.clones * cfg.rendanCloneBonus);
   }
 
