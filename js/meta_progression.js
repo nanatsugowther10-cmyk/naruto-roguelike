@@ -880,3 +880,215 @@ const ShinobiAchievements = {
     this._toastTimer = setTimeout(() => toast.classList.remove("visible"), 4500);
   }
 };
+
+
+// ==========================================
+// CODEX / ENCYCLOPÉDIE SHINOBI (CARTES, RELIQUES, HISTORIQUE & TÉLÉMÉTRIE)
+// ==========================================
+const ShinobiCodex = {
+  activeTab: "cards",
+  heroFilter: "all",
+
+  openModal() {
+    let modal = document.getElementById("shinobi-codex-modal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "shinobi-codex-modal";
+      modal.style.cssText = "position:fixed;inset:0;z-index:1260;display:none;align-items:center;justify-content:center;background:rgba(4,7,14,0.9);padding:16px;";
+      modal.onclick = (e) => { if (e.target === modal) this.closeModal(); };
+      modal.innerHTML = `<div class="modal-box roguelike-map-box village-shop-box codex-box" style="max-width:960px;width:100%;">
+        <div class="rl-map-top-header" style="margin-bottom:10px;">
+          <div>
+            <div class="event-badge">Archives de Konoha · Encyclopédie</div>
+            <h2>📖 Codex Shinobi</h2>
+            <p id="codex-sub">Consulte toutes les techniques, reliques, sceaux, ton historique de runs et la télémétrie de draft.</p>
+          </div>
+          <button type="button" class="menu-btn menu-btn-back" onclick="ShinobiCodex.closeModal()">Fermer</button>
+        </div>
+        <div id="codex-tabs" class="village-shop-tabs"></div>
+        <div id="codex-filters" class="codex-filters"></div>
+        <div id="codex-body" class="codex-body"></div>
+      </div>`;
+      document.body.appendChild(modal);
+    }
+    this.renderModal();
+    modal.style.display = "flex";
+    if (typeof ShinobiI18N !== "undefined" && ShinobiI18N.lang === "en" && ShinobiI18N.translateSubtree) {
+      ShinobiI18N.translateSubtree(modal);
+    }
+  },
+
+  closeModal() {
+    const modal = document.getElementById("shinobi-codex-modal");
+    if (modal) modal.style.display = "none";
+  },
+
+  renderModal() {
+    const modal = document.getElementById("shinobi-codex-modal");
+    if (!modal) return;
+    const tabsEl = modal.querySelector("#codex-tabs");
+    const filtersEl = modal.querySelector("#codex-filters");
+    const bodyEl = modal.querySelector("#codex-body");
+    if (!tabsEl || !bodyEl) return;
+
+    const tabs = [
+      { id: "cards", label: `🎴 Techniques (${typeof CARDS_POOL !== "undefined" ? CARDS_POOL.length : 0})` },
+      { id: "relics", label: "🏺 Reliques & Sceaux" },
+      { id: "history", label: "📜 Historique Runs" },
+      { id: "telemetry", label: "📊 Télémétrie Draft" }
+    ];
+
+    tabsEl.replaceChildren();
+    tabs.forEach(t => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "vshop-tab-btn" + (this.activeTab === t.id ? " active" : "");
+      btn.textContent = t.label;
+      btn.onclick = () => { this.activeTab = t.id; this.renderModal(); };
+      tabsEl.appendChild(btn);
+    });
+
+    filtersEl.replaceChildren();
+    bodyEl.replaceChildren();
+
+    if (this.activeTab === "cards" && typeof CARDS_POOL !== "undefined") {
+      const heroes = [
+        { id: "all", label: "Tout" },
+        { id: "neutral", label: "Neutre" },
+        { id: "naruto", label: "Naruto" },
+        { id: "lee", label: "Rock Lee" },
+        { id: "tenten", label: "Tenten" },
+        { id: "sasuke", label: "Sasuke" },
+        { id: "legendary", label: "⭐ Légendaires" }
+      ];
+      heroes.forEach(h => {
+        const fBtn = document.createElement("button");
+        fBtn.type = "button";
+        fBtn.className = "rl-pill-choice" + (this.heroFilter === h.id ? " selected" : "");
+        fBtn.textContent = h.label;
+        fBtn.onclick = () => { this.heroFilter = h.id; this.renderModal(); };
+        filtersEl.appendChild(fBtn);
+      });
+
+      const tel = (typeof RoguelikeMode !== "undefined" && RoguelikeMode.getDraftTelemetryReport)
+        ? Object.fromEntries(RoguelikeMode.getDraftTelemetryReport().map(r => [r.id, r]))
+        : {};
+
+      const list = CARDS_POOL.filter(c => {
+        if (this.heroFilter === "all") return true;
+        if (this.heroFilter === "legendary") return c.rarity === "legendary";
+        return (c.owner || "neutral") === this.heroFilter;
+      });
+
+      const grid = document.createElement("div");
+      grid.className = "codex-cards-grid";
+      list.forEach(c => {
+        const rMeta = (typeof RARITY_META !== "undefined" && RARITY_META[c.rarity]) || { label: c.rarity || "Common", color: "#94a3b8" };
+        const played = tel[c.id] ? tel[c.id].played : 0;
+        const el = document.createElement("div");
+        el.className = `card card-${c.type || "attaque"} codex-card`;
+        el.style.borderColor = rMeta.color;
+        el.innerHTML = `
+          <div class="card-top"><span class="card-title">${c.name}</span><span class="card-cost">${c.cost}</span></div>
+          <div class="card-art"><img class="card-img-el" alt=""><span class="card-art-placeholder">${c.icon || "🎴"}</span></div>
+          <div class="card-desc">${c.desc || ""}</div>
+          <div class="card-footer-info">
+            <span class="badge-tag" style="color:${rMeta.color};border-color:${rMeta.color};">${rMeta.label}</span>
+            ${played > 0 ? `<span class="badge-tag">▶ ${played}×</span>` : ""}
+          </div>
+        `;
+        const im = el.querySelector("img");
+        if (im && typeof resolveImgSrc === "function") resolveImgSrc(im, c.img, c.icon);
+        grid.appendChild(el);
+      });
+      bodyEl.appendChild(grid);
+    } else if (this.activeTab === "relics") {
+      const wrap = document.createElement("div");
+      wrap.className = "village-shop-grid";
+      const allRelics = typeof RELICS_POOL !== "undefined" ? RELICS_POOL : [];
+      allRelics.forEach(r => {
+        const card = document.createElement("div");
+        card.className = "vshop-item-card owned";
+        card.innerHTML = `<div class="vshop-item-body">
+          <div class="vshop-item-art art-sprite">${r.img ? `<img class="vshop-art-img" src="assets/relics/${r.img}" alt="">` : (r.icon || "🏺")}</div>
+          <div class="vshop-item-content">
+            <div class="vshop-item-head"><span class="vshop-item-title">${r.name}</span><span class="vshop-item-price owned">${r.blessedCurse ? "🩸 Maudite" : "🏺 Relique"}</span></div>
+            <p class="vshop-item-desc">${r.desc}</p>
+          </div>
+        </div>`;
+        wrap.appendChild(card);
+      });
+      const bossRelics = typeof BOSS_RELICS_POOL !== "undefined" ? BOSS_RELICS_POOL : [];
+      bossRelics.forEach(br => {
+        const card = document.createElement("div");
+        card.className = "vshop-item-card affordable";
+        card.innerHTML = `<div class="vshop-item-body">
+          <div class="vshop-item-art art-emoji">${br.icon}</div>
+          <div class="vshop-item-content">
+            <div class="vshop-item-head"><span class="vshop-item-title">${br.name}</span><span class="vshop-item-price affordable">🏆 Boss</span></div>
+            <p class="vshop-item-desc">${br.desc}</p>
+          </div>
+        </div>`;
+        wrap.appendChild(card);
+      });
+      const seals = typeof FUINJUTSU_SEALS !== "undefined" ? FUINJUTSU_SEALS : [];
+      seals.forEach(s => {
+        const card = document.createElement("div");
+        card.className = "vshop-item-card";
+        card.innerHTML = `<div class="vshop-item-body">
+          <div class="vshop-item-art art-emoji">${s.icon || "🖋️"}</div>
+          <div class="vshop-item-content">
+            <div class="vshop-item-head"><span class="vshop-item-title">${s.name}</span><span class="vshop-item-price">🖋️ Sceau</span></div>
+            <p class="vshop-item-desc">${s.desc}</p>
+          </div>
+        </div>`;
+        wrap.appendChild(card);
+      });
+      bodyEl.appendChild(wrap);
+    } else if (this.activeTab === "history") {
+      let hist = [];
+      try {
+        hist = JSON.parse(localStorage.getItem("naruto_roguelike_run_history_v1") || "[]");
+      } catch (_) {}
+      if (!Array.isArray(hist) || !hist.length) {
+        bodyEl.innerHTML = `<p style="color:#94a3b8;text-align:center;padding:24px;">Aucun run terminé pour l'instant. Lance une expédition Roguelike !</p>`;
+      } else {
+        bodyEl.innerHTML = `<div class="codex-history-list">${hist.map(h => `
+          <div class="run-hist-row" style="padding:10px 12px;font-size:13px;">
+            <span>${h.victory ? "🏆" : "💀"} ${h.daily ? "📅 " : ""}<strong>${h.hero}</strong> · ${h.rank} (${h.date || ""})</span>
+            <span><strong>${h.score} pts</strong> · Étage ${h.floor} · MVP : ${h.mvp}</span>
+          </div>
+        `).join("")}</div>`;
+      }
+    } else if (this.activeTab === "telemetry") {
+      const rows = (typeof RoguelikeMode !== "undefined" && RoguelikeMode.getDraftTelemetryReport)
+        ? RoguelikeMode.getDraftTelemetryReport()
+        : [];
+      if (!rows.length) {
+        bodyEl.innerHTML = `<p style="color:#94a3b8;text-align:center;padding:24px;">Aucune donnée de draft enregistrée. Joue quelques combats Roguelike pour alimenter la télémétrie.</p>`;
+      } else {
+        const nameById = id => (typeof CARDS_POOL !== "undefined" && CARDS_POOL.find(c => c.id === id)?.name) || id;
+        bodyEl.innerHTML = `
+          <div style="display:flex;justify-content:flex-end;margin-bottom:8px;">
+            <button type="button" class="menu-btn" style="padding:5px 12px;font-size:12px;" id="codex-reset-tel">Réinitialiser</button>
+          </div>
+          <table class="codex-tel-table">
+            <thead><tr><th>Carte</th><th>Proposée</th><th>Choisie</th><th>% Pick</th><th>Jouée</th></tr></thead>
+            <tbody>
+              ${rows.map(r => `<tr><td>${nameById(r.id)}</td><td>${r.offered}</td><td>${r.picked}</td><td><strong>${r.pickRatePct}%</strong></td><td>${r.played}</td></tr>`).join("")}
+            </tbody>
+          </table>`;
+        const rst = bodyEl.querySelector("#codex-reset-tel");
+        if (rst) rst.onclick = () => {
+          try { localStorage.removeItem("naruto_draft_telemetry_v1"); } catch (_) {}
+          this.renderModal();
+        };
+      }
+    }
+
+    if (typeof ShinobiI18N !== "undefined" && ShinobiI18N.lang === "en" && ShinobiI18N.translateSubtree) {
+      ShinobiI18N.translateSubtree(modal);
+    }
+  }
+};
+window.ShinobiCodex = ShinobiCodex;

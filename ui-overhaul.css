@@ -3566,3 +3566,117 @@ body > #deck-info .pile-btn.scroll-pile-btn {
   stroke-dasharray: none !important;
   filter: drop-shadow(0 0 6px rgba(74, 222, 128, 0.65)) !important;
 }
+
+
+/* ---- UI Overhaul v4.0 (Jalon 4 : Drag-and-Drop Flèche SVG + Codex Shinobi + Seed Input) ---- */
+#targeting-arrow-svg {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 2500;
+  opacity: 0;
+  transition: opacity 0.1s ease;
+}
+#targeting-arrow-svg.active {
+  opacity: 1;
+}
+#targeting-arrow-svg .ta-glow {
+  fill: none;
+  stroke-width: 12;
+  stroke-linecap: round;
+  opacity: 0.35;
+}
+#targeting-arrow-svg .ta-path {
+  fill: none;
+  stroke-width: 4.5;
+  stroke-dasharray: 10 7;
+  stroke-linecap: round;
+}
+#targeting-arrow-svg.ta-attack .ta-glow,
+#targeting-arrow-svg.ta-attack .ta-path { stroke: #f59e0b; }
+#targeting-arrow-svg.ta-attack .ta-head { fill: #fde047; stroke: #991b1b; stroke-width: 1.5; }
+#targeting-arrow-svg.ta-skill .ta-glow,
+#targeting-arrow-svg.ta-skill .ta-path { stroke: #38bdf8; }
+#targeting-arrow-svg.ta-skill .ta-head { fill: #bae6fd; stroke: #0369a1; stroke-width: 1.5; }
+
+#hand .card.is-dragging-card {
+  transform: translateY(calc(-34px * var(--u))) scale(1.08) !important;
+  box-shadow: 0 0 24px rgba(245, 158, 11, 0.85) !important;
+  z-index: 70 !important;
+}
+.drag-target-hover {
+  filter: drop-shadow(0 0 22px rgba(250, 204, 21, 0.95)) !important;
+}
+
+/* Codex Shinobi */
+.codex-box {
+  max-height: min(calc(860px * var(--u)), 92vh) !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+.codex-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.codex-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+  padding: 4px 2px;
+}
+.codex-body::-webkit-scrollbar { display: none !important; }
+.codex-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px;
+}
+.codex-card {
+  margin: 0 !important;
+  transform: none !important;
+  width: 100% !important;
+  cursor: default !important;
+}
+.codex-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.codex-tel-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  color: #e2e8f0;
+}
+.codex-tel-table th,
+.codex-tel-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(194, 155, 84, 0.25);
+  text-align: left;
+}
+.codex-tel-table th {
+  color: #fde68a;
+  font-weight: 800;
+}
+
+/* Champ Seed personnalisée dans le Sélecteur Roguelike */
+.rl-seed-input {
+  width: 155px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1.5px solid rgba(194, 155, 84, 0.5);
+  background: rgba(12, 9, 7, 0.9);
+  color: #fef3c7;
+  font-size: 12.5px;
+  font-weight: 700;
+  outline: none;
+}
+.rl-seed-input:focus {
+  border-color: #f59e0b;
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.35);
+}

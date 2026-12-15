@@ -1230,6 +1230,7 @@ const RoguelikeMode = {
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
           <button type="button" class="menu-btn mini-run-launch" onclick="MiniRun.start()">Expédition courte · 3 combats</button>
+          <input type="text" id="rl-custom-seed-input" class="rl-seed-input" placeholder="Seed (optionnel)" maxlength="24" oninput="RoguelikeMode.customSeed = this.value.trim() || null">
           <button type="button" class="menu-btn rl-daily-btn" onclick="RoguelikeMode.launchDailyChallenge()" title="Seed fixe du jour avec héros, relique et modificateur imposés">📅 Défi du Jour</button>
           <button type="button" class="menu-btn menu-btn-back rl-split-back-btn" onclick="RoguelikeMode.abandonRun()">← Menu</button>
         </div>
@@ -1702,6 +1703,7 @@ const RoguelikeMode = {
             <p id="rl-map-sub">Choisis ta route parmi les embranchements disponibles.</p>
           </div>
           <div class="rl-map-top-actions">
+            <button type="button" class="menu-btn" id="rl-copy-seed-map" onclick="RoguelikeMode.copySeedToClipboard(RoguelikeMode.runSeed, this)">📋 Seed</button>
             <button type="button" class="menu-btn" onclick="RoguelikeMode.pauseToMainMenu()">⏸️ Menu Principal</button>
             <button type="button" class="menu-btn menu-btn-back" onclick="RoguelikeMode.abandonRun()">Abandonner</button>
           </div>
@@ -3303,6 +3305,7 @@ const RoguelikeMode = {
       ${statsCardHtml}
       <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
         ${shopBtnHtml}
+        ${this.runSeed ? `<button class="menu-btn" style="padding:12px 18px;" onclick="RoguelikeMode.copySeedToClipboard('${this.runSeed}', this)">📋 Copier Seed (${this.runSeed})</button>` : ""}
         <button class="menu-btn primary-btn" style="padding:12px 24px;" onclick="RoguelikeMode.startRun()">Nouveau Run</button>
         <button class="menu-btn" style="padding:12px 24px;" onclick="location.reload()">Menu Principal</button>
       </div>
@@ -3329,6 +3332,24 @@ const RoguelikeMode = {
     this.clearRunState();
     if (wasActive) {
       location.reload();
+    }
+  },
+
+  copySeedToClipboard(seed, btnEl) {
+    if (!seed) return;
+    const done = () => {
+      if (btnEl) {
+        const prev = btnEl.innerText;
+        btnEl.innerText = "✅ Copiée !";
+        setTimeout(() => { btnEl.innerText = prev; }, 1600);
+      }
+    };
+    if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(String(seed)).then(done).catch(() => {
+        if (typeof window !== "undefined" && window.prompt) window.prompt("Seed :", String(seed));
+      });
+    } else if (typeof window !== "undefined" && window.prompt) {
+      window.prompt("Seed :", String(seed));
     }
   },
 

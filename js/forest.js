@@ -527,6 +527,7 @@ const Forest = {
     busy = true;
     // Each clone makes a separate strike: useful for removing illusion doubles.
     const perCloneDmg = ((typeof cfg !== 'undefined' && cfg.cloneDamagePerClone) || 3) + (typeof getRelicCloneEndTurnBonus === 'function' ? getRelicCloneEndTurnBonus() : 0);
+    if (state.player.clones > 0 && typeof playCloneProcCascade === 'function') playCloneProcCascade(state.player.clones);
     for (let i = 0; i < state.player.clones && !this.wonFight(); i++) { this.ensureTarget(); dealDamageToEnemy(perCloneDmg); }
     if (state.player.clones > 0 && typeof SummonAllySystem !== "undefined" && SummonAllySystem.getActiveDuoSynergy && SummonAllySystem.getActiveDuoSynergy()?.id === "duo_naruto_gamakichi") {
       state.player.shield += state.player.clones;

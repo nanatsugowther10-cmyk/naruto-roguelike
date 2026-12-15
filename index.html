@@ -274,18 +274,17 @@
 
       <!-- VUE RACINE : ENTRÉES PRINCIPALES -->
       <div class="menu-buttons" id="menu-root-view">
-        <button class="menu-btn duel-menu-btn" type="button" data-requires-assets disabled onclick="Forest.startDuel()">
-          <span>Duel d’entraînement</span>
-          <small>Kiba et Akamaru</small>
+        <button class="menu-btn primary-btn menu-btn-roguelike" type="button" data-requires-assets disabled onclick="MenuController.selectRoguelike()">
+          🌀 Roguelike <span class="menu-badge-soon">2 Actes</span>
         </button>
-        <button class="menu-btn primary-btn" data-requires-assets disabled onclick="MenuController.openStory()">
+        <button class="menu-btn" data-requires-assets disabled onclick="MenuController.openStory()">
           📜 Histoire
-        </button>
-        <button class="menu-btn menu-btn-roguelike" type="button" data-requires-assets disabled onclick="MenuController.selectRoguelike()">
-          🌀 Roguelike <span class="menu-badge-soon">Jouable</span>
         </button>
         <button class="menu-btn" type="button" data-requires-assets disabled onclick="ShinobiMetaXP.openModal()">
           🏯 Boutique du Village <span id="menu-meta-lvl-pill" class="menu-badge-soon">🏅 0 pts</span>
+        </button>
+        <button class="menu-btn" type="button" data-requires-assets disabled onclick="window.ShinobiCodex && ShinobiCodex.openModal()">
+          📖 Codex Shinobi
         </button>
         <button class="menu-btn" data-requires-assets disabled onclick="openSettingsModal()">
           ⚙️ Options
@@ -308,6 +307,10 @@
         </button>
         <button class="menu-btn" data-requires-assets disabled onclick="Arc4.startChapter()">
           Chapitre 4 · Vallée de la Fin
+        </button>
+        <button class="menu-btn duel-menu-btn" type="button" data-requires-assets disabled onclick="Forest.startDuel()">
+          <span>⚔️ Duel d’entraînement</span>
+          <small>Kiba et Akamaru</small>
         </button>
         <button class="menu-btn" data-requires-assets disabled onclick="MizukiTutorial.open(true)">
           Rejouer le tutoriel Mizuki

@@ -915,6 +915,26 @@ const VFXCanvas = {
   }
 };
 
+function playCloneProcCascade(cloneCount) {
+  if (!cloneCount || cloneCount <= 0) return;
+  if (typeof document === "undefined" || (document.body && document.body.classList && document.body.classList.contains("reduce-motion"))) return;
+  const count = Math.min(cloneCount, 6);
+  const stepMs = (typeof isFastCombatEnabled === "function" && isFastCombatEnabled()) ? 55 : 95;
+  for (let i = 0; i < count; i++) {
+    setTimeout(() => {
+      if (typeof AudioEngine !== "undefined" && AudioEngine.play) {
+        AudioEngine.play("hit", { pitchMult: 0.92 + i * 0.11 });
+      }
+      if (typeof VFXCanvas !== "undefined" && VFXCanvas.play) {
+        VFXCanvas.play("taijutsu", "enemy-box");
+      }
+      if (typeof JuiceFX !== "undefined" && JuiceFX.popStat) {
+        JuiceFX.popStat("player-clones-txt");
+      }
+    }, i * stepMs);
+  }
+}
+
 function triggerSpriteAnim(selector, cls, durationMs = 260) {
   const els = document.querySelectorAll(selector);
   if (!els.length) return;
@@ -2237,6 +2257,7 @@ function endTurn() {
   busy = true;
 
   if (state.player.clones > 0) {
+    playCloneProcCascade(state.player.clones);
     const cDmg = state.player.clones * (cfg.cloneDamagePerClone + getRelicCloneEndTurnBonus());
     dealDamageToEnemy(cDmg);
     if (typeof SummonAllySystem !== "undefined" && SummonAllySystem.getActiveDuoSynergy && SummonAllySystem.getActiveDuoSynergy()?.id === "duo_naruto_gamakichi") {

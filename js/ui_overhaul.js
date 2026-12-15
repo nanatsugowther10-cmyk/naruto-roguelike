@@ -697,6 +697,130 @@ try {
       syncThreatAndBurning();
     };
   }
+  // 12. Drag-and-Drop + Flèche de Ciblage SVG Courbe (Souris & Tactile, sans casser le clic simple)
+  (function initCardDragTargeting() {
+    const handEl = $("hand");
+    if (!handEl || typeof window === "undefined" || !window.addEventListener) return;
+
+    let svg = $("targeting-arrow-svg");
+    if (!svg && document.body) {
+      svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.id = "targeting-arrow-svg";
+      svg.setAttribute("aria-hidden", "true");
+      svg.innerHTML = `<path id="targeting-arrow-glow" class="ta-glow"></path><path id="targeting-arrow-path" class="ta-path"></path><polygon id="targeting-arrow-head" class="ta-head" points="0,-10 22,0 0,10"></polygon>`;
+      document.body.appendChild(svg);
+    }
+
+    let dragState = null;
+
+    const cleanupDrag = () => {
+      if (dragState && dragState.cardEl) {
+        dragState.cardEl.classList.remove("is-dragging-card");
+      }
+      document.querySelectorAll(".drag-target-hover").forEach(el => el.classList.remove("drag-target-hover"));
+      if (svg) svg.classList.remove("active", "ta-attack", "ta-skill");
+      dragState = null;
+    };
+
+    const drawArrow = (x0, y0, x1, y1, isAttack) => {
+      if (!svg) return;
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+      const cx = (x0 + x1) / 2;
+      const cy = Math.min(y0, y1) - Math.max(70, Math.abs(x1 - x0) * 0.22);
+      const d = `M ${x0.toFixed(1)} ${y0.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+      const pGlow = svg.querySelector("#targeting-arrow-glow");
+      const pMain = svg.querySelector("#targeting-arrow-path");
+      const head = svg.querySelector("#targeting-arrow-head");
+      if (pGlow) pGlow.setAttribute("d", d);
+      if (pMain) pMain.setAttribute("d", d);
+      if (head) {
+        const ang = Math.atan2(y1 - cy, x1 - cx) * (180 / Math.PI);
+        head.setAttribute("transform", `translate(${x1.toFixed(1)},${y1.toFixed(1)}) rotate(${ang.toFixed(1)})`);
+      }
+      svg.classList.toggle("ta-attack", !!isAttack);
+      svg.classList.toggle("ta-skill", !isAttack);
+      svg.classList.add("active");
+    };
+
+    handEl.addEventListener("pointerdown", (e) => {
+      if (e.button !== undefined && e.button !== 0) return;
+      if (typeof storyPhase === "undefined" || storyPhase !== "combat") return;
+      if (typeof state === "undefined" || !Array.isArray(state.hand) || (state.player && state.player.sacrificeMode)) return;
+      const cardEl = e.target.closest(".card");
+      if (!cardEl) return;
+      const cards = [...handEl.querySelectorAll(".card")];
+      const idx = cards.indexOf(cardEl);
+      if (idx < 0 || !state.hand[idx]) return;
+      const rect = cardEl.getBoundingClientRect();
+      dragState = {
+        idx,
+        card: state.hand[idx],
+        cardEl,
+        startX: e.clientX,
+        startY: e.clientY,
+        originX: rect.left + rect.width / 2,
+        originY: rect.top + 14,
+        active: false
+      };
+    });
+
+    window.addEventListener("pointermove", (e) => {
+      if (!dragState) return;
+      const dx = e.clientX - dragState.startX;
+      const dy = e.clientY - dragState.startY;
+      if (!dragState.active) {
+        if (Math.hypot(dx, dy) < 18) return;
+        dragState.active = true;
+        dragState.cardEl.classList.add("is-dragging-card");
+      }
+      const isAtk = (dragState.card.dmg || 0) > 0 || dragState.card.type === "attaque" || dragState.card.type === "taijutsu";
+      drawArrow(dragState.originX, dragState.originY, e.clientX, e.clientY, isAtk);
+
+      // Surbrillance & sélection automatique de cible en combat multi-ennemis
+      document.querySelectorAll(".drag-target-hover").forEach(el => el.classList.remove("drag-target-hover"));
+      const under = document.elementFromPoint(e.clientX, e.clientY);
+      const ft = under && under.closest ? under.closest("#forest-targets .forest-target:not(.is-defeated)") : null;
+      if (ft && typeof Forest !== "undefined" && Forest.active && Forest.active()) {
+        ft.classList.add("drag-target-hover");
+        const targets = [...document.querySelectorAll("#forest-targets .forest-target")];
+        const tIdx = targets.indexOf(ft);
+        if (tIdx >= 0 && Forest.enemies && Forest.enemies[tIdx] && Forest.enemies[tIdx].hp > 0 && Forest.target !== tIdx) {
+          Forest.target = tIdx;
+          if (typeof Forest.render === "function") Forest.render();
+        }
+      } else {
+        const soloBox = under && under.closest ? under.closest("#enemy-box") : null;
+        if (soloBox && isAtk) soloBox.classList.add("drag-target-hover");
+      }
+    });
+
+    window.addEventListener("pointerup", (e) => {
+      if (!dragState) return;
+      const wasActive = dragState.active;
+      const idx = dragState.idx;
+      const handRect = handEl.getBoundingClientRect();
+      cleanupDrag();
+      if (!wasActive) return;
+
+      // Relâché dans l'arène au-dessus de la main -> joue la carte !
+      if (e.clientY < handRect.top - 16 && typeof playCard === "function") {
+        // Évite le double déclenchement avec le clic natif du navigateur
+        handEl.dataset.suppressClick = "1";
+        setTimeout(() => { handEl.dataset.suppressClick = ""; }, 90);
+        playCard(idx);
+      }
+    });
+
+    window.addEventListener("pointercancel", cleanupDrag);
+    handEl.addEventListener("click", (e) => {
+      if (handEl.dataset.suppressClick === "1") {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
+  })();
 } catch (e) {
   console.warn("ui_overhaul:", e);
 }
