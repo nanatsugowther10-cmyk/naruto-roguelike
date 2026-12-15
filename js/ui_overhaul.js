@@ -377,7 +377,7 @@ try {
         } else if (st === "retreat") {
           stanceEl.textContent = "🛡️ Repli";
           stanceEl.title = "Posture Repli : +3 Bouclier sur tes cartes défensives, mais -2 dégâts sur tes attaques.";
-          if (typeof MiniRun !== "undefined" && MiniRun.active) {
+          if (retreatEndsNextTurn()) {
             stanceEl.title = gameText(stanceEl.title) + " " + gameText("Le Repli prend fin à ton prochain tour.");
           }
           stanceEl.style.display = "inline-flex";
@@ -392,8 +392,9 @@ try {
           pRow.appendChild(trapEl);
         }
         if (state.player.wireTrapDmg > 0) {
-          trapEl.textContent = `🕸️ Piège (${state.player.cardsPlayedThisTurn || 0}/3)`;
-          trapEl.title = `Piège à Fil : chaque carte jouée au-delà de la 3e ce tour t'inflige ${state.player.wireTrapDmg} dégâts.`;
+          const remaining = Math.max(0, getWireTrapSafeCards() - state.player.cardsPlayedThisTurn);
+          trapEl.textContent = "🕸️ " + gameText("Piège à Fil");
+          trapEl.title = gameText(`Piège à Fil · ${remaining} carte(s) sûre(s). Puis ${state.player.wireTrapDmg} dégâts avant chaque carte.`);
           trapEl.style.display = "inline-flex";
         } else {
           trapEl.style.display = "none";
@@ -546,26 +547,29 @@ try {
     // 1. Prévisualisation PV & Létal sur la/les cible(s)
     if (typeof computeCardPreviewStats === "function") {
       const prev = computeCardPreviewStats(card);
-      if (typeof MiniRun !== "undefined" && MiniRun.active) {
-        const warning = MiniRun.cardWarning(card, prev);
-        const hpLoss = Math.max(0, prev.effectiveDmg - (card.piercing ? 0 : state.enemy.shield || 0));
-        const playable = !state.player.sacrificeMode && prev.effectiveCost <= state.player.chakra;
-        if (playable && (prev.effectiveDmg > 0 || warning)) {
+      const isMini = typeof MiniRun !== "undefined" && MiniRun.active;
+      const isScout = typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && currentStageIndex === 4;
+      const playable = !state.player.sacrificeMode && prev.effectiveCost <= state.player.chakra &&
+        (card.cloneCost || 0) <= state.player.clones && (!card.sacrificeAllClones || state.player.clones > 0);
+      const fatalTrap = playable && getWireTrapDamage() >= state.player.shield + state.player.hp;
+      let totalDmg = prev.effectiveDmg || 0;
+      if (card.multiHitBase && totalDmg > 0) {
+        const hits = Math.min(card.maxMultiHits || 8, card.multiHitBase + (card.multiHitPerClone || 0) * (state.player.clones || 0));
+        totalDmg *= hits;
+      }
+      if ((isMini || isScout) && playable) {
+        const warning = isMini ? MiniRun.cardWarning(card, prev) : getWireTrapWarning(card);
+        if (totalDmg > 0 || warning) {
           const preview = document.createElement("div");
           preview.id = "mini-card-preview";
-          const damage = Math.min(state.enemy.hp, hpLoss);
-          const attack = prev.effectiveDmg > 0 ? state.enemy.name + " · −" + damage + " " + gameText("PV") : "";
-          const opening = prev.effectiveDmg > 0 && state.enemy.marked ? gameText("Riposte +50 %") : "";
+          const damage = Math.min(state.enemy.hp, Math.max(0, totalDmg - (card.piercing ? 0 : state.enemy.shield || 0)));
+          const attack = totalDmg > 0 && !fatalTrap ? gameText(state.enemy.name) + " · −" + damage + " " + gameText("PV") : "";
+          const opening = attack && state.enemy.marked && (isMini || state.enemy.guardCounter) ? gameText("Riposte +50 %") : "";
           preview.textContent = [attack, opening, warning].filter(Boolean).join("   |   ");
           document.getElementById("enemy-box").appendChild(preview);
         }
       }
-      let totalDmg = prev.effectiveDmg || 0;
-      if (card.multiHitBase && totalDmg > 0) {
-        const hits = Math.min(card.maxMultiHits || 8, card.multiHitBase + (card.multiHitPerClone || 0) * (state.player.clones || 0));
-        totalDmg = totalDmg * hits;
-      }
-      if (totalDmg > 0) {
+      if (totalDmg > 0 && !fatalTrap) {
         const isForest = typeof Forest !== "undefined" && Forest.active && Forest.active();
         if (isForest && Forest.enemies) {
           const cards = document.querySelectorAll("#forest-targets .forest-target");

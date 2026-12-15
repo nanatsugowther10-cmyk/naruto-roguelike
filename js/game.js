@@ -927,8 +927,8 @@ function triggerSpriteAnim(selector, cls, durationMs = 260) {
 }
 
 function clearAllSpriteAnimClasses() {
-  document.querySelectorAll(".hit-flash, .hit-recoil-right, .hit-recoil-left, .hero-lunge-right").forEach(el => {
-    el.classList.remove("hit-flash", "hit-recoil-right", "hit-recoil-left", "hero-lunge-right");
+  document.querySelectorAll(".hit-flash, .hit-recoil-right, .hit-recoil-left, .hero-lunge-right, .guard-counter-lunge").forEach(el => {
+    el.classList.remove("hit-flash", "hit-recoil-right", "hit-recoil-left", "hero-lunge-right", "guard-counter-lunge");
   });
 }
 
@@ -1105,7 +1105,7 @@ function loadStage(index) {
   JuiceFX.reset();
 
   const overlay = document.getElementById("overlay");
-  if (overlay && overlay.classList) overlay.classList.remove("reward-overlay", "duel-result", "duel-finale", "mini-run-overlay");
+  if (overlay && overlay.classList) overlay.classList.remove("reward-overlay", "roguelike-reward", "duel-result", "duel-finale", "mini-run-overlay");
   document.querySelector(".duo-barrage")?.remove();
   document.getElementById("mini-card-preview")?.remove();
 
@@ -1620,8 +1620,31 @@ function getEffectiveCost(card) {
   return Math.max(0, card.cost - (card.retainedDiscount || 0) - (state.player.clones >= 1 ? card.cloneDiscount || 0 : 0));
 }
 
+function retreatEndsNextTurn() {
+  return (typeof MiniRun !== "undefined" && MiniRun.active) ||
+    (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active);
+}
+
+function getWireTrapSafeCards() {
+  return state.player.wireTrapSafeCards ?? 3;
+}
+
 function getWireTrapDamage() {
-  return state.player.cardsPlayedThisTurn >= 3 ? state.player.wireTrapDmg || 0 : 0;
+  return state.player.cardsPlayedThisTurn >= getWireTrapSafeCards() ? state.player.wireTrapDmg || 0 : 0;
+}
+
+function getWireTrapWarning(card) {
+  const player = state.player;
+  const trap = getWireTrapDamage();
+  if (!trap || player.sacrificeMode || getEffectiveCost(card) > player.chakra ||
+      (card.cloneCost || 0) > player.clones || (card.sacrificeAllClones && !player.clones)) return "";
+  const block = Math.min(trap, player.shield);
+  const hp = trap - block;
+  const costs = [];
+  if (hp > 0) costs.push("−" + hp + " " + gameText("PV"));
+  if (block > 0) costs.push("−" + block + " " + gameText("Bouclier"));
+  if (hp >= player.hp) costs.push(gameText("Coup fatal"));
+  return gameText("Piège à Fil") + " · " + costs.join(" / ");
 }
 
 function playCard(idx, opts = {}) {
@@ -1714,10 +1737,15 @@ function playCard(idx, opts = {}) {
     }
   }
 
-  // Éclaireur rival : Piège à Fil (chaque carte jouée au-delà de la 3e dans le tour inflige 4 dégâts)
+  // Le piège se résout avant les effets de la carte.
   const trapDmg = getWireTrapDamage();
   if (trapDmg) {
-    spawnFloatingText("naruto-box", `🕸️ Piège à Fil (-${trapDmg})`, "damage");
+    const blocked = state.player.shield >= trapDmg;
+    spawnFloatingText("naruto-box", gameText("Piège à Fil"), blocked ? "shield" : "damage");
+    if (blocked) {
+      AudioEngine.play("block");
+      triggerSpriteAnim("#naruto-img", "guard-impact", 220);
+    }
     hitPlayer(trapDmg);
     if (isGameOver) {
       if (state.limbo && !state.limbo.temporary) state.discard.push(state.limbo);
@@ -2029,13 +2057,24 @@ function playCard(idx, opts = {}) {
       dmg = Math.max(1, dmg - 2);
     }
     let markConsumed = false;
+    const guardCounter = state.enemy.guardCounter;
     if (state.enemy && state.enemy.marked) {
       dmg = Math.round(dmg * 1.5);
       state.enemy.marked = false;
+      state.enemy.guardCounter = false;
       markConsumed = true;
     }
 
-    if (missChance > 0 && RunRNG.float("combat") < missChance) {
+    const missed = missChance > 0 && RunRNG.float("combat") < missChance;
+    if (!missed && guardCounter && markConsumed) {
+      AudioEngine.duckMusic(250, 0.55);
+      AudioEngine.play("hit", { pitchMult: 0.72 });
+      spawnVFX("taijutsu", "enemy-box");
+      triggerSpriteAnim("#naruto-img", "guard-counter-lunge", 280);
+      spawnFloatingText("enemy-box", gameText("Riposte +50 %"), "heal");
+    }
+
+    if (missed) {
       document.getElementById("log").innerText = "Attaque perdue dans l'épaisse brume de Zabuza !";
       spawnFloatingText("enemy-box", "RATÉ !", "miss");
     } else if (card.aoe && isForestActive && Forest.alive) {
@@ -2073,7 +2112,7 @@ function playCard(idx, opts = {}) {
       if (duoBarrage) {
         Forest.paintBarrage(Forest.target, state.player.clones, hpBefore - state.enemy.hp, shieldBefore - (state.enemy.shield || 0));
       }
-      if (markConsumed) spawnFloatingText("enemy-box", shortRun ? gameText("Riposte +50 %") : "👁️ Marque +50% !", "heal");
+      if (markConsumed && !guardCounter) spawnFloatingText("enemy-box", shortRun ? gameText("Riposte +50 %") : "👁️ Marque +50% !", "heal");
       if (card.spawnSenbonsPerTarget) {
         const senbonBase = CARDS_POOL.find(c => c.id === "tenten_senbons") || { id: "tenten_senbons", name: "Lancer de Senbons", cost: 0, dmg: 4, piercing: true, type: "objet", icon: "📍", desc: "4 dégâts directs perçant le bouclier." };
         const maxHand = (cfg && cfg.maxHandSize) || 10;
@@ -2283,7 +2322,11 @@ function endTurn() {
     document.getElementById("log").innerText = move.message;
   }
 
-  const hits = move.multiHit ? Array(move.multiHit).fill(move.hitDmg) : (move.dmg ? [move.dmg] : []);
+  const tacticalBonus = tacticalDamageBonus(move);
+  const hits = move.multiHit ? Array(move.multiHit).fill(move.hitDmg) : (move.dmg ? [move.dmg + tacticalBonus] : []);
+  if (tacticalBonus > 0) {
+    document.getElementById("log").innerText = gameText(`Contre-attaque tactique · +${tacticalBonus} dégâts`);
+  }
   if (hits.length > 0 && state.enemy) {
     state.enemy.lastAttackDmg = hits.reduce((a, b) => a + b, 0);
   }
@@ -2363,6 +2406,7 @@ function endTurn() {
     state.enemy.turnCount++;
 
     if (typeof SummonAllySystem !== "undefined" && SummonAllySystem.onTurnStart) SummonAllySystem.onTurnStart();
+    if (state.player.stance === "retreat" && retreatEndsNextTurn()) setPlayerStance("neutral");
     drawCards(getTurnDrawCount(false));
     busy = false;
     updateUI();
@@ -2519,7 +2563,7 @@ function formatDynamicCardDesc(card, stats) {
   if (typeof MiniRun !== "undefined" && MiniRun.isChargingGuard(card) && (card.channelBonus || 0) > 0) {
     desc += " " + gameText("Bonus de rétention") + " +" + (2 * card.channelBonus) + ".";
   }
-  if (card.setStance === "retreat" && typeof MiniRun !== "undefined" && MiniRun.active) {
+  if (card.setStance === "retreat" && retreatEndsNextTurn()) {
     desc += " " + gameText("Le Repli prend fin à ton prochain tour.");
   }
   return desc;

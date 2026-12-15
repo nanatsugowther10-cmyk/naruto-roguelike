@@ -843,14 +843,10 @@ const RoguelikeMode = {
     return "uncommon";
   },
 
-  rollCardFromPool(pool, forceArchetype = null) {
-    const candidates = forceArchetype
-      ? pool.filter(c => this.isCardInArchetype(c, forceArchetype))
-      : pool;
-    const activePool = candidates.length > 0 ? candidates : pool;
+  rollCardFromPool(pool) {
     const targetRarity = this.rollRarityByLuck();
-    const rarityMatches = activePool.filter(c => (c.rarity || "uncommon") === targetRarity);
-    const pickPool = rarityMatches.length > 0 ? rarityMatches : activePool;
+    const rarityMatches = pool.filter(c => (c.rarity || "uncommon") === targetRarity);
+    const pickPool = rarityMatches.length > 0 ? rarityMatches : pool;
     const chosen = { ...pickPool[Math.floor(RunRNG.float("rewards") * pickPool.length)] };
 
     const tier = this.getLuckTier();
@@ -864,22 +860,15 @@ const RoguelikeMode = {
     return this.elitesDefeated >= 1 ? 4 : 3;
   },
 
-  detectDeckArchetype() {
-    const counts = { clones: 0, tempo: 0, kyubi: 0 };
-    state.deck.forEach(c => {
-      if (c.clones || c.cloneCost || c.sacrificeAllClones || c.fumaBonus || c.cloneDiscount || c.id === "rendan") counts.clones++;
-      if (c.opening || c.finisher || c.retain || c.scaleCardsPlayed || c.scaleShieldCardsPlayed) counts.tempo++;
-      if (c.selfDmg || c.lowHpDouble || c.lowHpExtraChakra || c.buffWill) counts.kyubi++;
-    });
-    const best = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
-    return best && best[1] > 0 ? best[0] : "tempo";
-  },
-
-  isCardInArchetype(card, archetype) {
-    if (!card) return false;
-    if (archetype === "clones") return !!(card.clones || card.cloneCost || card.sacrificeAllClones || card.fumaBonus || card.cloneDiscount || card.id === "rendan");
-    if (archetype === "kyubi") return !!(card.selfDmg || card.lowHpDouble || card.lowHpExtraChakra || card.buffWill);
-    return !!(card.opening || card.finisher || card.retain || card.scaleCardsPlayed || card.scaleShieldCardsPlayed || card.drawBonus);
+  rollCombatRewards() {
+    let remaining = this.getHeroAllowedRewardPool();
+    const options = [];
+    while (options.length < this.getCardDraftCount() && remaining.length > 0) {
+      const reward = this.rollCardFromPool(remaining);
+      options.push(reward);
+      remaining = remaining.filter(card => card.id !== reward.id);
+    }
+    return options;
   },
 
   pickWeightedNodeType(weightsObj, forbiddenSet = new Set()) {
@@ -1447,6 +1436,7 @@ const RoguelikeMode = {
     this.pausedInMenu = false;
     this.pendingNode = null;
     this.currentNodeId = null;
+    this.lastCombatStage = null;
     this.runSeed = (typeof RunRNG !== "undefined" && RunRNG.init) ? RunRNG.init(this.customSeed || null) : null;
     this.runScore = 0;
     this.elitesDefeated = 0;
@@ -1846,7 +1836,10 @@ const RoguelikeMode = {
     }
 
     const pool = (node.stagePool || [0]).filter(idx => typeof STAGES !== "undefined" && STAGES[idx]);
-    const stageIdx = pool[Math.floor(RunRNG.float("combat") * pool.length)];
+    const candidates = node.type === "combat" && node.row <= 2 && pool.length > 1
+      ? pool.filter(idx => idx !== this.lastCombatStage)
+      : pool;
+    const stageIdx = RunRNG.pick(candidates, "combat");
     this.pendingNode = node;
     storyPhase = "combat";
 
@@ -1868,6 +1861,7 @@ const RoguelikeMode = {
     if (!this.active || !this.pendingNode) return;
     const node = this.pendingNode;
     this.pendingNode = null;
+    this.lastCombatStage = currentStageIndex;
     this.completedIds.add(node.id);
     collectCombatDeck();
     this.evaluateMissionAndBuffsOnCombatEnd();
@@ -3314,6 +3308,7 @@ const RoguelikeMode = {
         floor: this.floor,
         maxFloors: this.maxFloors,
         currentNodeId: this.currentNodeId,
+        lastCombatStage: this.lastCombatStage,
         completedIds: [...this.completedIds],
         rows: this.rows,
         runScore: this.runScore,
@@ -3379,6 +3374,7 @@ const RoguelikeMode = {
     this.floor = Number(saved.floor) || 0;
     this.maxFloors = Number(saved.maxFloors) || 11;
     this.currentNodeId = saved.currentNodeId || null;
+    this.lastCombatStage = saved.lastCombatStage ?? null;
     this.completedIds = new Set(saved.completedIds || []);
     this.rows = saved.rows;
     this.runScore = Number(saved.runScore) || 0;
@@ -3567,43 +3563,28 @@ handleStageVictory = function() {
     const picker = document.getElementById("rewards-picker");
 
     collectCombatDeck();
-    const arch = RoguelikeMode.detectDeckArchetype();
-    const archLabels = { clones: "Clones", tempo: "Tempo", kyubi: "Kyūbi" };
-    const draftCount = RoguelikeMode.getCardDraftCount();
-    const fullPool = RoguelikeMode.getHeroAllowedRewardPool();
+    overlay.classList.add("reward-overlay", "roguelike-reward");
 
     const renderDraftChoices = () => {
-      picker.innerHTML = "";
-      document.getElementById("overlay-title").innerText = `Victoire · ${STAGES[currentStageIndex].name}`;
+      picker.replaceChildren();
+      const options = RoguelikeMode.rollCombatRewards();
+      picker.style.setProperty("--reward-columns", Math.min(4, Math.max(1, options.length)));
+      document.getElementById("overlay-title").innerText = gameText(`Victoire · ${STAGES[currentStageIndex].name}`);
       document.getElementById("overlay-title").style.color = "#f59e0b";
-      document.getElementById("overlay-sub").innerText =
-        `Draft (${archLabels[arch] || "Shinobi"} · Chance ${RoguelikeMode.luck}) : choisis 1 technique parmi ${draftCount} ou passe (+5 PV).`;
-
-      const options = [];
-      const usedIds = new Set();
-      for (let i = 0; i < draftCount; i++) {
-        const card = RoguelikeMode.rollCardFromPool(fullPool, i === 0 ? arch : null);
-        if (!usedIds.has(card.id)) {
-          usedIds.add(card.id);
-          options.push(card);
-        } else {
-          const fallback = fullPool.find(c => !usedIds.has(c.id)) || card;
-          usedIds.add(fallback.id);
-          options.push({ ...fallback });
-        }
-      }
+      document.getElementById("overlay-sub").innerText = gameText("Choisis une technique ou poursuis avec ton deck.");
 
       options.forEach(reward => {
         const rMeta = RARITY_META[reward.rarity || "uncommon"] || RARITY_META.uncommon;
-        const el = document.createElement("div");
-        el.className = `card card-${reward.type}`;
-        el.style.transform = "scale(1.04)";
+        const el = document.createElement("button");
+        el.type = "button";
+        el.className = `card reward-card card-${reward.type}`;
         el.style.borderColor = rMeta.color;
         el.innerHTML = `<div class="card-top"><span class="card-title">${reward.name}</span><span class="card-cost">${reward.cost}</span></div><div class="card-art"><img class="card-img-el" alt="${reward.name}"><span class="card-art-placeholder" style="display:none;">${reward.icon || "🎴"}</span></div><div class="card-desc">${reward.desc}</div><div class="card-footer-info"><span class="card-tag">${reward.type}</span><span class="badge-tag" style="color:${rMeta.color};border-color:${rMeta.color};">${rMeta.label}</span></div>`;
         resolveImgSrc(el.querySelector(".card-img-el"), reward.img, reward.icon);
         el.onclick = () => {
           state.deck.push({ ...reward });
           overlay.style.display = "none";
+          overlay.classList.remove("reward-overlay", "roguelike-reward");
           RoguelikeMode.onNodeCleared();
         };
         picker.appendChild(el);
@@ -3611,7 +3592,7 @@ handleStageVictory = function() {
 
       if (RoguelikeMode.rerollsRemaining > 0) {
         const rerollBtn = document.createElement("button");
-        rerollBtn.className = "menu-btn";
+        rerollBtn.className = "menu-btn reward-skip";
         rerollBtn.style.padding = "10px 18px";
         rerollBtn.style.borderColor = "#38bdf8";
         rerollBtn.textContent = `🎲 Relancer le tirage (${RoguelikeMode.rerollsRemaining})`;
@@ -3623,14 +3604,15 @@ handleStageVictory = function() {
       }
 
       const skipBtn = document.createElement("button");
-      skipBtn.className = "menu-btn";
+      skipBtn.className = "menu-btn reward-skip";
       skipBtn.style.padding = "10px 20px";
-      skipBtn.textContent = "Passer (+5 PV / +15 pts)";
+      skipBtn.textContent = gameText("Passer (+5 PV / +15 pts)");
       skipBtn.onclick = () => {
         state.player.hp = Math.min(state.player.maxHp, state.player.hp + 5);
         RoguelikeMode.runScore += 15;
         if (typeof spawnFloatingText === "function") spawnFloatingText("naruto-box", "+5 PV", "heal");
         overlay.style.display = "none";
+        overlay.classList.remove("reward-overlay", "roguelike-reward");
         RoguelikeMode.onNodeCleared();
       };
       picker.appendChild(skipBtn);

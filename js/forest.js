@@ -212,6 +212,15 @@ const Forest = {
   move(e) {
     const pattern = e.secondPattern && e.hp <= e.maxHp / 2 ? e.secondPattern : e.pattern;
     const move = { ...pattern[this.turns % pattern.length] };
+    if (currentStageIndex === 4 && typeof RoguelikeMode !== "undefined" && RoguelikeMode.active) {
+      if (move.wireTrap) {
+        move.wireTrapSafeCards = 2;
+        move.intent = 'Piège à Fil · 6 bouclier. Dès la 3e carte au prochain tour, 4 dégâts avant son effet.';
+      } else if (this.turns % pattern.length === 2) {
+        move.fullBlockOpening = true;
+        move.intent = 'Embuscade · ' + move.dmg + ' dégâts. Bloque tout pour préparer une riposte.';
+      }
+    }
     if (move.partnerBonus) {
       const coordinated = this.alive().some(ally => ally.name === 'Akamaru');
       move.dmg += coordinated ? move.partnerBonus : 0;
@@ -227,6 +236,7 @@ const Forest = {
     state.player.resonance = 0;
     state.player.chakraSeal = 0;
     state.player.wireTrapDmg = 0;
+    state.player.wireTrapSafeCards = 3;
     state.player.chakraSpentThisTurn = 0;
     document.body.classList.toggle('forest-combat', !!stage.forest);
     if (!stage.forest) { document.getElementById('forest-targets')?.remove(); return; }
@@ -371,7 +381,10 @@ const Forest = {
       const p = document.createElement('p'); p.textContent = `Tenketsu bloqués : −${state.player.chakraSeal} chakra pour ce tour. Le maximum permanent ne change pas.`; root.appendChild(p);
     }
     if (state.player.wireTrapDmg > 0) {
-      const p = document.createElement('p'); p.textContent = `🕸️ Piège à Fil actif : chaque carte jouée au-delà de la 3e ce tour inflige ${state.player.wireTrapDmg} dégâts (${state.player.cardsPlayedThisTurn || 0}/3 cartes sûres).`; root.appendChild(p);
+      const p = document.createElement('p');
+      const remaining = Math.max(0, getWireTrapSafeCards() - state.player.cardsPlayedThisTurn);
+      p.textContent = gameText(`Piège à Fil · ${remaining} carte(s) sûre(s). Puis ${state.player.wireTrapDmg} dégâts avant chaque carte.`);
+      root.appendChild(p);
     }
     const frontIdx = this.getFrontlineIndex();
     const multiAlive = currentStageIndex !== 10 && this.alive().length > 1;
@@ -409,7 +422,7 @@ const Forest = {
       const hpLabel = dead ? 'Hors combat' : stage.training ? 'Entraînement' : stage.survival && !isRL ? 'Survie · 6 tours' : `${e.hp} / ${e.maxHp} PV`;
       const formSuffix = e.secondPattern && e.hp <= e.maxHp / 2 ? (currentStageIndex === 14 ? ' · Shukaku' : ' · Phase 2') : '';
 
-      const exposed = e.marked && typeof MiniRun !== 'undefined' && MiniRun.active && MiniRun.encounter === 2;
+      const exposed = e.marked && (e.guardCounter || (typeof MiniRun !== 'undefined' && MiniRun.active && MiniRun.encounter === 2));
       const pillsHtml = !dead ? `
         <div class="ft-pills-row">
           <span class="ft-pill ${e.shield > 0 ? 'has-shield' : ''}" title="Bouclier ennemi : absorbe les prochains dégâts">🛡️ ${e.shield || 0}</span>
@@ -469,6 +482,7 @@ const Forest = {
           const subTag = move.interrupt ? ` <span class="ft-int-sub">${this.turnDamage}/${move.interrupt}</span>` : '';
           const fullTip = `${rawIntent}${atkBoost > 0 && isAtk ? ` (+${atkBoost}/coup)` : ''}${chargeBonus > 0 && isAtk ? ` (+${chargeBonus} Samehada)` : ''}`;
           intentHtml = `<div class="ft-intent-sts2 ${intentCat}" title="${fullTip}"><img class="intent-ico-img" src="${iconSrc}" alt=""><strong>${shortVal}</strong>${partnerBadge}${subTag}</div>`;
+          if (move.fullBlockOpening || move.wireTrapSafeCards) intentHtml += `<span class="ft-tactical-hint">${gameText(move.fullBlockOpening ? "Blocage total → Riposte +50 %" : "Piège au tour suivant")}</span>`;
         }
       }
 
@@ -551,6 +565,7 @@ const Forest = {
     let draw = typeof getTurnDrawCount === 'function' ? getTurnDrawCount(false) : 4;
     let nextChakraSeal = 0;
     let nextWireTrap = 0;
+    let nextWireTrapSafeCards = 3;
     const spentChakra = state.player.chakraSpentThisTurn || 0;
     for (const e of [...this.alive()]) {
       if (e.hp <= 0) continue;
@@ -575,7 +590,10 @@ const Forest = {
       if (m.distraction) state.discard.push({ id: 'distraction', name: 'Distraction', cost: 1, isCurse: true, temporary: true, type: 'curse', img: 'card_distraction.jpg', icon: '🔔', desc: 'Coûte 1 chakra. Disparaît lorsque jouée ; retirée après le combat.' });
       if (m.resonance) state.player.resonance = 4;
       if (m.constrict) draw = Math.max(1, draw - 1);
-      if (m.wireTrap) nextWireTrap = Math.max(nextWireTrap, m.wireTrap);
+      if (m.wireTrap) {
+        nextWireTrap = Math.max(nextWireTrap, m.wireTrap);
+        nextWireTrapSafeCards = Math.min(nextWireTrapSafeCards, m.wireTrapSafeCards ?? 3);
+      }
       if (m.clearClones && state.player.clones) {
         state.player.clones = 0;
         triggerRelicHook("onCloneLost", state);
@@ -597,10 +615,18 @@ const Forest = {
         }
         if (hits.length) e.lastAttackDmg = hits.reduce((a, b) => a + b, 0);
         const shieldBefore = state.player.shield;
+        const hpBefore = state.player.hp;
         for (const damage of hits) { hitPlayer(damage, { fromEnemy: true, attacker: e }); if (isGameOver) break; }
         if (m.guardOpening && !isGameOver && shieldBefore - state.player.shield >= MiniRun.guardThreshold) {
           e.marked = true;
           MiniRun.showOpening();
+        }
+        if (m.fullBlockOpening && !isGameOver && e.hp > 0 &&
+            state.player.hp === hpBefore && state.player.shield < shieldBefore) {
+          e.marked = true;
+          e.guardCounter = true;
+          AudioEngine.duckMusic(210, 0.64);
+          spawnFloatingText('enemy-box', gameText('Ouverture · prochaine frappe +50 %'), 'heal');
         }
       }
       // Montée en Force périodique (Orochimaru : +1 Force tous les 2 tours ; autres : strengthPerTurn)
@@ -637,11 +663,12 @@ const Forest = {
     state.player.nextTurnChakraBonus = 0;
     state.player.cardsPlayedThisTurn = 0; state.player.nextAttackFree = false;
     state.player.chakraSpentThisTurn = 0; state.player.zeroCostPlayedThisTurn = 0; state.player.wireTrapDmg = nextWireTrap;
+    state.player.wireTrapSafeCards = nextWireTrapSafeCards;
     state.player.lastCardTypeThisTurn = null; state.player.chainReturnUsedThisTurn = false;
     state.player.sacrificeMode = false;
     this.enemies.forEach(e => { e.weakened = 0; e.rage = 0; e._zeroCostGainedThisTurn = 0; });
     if (typeof SummonAllySystem !== "undefined" && SummonAllySystem.onTurnStart) SummonAllySystem.onTurnStart();
-    if (typeof MiniRun !== 'undefined' && MiniRun.active && state.player.stance === 'retreat') {
+    if (state.player.stance === 'retreat' && retreatEndsNextTurn()) {
       setPlayerStance('neutral');
     }
     this.ensureTarget(); renderClones(); drawCards(draw); busy = false; updateUI();

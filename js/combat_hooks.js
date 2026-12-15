@@ -94,54 +94,14 @@ if (_corePlayCard) {
   };
 }
 
-// Synchronisation unique sur endTurn (tactique d'abord, puis fin de tour moteur, puis reset des compteurs de tour)
+// Laisse le moteur résoudre la fin de tour avant de réinitialiser les effets annexes.
 const _coreEndTurn = typeof endTurn === "function" ? endTurn : null;
 if (_coreEndTurn) {
   endTurn = function() {
     if (storyPhase !== "combat" || window.__VIEWPORT_PAUSED__) return;
-    if (typeof isGameOver !== "undefined" && isGameOver) {
-      _coreEndTurn();
-      return;
-    }
-    if (typeof busy !== "undefined" && busy) {
-      _coreEndTurn();
-      return;
-    }
+    if (isGameOver || busy) return;
 
-    const isForestActive = typeof Forest !== "undefined" && Forest.active && Forest.active();
-    const stage = typeof STAGES !== "undefined" ? STAGES[currentStageIndex] : null;
-    const activePattern = (stage && stage.hasPhase2 && state.enemy && state.enemy.inPhase2) ? (state.enemy.phase2Pattern || stage.phase2Pattern) : (state.enemy?.pattern || stage?.pattern);
-    const move = activePattern && state.enemy && state.enemy.turnCount ? activePattern[(state.enemy.turnCount - 1) % activePattern.length] : null;
-
-    let extraTacticalDmg = 0;
-    let tacticalReason = "";
-    if (!isForestActive && state.enemy && state.enemy.hp > 0 && move) {
-      if (move.noCloneBonus && state.player.clones === 0) {
-        extraTacticalDmg += move.noCloneBonus;
-        tacticalReason = ` (+${move.noCloneBonus} sans clone)`;
-      }
-      if (move.busyTurnBonus && state.player.cardsPlayedThisTurn >= 3) {
-        extraTacticalDmg += move.busyTurnBonus;
-        tacticalReason = ` (+${move.busyTurnBonus} pour ≥3 cartes jouées)`;
-      }
-    }
-
-    if (extraTacticalDmg > 0 && move) {
-      const origDmg = move.dmg || 0;
-      const origIntent = move.intent;
-      move.dmg = origDmg + extraTacticalDmg;
-      move.intent = `${origIntent}${tacticalReason}`;
-      const logEl = document.getElementById("log");
-      if (logEl) {
-        logEl.innerText = `⚠️ Contre-attaque tactique : ${stage.name}${tacticalReason} !`;
-      }
-      _coreEndTurn();
-      move.dmg = origDmg;
-      move.intent = origIntent;
-    } else {
-      _coreEndTurn();
-    }
-
+    _coreEndTurn();
     if (typeof FunEngine !== "undefined" && FunEngine.onTurnReset) FunEngine.onTurnReset();
     if (typeof JutsuFlow !== "undefined" && JutsuFlow.resetTurn) JutsuFlow.resetTurn();
     CombatHooks.emitEndTurn({ stageIndex: currentStageIndex });

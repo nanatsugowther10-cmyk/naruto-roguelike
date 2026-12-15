@@ -483,3 +483,39 @@ body.bg-exam.duo-arena {
   25% { translate: calc(-22px * var(--u)) 0; opacity: .14; }
   60% { translate: calc(-12px * var(--u)) 0; }
 }
+
+#overlay.roguelike-reward #rewards-picker {
+  grid-template-columns: repeat(var(--reward-columns, 3), minmax(0, 220px));
+}
+
+.ft-tactical-hint {
+  align-self: flex-start;
+  padding: .2em .5em;
+  border-radius: 4px;
+  background: #281e18;
+  color: #ffe0aa;
+  font-size: .75em;
+}
+
+@media (max-width: 700px) {
+  #overlay.roguelike-reward #rewards-picker {
+    grid-template-columns: repeat(2, minmax(0, 220px));
+  }
+}
+
+@media (max-width: 460px) {
+  #overlay.roguelike-reward #rewards-picker {
+    grid-template-columns: minmax(0, 280px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.reduce-motion) #naruto-img.guard-counter-lunge {
+    animation: shinobi-counter-lunge 280ms ease-out !important;
+  }
+}
+
+@keyframes shinobi-counter-lunge {
+  18% { translate: calc(-10px * var(--u)) 0; }
+  46% { translate: calc(44px * var(--u)) 0; }
+}

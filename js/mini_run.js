@@ -148,16 +148,8 @@ const MiniRun = {
     const enemy = state.enemy;
     if (player.sacrificeMode) return '';
     if (getEffectiveCost(card) > player.chakra) return '';
-    const trap = getWireTrapDamage();
-    if (trap) {
-      const hp = Math.max(0, trap - player.shield);
-      const block = Math.min(trap, player.shield);
-      const costs = [];
-      if (hp > 0) costs.push('−' + hp + ' ' + gameText('PV'));
-      if (block > 0) costs.push('−' + block + ' ' + gameText('Bouclier'));
-      if (hp >= player.hp) costs.push(gameText('Coup fatal pour Naruto'));
-      return gameText('Piège à Fil') + ' · ' + costs.join(' / ');
-    }
+    const trap = getWireTrapWarning(card);
+    if (trap) return trap;
     const move = Forest.move(enemy);
     if (damage > 0 && damage - (card.piercing ? 0 : enemy.shield || 0) < enemy.hp && move.interrupt && Forest.turnDamage < move.interrupt &&
         Forest.turnDamage + damage >= move.interrupt && !(enemy.decoys > 0)) {
