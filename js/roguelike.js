@@ -700,6 +700,49 @@ const ROGUELIKE_EXCLUSIVE_EVENTS = [
   }
 ];
 
+const BOSS_RELICS_POOL = [
+  {
+    id: "boss_heart_hokage",
+    icon: "🔥",
+    name: "Cœur du Premier Hokage",
+    desc: "+1 Chakra Max permanent & +1 emplacement de Relique.",
+    apply(rl) {
+      state.player.maxChakra += 1;
+      state.player.chakra = state.player.maxChakra;
+      rl.maxRelicSlots += 1;
+    }
+  },
+  {
+    id: "boss_scroll_sannin",
+    icon: "📜",
+    name: "Parchemin des Trois Sannin",
+    desc: "+10 PV Max (+10 PV), +15 Chance & +2 Relances de récompense.",
+    apply(rl) {
+      state.player.maxHp += 10;
+      state.player.hp = Math.min(state.player.maxHp, state.player.hp + 10);
+      rl.addLuck(15);
+      rl.rerollsRemaining += 2;
+    }
+  },
+  {
+    id: "boss_seal_minato",
+    icon: "⚡",
+    name: "Sceau du Quatrième Hokage",
+    desc: "Améliore gratuitement 2 cartes (+) de ton deck, +50 Ryō & +20 PV.",
+    apply(rl) {
+      const upgradable = state.deck.filter(c => c && !c.upgraded && !c.isCurse);
+      for (let i = 0; i < 2 && upgradable.length > 0; i++) {
+        const pick = RunRNG.pick(upgradable, "rewards") || upgradable[0];
+        if (typeof upgradeCard === "function") upgradeCard(pick);
+        const idx = upgradable.indexOf(pick);
+        if (idx >= 0) upgradable.splice(idx, 1);
+      }
+      rl.addRyo(50);
+      state.player.hp = Math.min(state.player.maxHp, state.player.hp + 20);
+    }
+  }
+];
+
 const RoguelikeMode = {
   SAVE_RUN_KEY: "naruto_roguelike_active_run_v1",
   HISTORY_KEY: "naruto_roguelike_run_history_v1",
@@ -713,6 +756,8 @@ const RoguelikeMode = {
   runStats: null,
   combatDmgTaken: 0,
   act: 1,
+  maxActs: 2,
+  bossRelicIds: [],
   floor: 0,
   maxFloors: 11,
   rows: [],
@@ -885,22 +930,25 @@ const RoguelikeMode = {
   },
 
   buildStageNodeProps(type, rowIdx) {
+    const isAct2 = this.act >= 2;
     if (type === "combat") {
-      const earlyPool = [0, 1, 4, 5];
-      const midPool = [1, 4, 5, 6, 10];
+      const earlyPool = isAct2 ? [5, 6, 10] : [0, 1, 4, 5];
+      const midPool = isAct2 ? [6, 10, 11, 15] : [1, 4, 5, 6];
       const pool = rowIdx <= 2 ? earlyPool : midPool;
-      const bgs = ["bg-port", "bg-forest", "bg-bridge"];
+      const bgs = isAct2 ? ["bg-exam", "bg-valley", "bg-ruins"] : ["bg-port", "bg-forest", "bg-bridge"];
       const mutator = (rowIdx >= 1 && typeof ROOM_MUTATORS !== "undefined" && RunRNG.float("map") < 0.6)
         ? ROOM_MUTATORS[Math.floor(RunRNG.float("map") * ROOM_MUTATORS.length)]
         : null;
       return { stagePool: pool, bg: bgs[Math.floor(RunRNG.float("map") * bgs.length)], mutatorId: mutator ? mutator.id : null };
     }
     if (type === "elite") {
-      const pool = rowIdx <= 3 ? [2, 7, 8] : [10, 11, 15, 16, 17];
+      const pool = isAct2 ? [11, 15, 16, 17] : [2, 7, 8, 10];
       return { stagePool: pool, bg: "bg-elite-arena" };
     }
     if (type === "boss") {
-      return { stagePool: [3, 9, 14, 18], bg: "bg-boss-valley" };
+      return isAct2
+        ? { stagePool: [14, 18], bg: "bg-boss-valley" }
+        : { stagePool: [3, 9], bg: "bg-boss-bridge" };
     }
     if (type === "merchant") return { bg: "bg-exam" };
     if (type === "rest") return { bg: "bg-camp" };
@@ -998,15 +1046,16 @@ const RoguelikeMode = {
           }
         } else {
           // Rangées 2 à 5 : cœur procédural diversifié
+          const isAct2 = this.act >= 2;
           const weights = {
-            combat: 32,
-            mission: 14,
-            fuinjutsu: 13,
-            fuja_hoin: 11,
-            fusion: 12,
-            abyss: 12,
-            event: 12,
-            elite: r >= 2 ? 14 : 0,
+            combat: 34,
+            mission: isAct2 ? 10 : 16,
+            fuinjutsu: 14,
+            fuja_hoin: isAct2 ? 12 : 8,
+            fusion: isAct2 ? 14 : 0,
+            abyss: isAct2 ? 14 : 0,
+            event: isAct2 ? 10 : 16,
+            elite: r >= 2 ? 15 : 0,
             merchant: r >= 3 ? 14 : 0,
             rest: r >= 3 ? 13 : 0
           };
@@ -1434,6 +1483,8 @@ const RoguelikeMode = {
     if (typeof EventEngine !== "undefined" && EventEngine.reset) EventEngine.reset();
 
     this.active = true;
+    this.act = 1;
+    this.bossRelicIds = [];
     this.pausedInMenu = false;
     this.pendingNode = null;
     this.currentNodeId = null;
@@ -1674,8 +1725,9 @@ const RoguelikeMode = {
     document.getElementById("rl-map-title").innerText =
       `Rang ${rankObj.title} · PV ${state.player.hp}/${state.player.maxHp} · 💰 ${this.ryo} Ryō · 🍀 ${this.luck} (${luckTier.label})`;
     const seedTag = this.runSeed ? ` · Seed : ${this.runSeed}` : "";
+    const actLabel = this.act >= 2 ? "Acte 2/2 · Examen & Vallée" : "Acte 1/2 · Vagues & Forêt";
     document.getElementById("rl-map-sub").innerText =
-      `Étage ${this.floor}/${this.maxFloors} · Élites : ${this.elitesDefeated}/3 · Reliques : ${this.ownedRelicIds.size}/${this.maxRelicSlots} · Relances : ${this.rerollsRemaining}${seedTag}`;
+      `${actLabel} · Étage ${this.floor}/${this.maxFloors} · Élites : ${this.elitesDefeated} · Reliques : ${this.ownedRelicIds.size}/${this.maxRelicSlots} · Relances : ${this.rerollsRemaining}${seedTag}`;
 
     [...this.rows].reverse().forEach(rowNodes => {
       const rowEl = document.createElement("div");
@@ -1939,6 +1991,10 @@ const RoguelikeMode = {
 
     const lastRowIdx = Array.isArray(this.rows) && this.rows.length > 0 ? this.rows.length - 1 : 7;
     if (node.type === "boss" && node.row === lastRowIdx) {
+      if (this.act < this.maxActs) {
+        this.openBossRelicModal();
+        return;
+      }
       this.showRunSummary(true);
       return;
     }
@@ -3051,6 +3107,59 @@ const RoguelikeMode = {
     });
   },
 
+  openBossRelicModal() {
+    storyPhase = "boss_relic";
+    let modal = document.getElementById("roguelike-event-special-modal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "roguelike-event-special-modal";
+      modal.style.cssText = "position:fixed;inset:0;z-index:215;display:flex;align-items:center;justify-content:center;background:rgba(4,7,14,0.92);padding:16px;overflow-y:auto;";
+      document.body.appendChild(modal);
+    }
+
+    const healAmt = Math.min(25, state.player.maxHp - state.player.hp);
+    if (healAmt > 0) state.player.hp += healAmt;
+
+    modal.innerHTML = `<div class="modal-box roguelike-map-box" style="max-width:780px;width:100%;border-color:#f59e0b;">
+      <div class="event-badge">Acte 1 Terminé · Coffre de Relique de Boss</div>
+      <h2>🏆 Victoire sur le Boss de l'Acte 1 !</h2>
+      <p style="color:#cbd5e1;line-height:1.5;">
+        Tu récupères <strong>+${healAmt} PV</strong> avant d'entrer dans l'<strong>Acte 2 (Examen Chūnin &amp; Vallée de la Fin)</strong>.<br>
+        Choisis <strong>1 Relique de Boss</strong> pour transformer ton deck :
+      </p>
+      <div class="rl-setup-grid" id="rl-boss-relic-choices" style="grid-template-columns:1fr;gap:10px;margin:14px 0;"></div>
+    </div>`;
+
+    const box = modal.querySelector("#rl-boss-relic-choices");
+    BOSS_RELICS_POOL.forEach(br => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "rl-choice-card";
+      btn.innerHTML = `<span class="rl-choice-title">${br.icon} ${br.name}</span><span class="rl-choice-desc">${br.desc}</span>`;
+      btn.onclick = () => {
+        if (!Array.isArray(this.bossRelicIds)) this.bossRelicIds = [];
+        this.bossRelicIds.push(br.id);
+        if (br.apply) br.apply(this);
+        if (typeof AudioEngine !== "undefined" && AudioEngine.play) AudioEngine.play("break");
+        modal.style.display = "none";
+        this.advanceToAct2();
+      };
+      box.appendChild(btn);
+    });
+
+    modal.style.display = "flex";
+  },
+
+  advanceToAct2() {
+    this.act = 2;
+    this.floor = 0;
+    this.currentNodeId = null;
+    this.lastCombatStage = null;
+    this.generateMap();
+    this.saveRunState();
+    this.openMapModal();
+  },
+
   showRunSummary(victory) {
     storyPhase = "run_summary";
     this.active = false;
@@ -3343,6 +3452,8 @@ const RoguelikeMode = {
         selectedRank: this.selectedRank,
         selectedModifierId: this.selectedModifierId,
         selectedStarterRelicId: this.selectedStarterRelicId,
+        act: this.act || 1,
+        bossRelicIds: Array.isArray(this.bossRelicIds) ? [...this.bossRelicIds] : [],
         floor: this.floor,
         maxFloors: this.maxFloors,
         currentNodeId: this.currentNodeId,
@@ -3409,6 +3520,8 @@ const RoguelikeMode = {
     this.selectedRank = Number(saved.selectedRank) || 0;
     this.selectedModifierId = saved.selectedModifierId || "standard";
     this.selectedStarterRelicId = saved.selectedStarterRelicId || "bandeau";
+    this.act = Number(saved.act) || 1;
+    this.bossRelicIds = Array.isArray(saved.bossRelicIds) ? [...saved.bossRelicIds] : [];
     this.floor = Number(saved.floor) || 0;
     this.maxFloors = Number(saved.maxFloors) || 11;
     this.currentNodeId = saved.currentNodeId || null;

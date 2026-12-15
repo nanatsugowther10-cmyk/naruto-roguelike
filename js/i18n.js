@@ -900,7 +900,17 @@ const ShinobiI18N = {
     "Équipe de la Pluie": "Rain Squad",
     "Kiba et Akamaru": "Kiba & Akamaru",
     "Sasuke Uchiwa (Vallée de la Fin)": "Sasuke Uchiha (Valley of the End)",
-    "Itachi Uchiwa": "Itachi Uchiha"
+    "Itachi Uchiwa": "Itachi Uchiha",
+    "Acte 1 Terminé · Coffre de Relique de Boss": "Act 1 Cleared · Boss Relic Chest",
+    "🏆 Victoire sur le Boss de l'Acte 1 !": "🏆 Act 1 Boss Defeated!",
+    "🔥 Cœur du Premier Hokage": "🔥 Heart of the First Hokage",
+    "+1 Chakra Max permanent & +1 emplacement de Relique.": "+1 permanent Max Chakra & +1 Relic slot.",
+    "📜 Parchemin des Trois Sannin": "📜 Scroll of the Three Sannin",
+    "+10 PV Max (+10 PV), +15 Chance & +2 Relances de récompense.": "+10 Max HP (+10 HP), +15 Luck & +2 Reward Rerolls.",
+    "⚡ Sceau du Quatrième Hokage": "⚡ Seal of the Fourth Hokage",
+    "Améliore gratuitement 2 cartes (+) de ton deck, +50 Ryō & +20 PV.": "Upgrade 2 cards (+) in your deck for free, +50 Ryō & +20 HP.",
+    "Acte 1/2 · Vagues & Forêt": "Act 1/2 · Waves & Forest",
+    "Acte 2/2 · Examen & Vallée": "Act 2/2 · Exams & Valley",
   },
 
   // 11. Ordered Regex Patterns (STRICTLY VALID PAIRS — NO SPARSE HOLES!)
