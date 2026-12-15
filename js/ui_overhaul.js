@@ -549,6 +549,7 @@ try {
       const prev = computeCardPreviewStats(card);
       const isMini = typeof MiniRun !== "undefined" && MiniRun.active;
       const isScout = typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && currentStageIndex === 4;
+      const isSerpentRL = typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && currentStageIndex === 5 && typeof Forest !== "undefined" && Forest.move && Forest.move(state.enemy)?.constrict;
       const playable = !state.player.sacrificeMode && prev.effectiveCost <= state.player.chakra &&
         (card.cloneCost || 0) <= state.player.clones && (!card.sacrificeAllClones || state.player.clones > 0);
       const fatalTrap = playable && getWireTrapDamage() >= state.player.shield + state.player.hp;
@@ -558,8 +559,13 @@ try {
         totalDmg *= hits;
       }
       const counterWarning = playable ? watchfulCounterWarning() : "";
-      if (playable && (isMini || isScout || counterWarning)) {
-        const warning = isMini ? MiniRun.cardWarning(card, prev) : counterWarning || getWireTrapWarning(card);
+      if (playable && (isMini || isScout || isSerpentRL || counterWarning)) {
+        const serpentWarn = isSerpentRL && prev.effectiveShield > 0
+          ? ((state.player.shield + prev.effectiveShield >= (Forest.move(state.enemy)?.dmg || 6))
+            ? gameText("Constriction évitée (pioche préservée)")
+            : gameText("Bloque 6 pour éviter −1 pioche"))
+          : "";
+        const warning = isMini ? MiniRun.cardWarning(card, prev) : counterWarning || getWireTrapWarning(card) || serpentWarn;
         if (totalDmg > 0 || warning) {
           const preview = document.createElement("div");
           preview.id = "mini-card-preview";

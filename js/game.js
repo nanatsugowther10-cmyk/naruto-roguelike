@@ -1704,13 +1704,17 @@ function playCard(idx, opts = {}) {
   const shortRun = typeof MiniRun !== "undefined" && MiniRun.active;
   const interruptThreshold = shortRun ? Forest.move(state.enemy).interrupt : 0;
   const challengeWasOpen = interruptThreshold && Forest.turnDamage < interruptThreshold;
-  const duoBarrage = card.id === "rendan" && state.player.clones > 0 && isForestActive && Forest.inDuoArena();
+  const duoBarrage = card.id === "rendan" && state.player.clones > 0;
 
   // Zone Limbo (anti-auto-repioche & conservation stricte des cartes pendant la résolution)
   const playedCard = isEcho ? card : state.hand.splice(idx, 1)[0];
   if (!isEcho) {
     state.limbo = playedCard;
+    ensureCardInstanceId(playedCard);
     state._lastPlayedCard = playedCard;
+    if (typeof RoguelikeMode !== "undefined" && RoguelikeMode.active && RoguelikeMode.recordDraftTelemetry) {
+      RoguelikeMode.recordDraftTelemetry("played", playedCard.id);
+    }
     delete playedCard.retainedDiscount;
     state.player.chakra -= effectiveCost;
     state.player.chakraSpentThisTurn = (state.player.chakraSpentThisTurn || 0) + effectiveCost;
@@ -2436,11 +2440,30 @@ function getOwnedRelicsList() {
   return activeRelic ? [activeRelic] : [];
 }
 
+let _cardInstanceSeq = 1;
+function ensureCardInstanceId(card) {
+  if (card && !card.instanceId) {
+    card.instanceId = `c_${_cardInstanceSeq++}`;
+  }
+  return card;
+}
+
+const MAX_TRIGGER_DEPTH = 32;
+let _triggerDepth = 0;
 function triggerRelicHook(hookName, arg1, arg2) {
-  for (const relic of getOwnedRelicsList()) {
-    if (relic && typeof relic[hookName] === "function") {
-      relic[hookName](arg1, arg2);
+  if (_triggerDepth >= MAX_TRIGGER_DEPTH) {
+    console.warn("MAX_TRIGGER_DEPTH reached on hook:", hookName);
+    return;
+  }
+  _triggerDepth++;
+  try {
+    for (const relic of getOwnedRelicsList()) {
+      if (relic && typeof relic[hookName] === "function") {
+        relic[hookName](arg1, arg2);
+      }
     }
+  } finally {
+    _triggerDepth--;
   }
 }
 

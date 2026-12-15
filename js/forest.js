@@ -173,7 +173,9 @@ const Forest = {
   },
   paintBarrage(targetIndex, cloneCount, damage, blocked) {
     const arena = document.getElementById('combat-zone');
-    const target = document.querySelector('.duo-arena .forest-target[data-duo-index="' + targetIndex + '"] .enemy-portrait');
+    const target = document.querySelector('.duo-arena .forest-target[data-duo-index="' + targetIndex + '"] .enemy-portrait')
+      || document.querySelector('#forest-targets .forest-target[aria-pressed="true"] .enemy-portrait')
+      || document.getElementById('enemy-img');
     const hero = document.getElementById('naruto-img');
     if (!arena || !target || !hero) return;
     arena.querySelector('.duo-barrage')?.remove();
@@ -589,7 +591,7 @@ const Forest = {
       if (m.decoys) this.alive().forEach(a => { a.decoys = m.decoys; });
       if (m.distraction) state.discard.push({ id: 'distraction', name: 'Distraction', cost: 1, isCurse: true, temporary: true, type: 'curse', img: 'card_distraction.jpg', icon: '🔔', desc: 'Coûte 1 chakra. Disparaît lorsque jouée ; retirée après le combat.' });
       if (m.resonance) state.player.resonance = 4;
-      if (m.constrict) draw = Math.max(1, draw - 1);
+      if (m.constrict && !(typeof RoguelikeMode !== 'undefined' && RoguelikeMode.active)) draw = Math.max(1, draw - 1);
       if (m.wireTrap) {
         nextWireTrap = Math.max(nextWireTrap, m.wireTrap);
         nextWireTrapSafeCards = Math.min(nextWireTrapSafeCards, m.wireTrapSafeCards ?? 3);
@@ -617,6 +619,13 @@ const Forest = {
         const shieldBefore = state.player.shield;
         const hpBefore = state.player.hp;
         for (const damage of hits) { hitPlayer(damage, { fromEnemy: true, attacker: e }); if (isGameOver) break; }
+        if (m.constrict && typeof RoguelikeMode !== 'undefined' && RoguelikeMode.active && !isGameOver) {
+          if (state.player.hp < hpBefore) {
+            draw = Math.max(1, draw - 1);
+          } else {
+            spawnFloatingText('naruto-box', gameText('Constriction évitée !'), 'shield');
+          }
+        }
         if (m.guardOpening && !isGameOver && shieldBefore - state.player.shield >= MiniRun.guardThreshold) {
           e.marked = true;
           MiniRun.showOpening();

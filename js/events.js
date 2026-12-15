@@ -26,7 +26,7 @@ const STORY_EVENTS_POOL = [
         apply() {
           const upgradable = state.deck.filter(c => !c.upgraded && ["poing", "kawarimi", "kage_bunshin"].includes(c.id));
           if (upgradable.length > 0) {
-            const pick = upgradable[Math.floor(Math.random() * upgradable.length)];
+            const pick = (typeof RunRNG !== "undefined" && RunRNG.pick) ? RunRNG.pick(upgradable, "events") : upgradable[Math.floor(Math.random() * upgradable.length)];
             upgradeCard(pick);
             AudioEngine.play("block");
             spawnFloatingText("naruto-box", `${pick.name} !`, "shield");

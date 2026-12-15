@@ -704,6 +704,7 @@ const RoguelikeMode = {
   SAVE_RUN_KEY: "naruto_roguelike_active_run_v1",
   HISTORY_KEY: "naruto_roguelike_run_history_v1",
   DAILY_KEY: "naruto_roguelike_daily_best_v1",
+  TELEMETRY_KEY: "naruto_draft_telemetry_v1",
   active: false,
   pausedInMenu: false,
   isDailyRun: false,
@@ -3222,6 +3223,43 @@ const RoguelikeMode = {
     }
   },
 
+  recordDraftTelemetry(bucket, cardId) {
+    if (!cardId || !["offered", "picked", "played"].includes(bucket)) return;
+    try {
+      const raw = localStorage.getItem(this.TELEMETRY_KEY);
+      const data = raw ? JSON.parse(raw) : { offered: {}, picked: {}, played: {} };
+      if (!data[bucket]) data[bucket] = {};
+      data[bucket][cardId] = (data[bucket][cardId] || 0) + 1;
+      localStorage.setItem(this.TELEMETRY_KEY, JSON.stringify(data));
+    } catch (_) {}
+  },
+
+  getDraftTelemetryReport() {
+    try {
+      const raw = localStorage.getItem(this.TELEMETRY_KEY);
+      const data = raw ? JSON.parse(raw) : { offered: {}, picked: {}, played: {} };
+      const allIds = new Set([
+        ...Object.keys(data.offered || {}),
+        ...Object.keys(data.picked || {}),
+        ...Object.keys(data.played || {})
+      ]);
+      return [...allIds].map(id => {
+        const offered = (data.offered && data.offered[id]) || 0;
+        const picked = (data.picked && data.picked[id]) || 0;
+        const played = (data.played && data.played[id]) || 0;
+        return {
+          id,
+          offered,
+          picked,
+          played,
+          pickRatePct: offered > 0 ? Math.round((picked / offered) * 100) : 0
+        };
+      }).sort((a, b) => b.picked - a.picked || b.played - a.played);
+    } catch (_) {
+      return [];
+    }
+  },
+
   recordDamageDealt(amt, cardName) {
     if (!this.runStats) this.runStats = { totalDmgDealt: 0, totalDmgTaken: 0, biggestHit: 0, cardDamageMap: {} };
     this.runStats.totalDmgDealt += amt;
@@ -3568,6 +3606,7 @@ handleStageVictory = function() {
     const renderDraftChoices = () => {
       picker.replaceChildren();
       const options = RoguelikeMode.rollCombatRewards();
+      options.forEach(r => RoguelikeMode.recordDraftTelemetry("offered", r.id));
       picker.style.setProperty("--reward-columns", Math.min(4, Math.max(1, options.length)));
       document.getElementById("overlay-title").innerText = gameText(`Victoire · ${STAGES[currentStageIndex].name}`);
       document.getElementById("overlay-title").style.color = "#f59e0b";
@@ -3582,7 +3621,9 @@ handleStageVictory = function() {
         el.innerHTML = `<div class="card-top"><span class="card-title">${reward.name}</span><span class="card-cost">${reward.cost}</span></div><div class="card-art"><img class="card-img-el" alt="${reward.name}"><span class="card-art-placeholder" style="display:none;">${reward.icon || "🎴"}</span></div><div class="card-desc">${reward.desc}</div><div class="card-footer-info"><span class="card-tag">${reward.type}</span><span class="badge-tag" style="color:${rMeta.color};border-color:${rMeta.color};">${rMeta.label}</span></div>`;
         resolveImgSrc(el.querySelector(".card-img-el"), reward.img, reward.icon);
         el.onclick = () => {
-          state.deck.push({ ...reward });
+          RoguelikeMode.recordDraftTelemetry("picked", reward.id);
+          const addedCard = typeof ensureCardInstanceId === "function" ? ensureCardInstanceId({ ...reward }) : { ...reward };
+          state.deck.push(addedCard);
           overlay.style.display = "none";
           overlay.classList.remove("reward-overlay", "roguelike-reward");
           RoguelikeMode.onNodeCleared();
@@ -3674,3 +3715,5 @@ checkPlayerDeath = function() {
   }
   return _baseCheckPlayerDeathForRL();
 };
+
+if (typeof window !== "undefined") window.getDraftTelemetryReport = () => RoguelikeMode.getDraftTelemetryReport();
