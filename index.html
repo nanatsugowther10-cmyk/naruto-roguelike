@@ -3,9 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Naruto · Shinobi Chronicles</title>
+  <title>Naruto · Shinobi Deckbuilder</title>
+  <meta name="description" content="2D Naruto Roguelike Deckbuilder — 2 Acts, 4 playable Shinobi, Fūinjutsu Seals, Jutsu Fusion, and Boss Relics.">
+  <meta name="theme-color" content="#0b0908">
+  <meta property="og:title" content="Naruto · Shinobi Deckbuilder">
+  <meta property="og:description" content="Tactical 2D Shinobi Roguelike Deckbuilder playable directly in your browser.">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230b0908'/%3E%3Cpath d='M32 6l7 19 19 7-19 7-7 19-7-19-19-7 19-7z' fill='%23c89b4b' stroke='%23ecd08c' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23b83227' stroke='%230b0908' stroke-width='2'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="ui-overhaul.css?v=0e06e2e2a6">
+  <link rel="stylesheet" href="ui-overhaul.css?v=00ccfa9eda">
   <link rel="stylesheet" href="duo-arena.css?v=da0a336254">
 </head>
 <body class="bg-port">
@@ -325,7 +331,7 @@
   </div>
 
   <script src="js/cards.js?v=442677de6b"></script>
-  <script src="js/game.js?v=6074ee9116"></script>
+  <script src="js/game.js?v=6db1832112"></script>
   <script src="js/tutorial.js"></script>
   <script src="js/forest.js?v=914f289174"></script>
   <script src="js/progression.js?v=1111943abd"></script>
@@ -337,7 +343,7 @@
   <!-- BANDEAU VIDÉO D'INVOCATION / SOUTIEN TACTIQUE -->
   <div id="summon-video-banner" style="display: none;" role="dialog" aria-label="Animation d'Invocation">
     <div class="summon-banner-frame">
-      <video id="summon-banner-video" playsinline muted></video>
+      <video id="summon-banner-video" playsinline muted preload="none"></video>
       <div id="summon-banner-placeholder" class="summon-banner-placeholder">
         <div class="summon-ph-badge">🎬 BANDEAU VIDÉO · PLACEHOLDER</div>
         <div class="summon-ph-main">

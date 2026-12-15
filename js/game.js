@@ -133,6 +133,7 @@ function preloadAllAssets() {
     "assets/backgrounds/bg_exam.jpg", "assets/backgrounds/bg_crimson_dusk.jpg",
     "assets/backgrounds/bg_valley.jpg", "assets/backgrounds/bg_camp.jpg",
     "assets/backgrounds/bg_ruins.jpg", "assets/backgrounds/bg_cavern.jpg",
+    "assets/backgrounds/bg_elite_arena.webp", "assets/backgrounds/bg_boss_bridge.webp", "assets/backgrounds/bg_boss_valley.webp",
     ...CARDS_POOL.map(card => card.img),
     ...(typeof RELICS_POOL !== "undefined" ? RELICS_POOL.map(r => r.img).filter(Boolean) : []),
     "assets/map/node_combat.png", "assets/map/node_elite.png", "assets/map/node_merchant.png",

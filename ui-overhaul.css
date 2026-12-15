@@ -1157,15 +1157,15 @@ body.bg-boss-bridge {
 }
 
 body.bg-elite-arena {
-  background-image: linear-gradient(rgba(16, 14, 24, 0.44), rgba(7, 9, 16, 0.68)), url("assets/backgrounds/bg_elite_arena.jpg");
+  background-image: linear-gradient(rgba(16, 14, 24, 0.44), rgba(7, 9, 16, 0.68)), url("assets/backgrounds/bg_elite_arena.webp");
 }
 
 body.bg-boss-valley {
-  background-image: linear-gradient(rgba(10, 14, 26, 0.42), rgba(5, 8, 16, 0.68)), url("assets/backgrounds/bg_boss_valley.jpg");
+  background-image: linear-gradient(rgba(10, 14, 26, 0.42), rgba(5, 8, 16, 0.68)), url("assets/backgrounds/bg_boss_valley.webp");
 }
 
 body.bg-boss-bridge {
-  background-image: linear-gradient(rgba(10, 16, 26, 0.42), rgba(5, 9, 16, 0.68)), url("assets/backgrounds/bg_boss_bridge.jpg");
+  background-image: linear-gradient(rgba(10, 16, 26, 0.42), rgba(5, 9, 16, 0.68)), url("assets/backgrounds/bg_boss_bridge.webp");
 }
 
 /* VFX Élémentaires Procéduraux (sans asset externe) */
