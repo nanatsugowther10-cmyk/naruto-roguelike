@@ -1520,7 +1520,6 @@ function hitPlayer(amt, opts = {}) {
   if (typeof Forest !== "undefined" && Forest.active && Forest.active()) {
     Forest.recordBlocked(Math.min(state.player.shield, finalAmt));
   }
-  triggerShake("naruto-box");
   let directHpDmg = finalAmt;
 
   let blockedAmt = 0;
@@ -1539,6 +1538,12 @@ function hitPlayer(amt, opts = {}) {
     }
   }
 
+  if (opts.fromEnemy && blockedAmt > 0) {
+    AudioEngine.play("block", { pitchMult: directHpDmg > 0 ? 0.82 : 1.08 });
+    spawnVFX("shield", "naruto-box");
+    triggerSpriteAnim("#naruto-img", "guard-impact", 220);
+  }
+
   // Éventail de Madara : renvoie 50% des dégâts bloqués à l'attaquant
   if (opts && opts.fromEnemy && blockedAmt > 0 && hasOwnedRelic("relic_eventail_madara")) {
     const attacker = opts.attacker || state.enemy;
@@ -1553,6 +1558,7 @@ function hitPlayer(amt, opts = {}) {
   }
 
   if (directHpDmg > 0) {
+    triggerShake("naruto-box");
     state.player.hp = Math.max(0, state.player.hp - directHpDmg);
     spawnFloatingText("naruto-box", `-${directHpDmg}`, "damage");
     EventBus.emit("combat:hit", { targetBoxId: "naruto-box", amount: directHpDmg });
@@ -1767,6 +1773,10 @@ function playCard(idx, opts = {}) {
     AudioEngine.play("slash");
     triggerRush("naruto-box", true);
     spawnVFX("seal", "enemy-box");
+  } else if (card.id === "kawarimi") {
+    AudioEngine.play("clone");
+    spawnVFX("smoke", "naruto-box");
+    triggerSpriteAnim("#naruto-img", "kawarimi-step", 240);
   } else if (card.shield > 0) {
     AudioEngine.play("block");
     spawnVFX("smoke", "naruto-box");
@@ -2063,7 +2073,7 @@ function playCard(idx, opts = {}) {
       if (duoBarrage) {
         Forest.paintBarrage(Forest.target, state.player.clones, hpBefore - state.enemy.hp, shieldBefore - (state.enemy.shield || 0));
       }
-      if (markConsumed) spawnFloatingText("enemy-box", "👁️ Marque +50% !", "heal");
+      if (markConsumed) spawnFloatingText("enemy-box", shortRun ? gameText("Riposte +50 %") : "👁️ Marque +50% !", "heal");
       if (card.spawnSenbonsPerTarget) {
         const senbonBase = CARDS_POOL.find(c => c.id === "tenten_senbons") || { id: "tenten_senbons", name: "Lancer de Senbons", cost: 0, dmg: 4, piercing: true, type: "objet", icon: "📍", desc: "4 dégâts directs perçant le bouclier." };
         const maxHand = (cfg && cfg.maxHandSize) || 10;
@@ -2506,6 +2516,9 @@ function formatDynamicCardDesc(card, stats) {
       `$1<span class="${cls}">${stats.effectiveShield}${arrow}$2</span>`
     );
   }
+  if (typeof MiniRun !== "undefined" && MiniRun.isChargingGuard(card) && (card.channelBonus || 0) > 0) {
+    desc += " " + gameText("Bonus de rétention") + " +" + (2 * card.channelBonus) + ".";
+  }
   if (card.setStance === "retreat" && typeof MiniRun !== "undefined" && MiniRun.active) {
     desc += " " + gameText("Le Repli prend fin à ton prochain tour.");
   }
@@ -2539,7 +2552,8 @@ function renderHand() {
     if (card.opening) extraBadge = `<span class="badge-tag">Ouverture</span>`;
     if (card.finisher) extraBadge = `<span class="badge-tag">Finisher</span>`;
     if (card.cloneCost) extraBadge = `<span class="badge-tag">Sacrifice (${card.cloneCost})</span>`;
-    if (card.retain) extraBadge = `<span class="badge-tag">Mudrâ (+${card.channelBonus || 0})</span>`;
+    if (typeof MiniRun !== "undefined" && MiniRun.isChargingGuard(card)) extraBadge = '<span class="badge-tag">' + gameText("Rétention") + '</span>';
+    else if (card.retain) extraBadge = `<span class="badge-tag">Mudrâ (+${card.channelBonus || 0})</span>`;
     if (card.exhaust) extraBadge = `<span class="badge-tag">Éphémère</span>`;
     if (card.scaleCardsPlayed || card.scaleShieldCardsPlayed) extraBadge = `<span class="badge-tag">Combo (+${state.player.cardsPlayedThisTurn})</span>`;
     if (card.sacrificeAllClones) extraBadge = `<span class="badge-tag">Sacrifice Tout</span>`;

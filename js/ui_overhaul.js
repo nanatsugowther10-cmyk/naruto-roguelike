@@ -555,7 +555,8 @@ try {
           preview.id = "mini-card-preview";
           const damage = Math.min(state.enemy.hp, hpLoss);
           const attack = prev.effectiveDmg > 0 ? state.enemy.name + " · −" + damage + " " + gameText("PV") : "";
-          preview.textContent = [attack, warning].filter(Boolean).join("   |   ");
+          const opening = prev.effectiveDmg > 0 && state.enemy.marked ? gameText("Riposte +50 %") : "";
+          preview.textContent = [attack, opening, warning].filter(Boolean).join("   |   ");
           document.getElementById("enemy-box").appendChild(preview);
         }
       }

@@ -36,6 +36,15 @@ for (const language of ["fr", "en"]) {
   assert.equal(a.getStage(), 5);
   assert.equal(a.state.player.hp, hp);
   assert.equal(a.state.hand[0].id, "garde_concentree");
+  assert.equal(a.state.hand[0].channelBonus, 0);
+  run('state.player.shield=50; endTurn(); state.player.shield=50; endTurn(); state.player.shield=50; endTurn()');
+  assert.equal(a.state.hand[0].channelBonus, 2);
+  assert.equal(run("computeCardPreviewStats(state.hand[0]).effectiveShield"), 13);
+  run('playCard(0)');
+  assert.equal(a.state.player.shield, 13);
+  assert.equal(a.state.discard.find(card => card.id === "garde_concentree").channelBonus, 0);
+  run('state.player.hp=state.player.maxHp');
+
   assert.equal(run("EventEngine.active"), false);
   choose();
   assert.equal(a.getStage(), 5);
@@ -55,6 +64,11 @@ for (const language of ["fr", "en"]) {
   run("Forest.turns=2; Forest.turnDamage=0; state.player.shield=18; endTurn()");
   assert.equal(a.state.player.hp, hp - 14);
   assert.equal(a.state.enemy.marked, true);
+  assert.equal(run("computeCardPreviewStats(CARDS_POOL[0]).effectiveDmg"), 8);
+  run('state.hand=[{...CARDS_POOL[0]}]; state.enemy.shield=0; playCard(0)');
+  assert.equal(a.state.enemy.hp, a.state.enemy.maxHp - 8);
+  assert.equal(a.state.enemy.marked, false);
+
   win();
   assert.match(document.getElementById("overlay-sub").textContent, /3\/3/);
   picker.children[0].onclick();

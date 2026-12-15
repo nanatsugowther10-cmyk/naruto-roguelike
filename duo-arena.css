@@ -458,3 +458,28 @@ body.bg-exam.duo-arena {
   border-color: #c49352;
   color: #ffe2ae;
 }
+
+.mini-run #forest-targets .ft-pill.mini-opening {
+  border-color: #efbe68;
+  color: #ffe4a0;
+  background: #422912;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.reduce-motion) #naruto-img.guard-impact {
+    animation: shinobi-guard-impact 220ms ease-out;
+  }
+
+  body:not(.reduce-motion) #naruto-img.kawarimi-step {
+    animation: shinobi-kawarimi-step 240ms ease-out;
+  }
+}
+
+@keyframes shinobi-guard-impact {
+  32% { translate: calc(-10px * var(--u)) 0; scale: .97 1.02; }
+}
+
+@keyframes shinobi-kawarimi-step {
+  25% { translate: calc(-22px * var(--u)) 0; opacity: .14; }
+  60% { translate: calc(-12px * var(--u)) 0; }
+}

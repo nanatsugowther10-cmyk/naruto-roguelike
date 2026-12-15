@@ -421,6 +421,11 @@ const ShinobiI18N = {
 
   // 10. Exact String Map (Static HTML + Modals + Buttons + Tags + Glossary + Keybinds)
   EXACT_EN: {
+    "Gagne 9 Bouclier. Reste en main. +2 Bouclier par tour gardé (max. +4).": "Gain 9 Block. Retain. Gain 2 extra Block per turn held (max +4).",
+    "Bonus de rétention": "Retain bonus",
+    "Riposte +50 %": "Counter +50%",
+    "Rétention": "Retain",
+
     "Le Repli prend fin à ton prochain tour.": "Retreat ends at the start of your next turn.",
 
     "Expédition courte · 3 combats": "Short Expedition · 3 Fights",

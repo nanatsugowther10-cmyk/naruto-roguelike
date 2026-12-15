@@ -409,12 +409,13 @@ const Forest = {
       const hpLabel = dead ? 'Hors combat' : stage.training ? 'Entraînement' : stage.survival && !isRL ? 'Survie · 6 tours' : `${e.hp} / ${e.maxHp} PV`;
       const formSuffix = e.secondPattern && e.hp <= e.maxHp / 2 ? (currentStageIndex === 14 ? ' · Shukaku' : ' · Phase 2') : '';
 
+      const exposed = e.marked && typeof MiniRun !== 'undefined' && MiniRun.active && MiniRun.encounter === 2;
       const pillsHtml = !dead ? `
         <div class="ft-pills-row">
           <span class="ft-pill ${e.shield > 0 ? 'has-shield' : ''}" title="Bouclier ennemi : absorbe les prochains dégâts">🛡️ ${e.shield || 0}</span>
           ${e.decoys ? `<span class="ft-pill has-decoys" title="Doubles d'illusion : annulent les prochaines attaques">👥 ${e.decoys}</span>` : ''}
           ${e.burn > 0 ? `<span class="ft-pill has-burn" title="Brûlure (${e.burn}) : subit ${e.burn} dégâts en fin de tour. Frappe avec un Raiton pour déclencher Orage Kirin !">🔥 ${e.burn}</span>` : ''}
-          ${e.marked ? `<span class="ft-pill has-mark" title="Marque Sharingan : la prochaine attaque contre cette cible inflige +50% dégâts.">👁️ +50%</span>` : ''}
+          ${exposed ? '<span class="ft-pill has-mark mini-opening">' + gameText('Ouverture · prochaine frappe +50 %') + '</span>' : e.marked ? `<span class="ft-pill has-mark" title="Marque Sharingan : la prochaine attaque contre cette cible inflige +50% dégâts.">👁️ +50%</span>` : ''}
           ${e.weakened > 0 ? `<span class="ft-pill has-weak" title="Affaibli : attaque réduite de -${e.weakened} dégâts ce tour.">⚡ -${e.weakened}</span>` : ''}
           ${e.scalyHide ? `<span class="ft-pill has-trait" title="Mue Écailleuse : gagne +${e.scalyHide} Bouclier après chaque attaque reçue. Privilégie les grosses frappes ou les coups perçants !">🐍 +${e.scalyHide} 🛡️/coup</span>` : ''}
           ${e.medicHeal ? `<span class="ft-pill has-trait" title="Lien Médical : tant qu'il est vivant, soigne son allié de +${e.medicHeal} PV à la fin du tour.">💚 +${e.medicHeal} PV/tour</span>` : ''}
@@ -534,7 +535,10 @@ const Forest = {
     const retained = [];
     for (const c of state.hand) {
       if (c.isCurse && c.endTurnDmg) hitPlayer(c.endTurnDmg);
-      if (c.retain && !c.isCurse) { if (c.channelBonus !== undefined) c.channelBonus++;
+      if (c.retain && !c.isCurse) {
+        if (typeof MiniRun !== 'undefined' && MiniRun.isChargingGuard(c)) {
+          c.channelBonus = Math.min(2, (c.channelBonus || 0) + 1);
+        } else if (c.channelBonus !== undefined) c.channelBonus++;
         triggerRelicHook("onCardRetained", c);
         retained.push(c);
       } else {
@@ -594,9 +598,9 @@ const Forest = {
         if (hits.length) e.lastAttackDmg = hits.reduce((a, b) => a + b, 0);
         const shieldBefore = state.player.shield;
         for (const damage of hits) { hitPlayer(damage, { fromEnemy: true, attacker: e }); if (isGameOver) break; }
-        if (m.guardOpening && !isGameOver && shieldBefore - state.player.shield >= 18) {
+        if (m.guardOpening && !isGameOver && shieldBefore - state.player.shield >= MiniRun.guardThreshold) {
           e.marked = true;
-          spawnFloatingText('enemy-box', gameText('Ouverture · prochaine frappe +50 %'), 'heal');
+          MiniRun.showOpening();
         }
       }
       // Montée en Force périodique (Orochimaru : +1 Force tous les 2 tours ; autres : strengthPerTurn)

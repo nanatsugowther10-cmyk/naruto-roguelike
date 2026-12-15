@@ -6,6 +6,26 @@ const MiniRun = {
   rewards: [],
   turns: 0,
   openingCardId: null,
+  guardThreshold: 18,
+
+  rewardCard(id) {
+    const card = CARDS_POOL.find(candidate => candidate.id === id);
+    if (id !== 'garde_concentree') return card;
+    return {
+      ...card,
+      channelBonus: 0,
+      desc: gameText('Gagne 9 Bouclier. Reste en main. +2 Bouclier par tour gardé (max. +4).')
+    };
+  },
+
+  isChargingGuard(card) {
+    return this.active && card.id === 'garde_concentree';
+  },
+
+  showOpening() {
+    AudioEngine.play('break', { pitchMult: 0.8 });
+    spawnFloatingText('enemy-box', gameText('Ouverture · prochaine frappe +50 %'), 'heal');
+  },
 
   start(seed = null) {
     if (!assetsReady || window.__VIEWPORT_PAUSED__) return;
@@ -101,7 +121,7 @@ const MiniRun = {
     };
 
     for (const id of ['rafale_clones', 'garde_concentree']) {
-      const card = CARDS_POOL.find(candidate => candidate.id === id);
+      const card = this.rewardCard(id);
       Forest.addRewardCard(picker, card, next);
     }
     this.addButton(picker, 'Continuer sans ajouter de carte', () => next(null), 'reward-skip');
@@ -139,15 +159,15 @@ const MiniRun = {
       return gameText('Piège à Fil') + ' · ' + costs.join(' / ');
     }
     const move = Forest.move(enemy);
-    if (damage > 0 && move.interrupt && Forest.turnDamage < move.interrupt &&
+    if (damage > 0 && damage - (card.piercing ? 0 : enemy.shield || 0) < enemy.hp && move.interrupt && Forest.turnDamage < move.interrupt &&
         Forest.turnDamage + damage >= move.interrupt && !(enemy.decoys > 0)) {
       return gameText('64 Paumes interrompues');
     }
     if (move.guardOpening && Forest.turnDamage < move.interrupt && preview.effectiveShield > 0) {
       const currentBlock = player.shield;
       const afterBlock = currentBlock + preview.effectiveShield;
-      if (currentBlock < 18 && afterBlock >= 18) return gameText('Garde suffisante pour exposer Neji');
-      return gameText('Bouclier') + ' · ' + afterBlock + '/18';
+      if (currentBlock < this.guardThreshold && afterBlock >= this.guardThreshold) return gameText('Garde suffisante pour exposer Neji');
+      return gameText('Bouclier') + ' · ' + afterBlock + '/' + this.guardThreshold;
     }
     return '';
   }
