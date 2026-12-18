@@ -706,42 +706,56 @@ const BOSS_RELICS_POOL = [
     icon: "🔥",
     name: "Cœur du Premier Hokage",
     desc: "+1 Chakra Max permanent & +1 emplacement de Relique.",
-    apply(rl) {
-      state.player.maxChakra += 1;
-      state.player.chakra = state.player.maxChakra;
-      rl.maxRelicSlots += 1;
-    }
+    bonuses: { chakra: 1, slots: 1 }
   },
   {
     id: "boss_scroll_sannin",
     icon: "📜",
     name: "Parchemin des Trois Sannin",
     desc: "+10 PV Max (+10 PV), +15 Chance & +2 Relances de récompense.",
-    apply(rl) {
-      state.player.maxHp += 10;
-      state.player.hp = Math.min(state.player.maxHp, state.player.hp + 10);
-      rl.addLuck(15);
-      rl.rerollsRemaining += 2;
-    }
+    bonuses: { maxHp: 10, heal: 10, luck: 15, rerolls: 2 }
   },
   {
     id: "boss_seal_minato",
     icon: "⚡",
     name: "Sceau du Quatrième Hokage",
     desc: "Améliore gratuitement 2 cartes (+) de ton deck, +50 Ryō & +20 PV.",
-    apply(rl) {
-      const upgradable = state.deck.filter(c => c && !c.upgraded && !c.isCurse);
-      for (let i = 0; i < 2 && upgradable.length > 0; i++) {
-        const pick = RunRNG.pick(upgradable, "rewards") || upgradable[0];
-        if (typeof upgradeCard === "function") upgradeCard(pick);
-        const idx = upgradable.indexOf(pick);
-        if (idx >= 0) upgradable.splice(idx, 1);
-      }
-      rl.addRyo(50);
-      state.player.hp = Math.min(state.player.maxHp, state.player.hp + 20);
-    }
+    bonuses: { upgrades: 2, ryo: 50, heal: 20 }
   }
 ];
+
+function getBossRelicOutcome(bonuses, mode) {
+  const maxHp = state.player.maxHp + (bonuses.maxHp || 0);
+  const upgradable = state.deck.filter(card => card && !card.upgraded && !card.isCurse);
+  return {
+    hp: Math.min(maxHp, state.player.hp + (bonuses.heal || 0)),
+    maxHp,
+    chakra: state.player.maxChakra + (bonuses.chakra || 0),
+    slots: mode.maxRelicSlots + (bonuses.slots || 0),
+    luck: mode.luck + (bonuses.luck || 0),
+    rerolls: mode.rerollsRemaining + (bonuses.rerolls || 0),
+    ryo: mode.ryo + (bonuses.ryo || 0),
+    upgrades: Math.min(upgradable.length, bonuses.upgrades || 0),
+    upgradable
+  };
+}
+
+function applyBossRelic(outcome, mode) {
+  state.player.hp = outcome.hp;
+  state.player.maxHp = outcome.maxHp;
+  if (state.player.maxChakra !== outcome.chakra) {
+    state.player.chakra = state.player.maxChakra = outcome.chakra;
+  }
+  mode.maxRelicSlots = outcome.slots;
+  mode.rerollsRemaining = outcome.rerolls;
+  mode.addLuck(outcome.luck - mode.luck);
+  mode.addRyo(outcome.ryo - mode.ryo);
+  for (let i = 0; i < outcome.upgrades; i++) {
+    const card = RunRNG.pick(outcome.upgradable, "rewards");
+    upgradeCard(card);
+    outcome.upgradable.splice(outcome.upgradable.indexOf(card), 1);
+  }
+}
 
 const RoguelikeMode = {
   SAVE_RUN_KEY: "naruto_roguelike_active_run_v1",
@@ -1034,9 +1048,12 @@ const RoguelikeMode = {
         } else if (r === totalRows - 1) {
           type = "boss";
         } else if (r === 1) {
-          // Rangée 1 : jamais de Marchand ni d'Élite trop tôt
-          const w1 = { combat: 56, mission: 22, event: 22 };
-          type = this.pickWeightedNodeType(w1, forbidden);
+          if (isAct2Map) {
+            type = ["merchant", "combat", "elite"][c];
+          } else {
+            const w1 = { combat: 56, mission: 22, event: 22 };
+            type = this.pickWeightedNodeType(w1, forbidden);
+          }
         } else if (r === totalRows - 2) {
           // Rangée 6 (juste avant le Boss) : préparation garantie sans répéter la rangée 5
           const wPrep = { rest: 42, merchant: 30, fuinjutsu: 20, combat: 8 };
@@ -1731,7 +1748,7 @@ const RoguelikeMode = {
     const seedTag = this.runSeed ? ` · Seed : ${this.runSeed}` : "";
     const actLabel = this.act >= 2 ? "Acte 2/2 · Examen & Vallée" : "Acte 1/2 · Vagues & Forêt";
     document.getElementById("rl-map-sub").innerText =
-      `${actLabel} · Étage ${this.floor}/${this.maxFloors} · Élites : ${this.elitesDefeated} · Reliques : ${this.ownedRelicIds.size}/${this.maxRelicSlots} · Relances : ${this.rerollsRemaining}${seedTag}`;
+      `${gameText(actLabel)} · ${gameText(`Étage ${this.floor}/${this.maxFloors} · Élites : ${this.elitesDefeated} · Reliques : ${this.ownedRelicIds.size}/${this.maxRelicSlots} · Relances : ${this.rerollsRemaining}`)}${seedTag}`;
 
     [...this.rows].reverse().forEach(rowNodes => {
       const rowEl = document.createElement("div");
@@ -3154,12 +3171,22 @@ const RoguelikeMode = {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "rl-choice-card";
-      btn.innerHTML = `<span class="rl-choice-title">${br.icon} ${gameText(br.name)}</span><span class="rl-choice-desc">${gameText(br.desc)}</span>`;
+      const outcome = getBossRelicOutcome(br.bonuses, this);
+      const healed = outcome.hp - state.player.hp;
+      const stats = [
+        gameText(`PV ${outcome.hp}/${outcome.maxHp} (+${healed})`),
+        gameText(`Chakra max ${outcome.chakra}`),
+        `${outcome.ryo} Ryō`
+      ];
+      if (br.bonuses.slots) stats.push(gameText(`Emplacements de relique ${outcome.slots}`));
+      if (br.bonuses.luck) stats.push(gameText(`Chance ${outcome.luck}`), gameText(`Relances ${outcome.rerolls}`));
+      if (br.bonuses.upgrades) stats.push(gameText(`Améliorations aléatoires : ${outcome.upgrades}`));
+      btn.innerHTML = `<span class="rl-choice-title">${br.icon} ${gameText(br.name)}</span><span class="rl-choice-desc">${stats.join(" · ")}</span>`;
       btn.onclick = () => {
         if (storyPhase !== "boss_relic" || this.act >= this.maxActs) return;
         if (!Array.isArray(this.bossRelicIds)) this.bossRelicIds = [];
         this.bossRelicIds.push(br.id);
-        if (br.apply) br.apply(this);
+        applyBossRelic(getBossRelicOutcome(br.bonuses, this), this);
         if (typeof AudioEngine !== "undefined" && AudioEngine.play) AudioEngine.play("break");
         modal.style.display = "none";
         this.advanceToAct2();

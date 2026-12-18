@@ -1094,7 +1094,13 @@ const ShinobiI18N = {
 
     // Map Header
     [/^Rang ([^·]+) · PV (\d+\/\d+) · 💰 (\d+) Ryō · 🍀 (\d+) \(([^)]+)\)$/, "Rank $1 · HP $2 · 💰 $3 Ryō · 🍀 $4 ($5)"],
-    [/^Étage (\d+\/\d+) · Élites : (\d+\/\d+) · Reliques : (\d+\/\d+) · Relances : (\d+)(.*)$/, "Floor $1 · Elites: $2 · Relics: $3 · Rerolls: $4$5"],
+    [/^Étage (\d+\/\d+) · Élites : (\d+(?:\/\d+)?) · Reliques : (\d+\/\d+) · Relances : (\d+)(.*)$/, "Floor $1 · Elites: $2 · Relics: $3 · Rerolls: $4$5"],
+    [/^PV (\d+\/\d+) \(\+(\d+)\)$/, "HP $1 (+$2)"],
+    [/^Chakra max (\d+)$/, "Max Chakra $1"],
+    [/^Emplacements de relique (\d+)$/, "Relic slots $1"],
+    [/^Chance (\d+)$/, "Luck $1"],
+    [/^Relances (\d+)$/, "Rerolls $1"],
+    [/^Améliorations aléatoires : (\d+)$/, "Random upgrades: $1"],
 
     // Village Shop tabs & buttons
     [/^Tout \((\d+)\)$/, "All ($1)"],

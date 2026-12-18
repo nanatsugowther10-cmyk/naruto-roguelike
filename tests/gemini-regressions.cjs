@@ -52,6 +52,13 @@ chest.querySelector = selector => selector === '#rl-boss-relic-choices' ? bossCh
 run('RoguelikeMode.restoreSavedRun(RoguelikeMode.loadRunState())');
 assert.equal(run('storyPhase'), 'boss_relic');
 assert.equal(run('state.player.hp'), healed);
+assert.match(bossChoices.children[0].innerHTML, /Max Chakra 4.*Relic slots 3/);
+assert.match(bossChoices.children[1].innerHTML, /HP 50\/70 \(\+10\).*Luck 15.*Rerolls 2/);
+assert.match(bossChoices.children[2].innerHTML, /HP 60\/60 \(\+20\).*Random upgrades: 2/);
+run('state.player.hp = 57');
+assert.equal(run('getBossRelicOutcome(BOSS_RELICS_POOL[2].bonuses, RoguelikeMode).hp'), 60);
+assert.equal(run('state.player.hp'), 57);
+run('state.player.hp = ' + healed);
 const choose = bossChoices.children[0].onclick;
 choose();
 choose();
@@ -59,9 +66,22 @@ assert.equal(run('RoguelikeMode.act'), 2);
 assert.equal(run('RoguelikeMode.bossRelicIds.length'), 1);
 assert.equal(run('state.player.maxChakra'), 4);
 assert.equal(run('RoguelikeMode.loadRunState().previousActFloors'), 11);
+assert.match(document.getElementById('rl-map-sub').innerText, /Act 2\/2.*Floor 0\/11.*Elites: 0/);
+const act2Rows = run('JSON.stringify(RoguelikeMode.rows)');
+assert.equal(run(`
+  (() => {
+    const opening = RoguelikeMode.rows[0][0];
+    const next = RoguelikeMode.rows[1].filter(node => opening.next.includes(node.id));
+    return next.map(node => node.type).join(',');
+  })()
+`), 'merchant,combat,elite');
+
 
 run(`
   RoguelikeMode.restoreSavedRun(RoguelikeMode.loadRunState());
+`);
+assert.equal(run('JSON.stringify(RoguelikeMode.rows)'), act2Rows);
+run(`
   const last = RoguelikeMode.rows.at(-1)[0];
   RoguelikeMode.rows.slice(0, -1).forEach(row => RoguelikeMode.completedIds.add(row[0].id));
   RoguelikeMode.currentNodeId = last.id;
