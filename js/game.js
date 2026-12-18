@@ -1395,13 +1395,17 @@ function hasOwnedRelic(relicId) {
   return activeRelic && activeRelic.id === relicId;
 }
 
+function getModifiedHealAmount(rawAmount) {
+  if (rawAmount <= 0) return 0;
+  return hasOwnedRelic("relic_eventail_madara") ? Math.max(1, Math.floor(rawAmount / 2)) : rawAmount;
+}
+
 function healPlayer(rawAmount, sourceLabel = null) {
   if (!state || !state.player || rawAmount <= 0) return 0;
-  const halved = hasOwnedRelic("relic_eventail_madara");
-  const finalHeal = halved ? Math.max(1, Math.floor(rawAmount / 2)) : rawAmount;
+  const finalHeal = getModifiedHealAmount(rawAmount);
   state.player.hp = Math.min(state.player.maxHp, state.player.hp + finalHeal);
   if (sourceLabel && typeof spawnFloatingText === "function") {
-    spawnFloatingText("naruto-box", `+${finalHeal} PV (${sourceLabel}${halved ? " · ½" : ""})`, "heal");
+    spawnFloatingText("naruto-box", `+${finalHeal} PV (${sourceLabel}${finalHeal < rawAmount ? " · ½" : ""})`, "heal");
   }
   return finalHeal;
 }

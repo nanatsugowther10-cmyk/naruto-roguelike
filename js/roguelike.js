@@ -2,6 +2,7 @@
 // MODE ROGUELIKE (RANGS NINJA, CHANCE, ÉLITES & MARCHAND SHINOBI)
 // ==========================================
 const ROGUELIKE_META_KEY = "naruto_roguelike_meta_v1";
+const ACT_2_MERCHANT_TREATMENT = { price: 25, hp: 14 };
 
 const NINJA_RANKS = [
   { rank: 0, title: "Genin", desc: "Règles standard du Roguelike.", scoreMult: 1.0 },
@@ -1631,6 +1632,10 @@ const RoguelikeMode = {
     return true;
   },
 
+  hasCrossroadsTreatment(node) {
+    return this.act === 2 && node.row === 1 && node.type === "merchant";
+  },
+
   getSelectableNodes() {
     if (!this.currentNodeId) return this.rows[0] || [];
     const curr = this.rows.flat().find(n => n.id === this.currentNodeId);
@@ -1720,6 +1725,7 @@ const RoguelikeMode = {
             <div class="event-badge">Carte Tactique du Pays du Feu · 11 Étages</div>
             <h2 id="rl-map-title">Carte d'Embranchements</h2>
             <p id="rl-map-sub">Choisis ta route parmi les embranchements disponibles.</p>
+            <p id="rl-map-merchant-treatment" hidden></p>
           </div>
           <div class="rl-map-top-actions">
             <button type="button" class="menu-btn" id="rl-copy-seed-map" onclick="RoguelikeMode.copySeedToClipboard(RoguelikeMode.runSeed, this)">📋 Seed</button>
@@ -1737,7 +1743,12 @@ const RoguelikeMode = {
       document.body.appendChild(modal);
     }
 
-    const selectableIds = new Set(this.getSelectableNodes().map(n => n.id));
+    const selectableNodes = this.getSelectableNodes();
+    const selectableIds = new Set(selectableNodes.map(n => n.id));
+    const treatmentHint = modal.querySelector("#rl-map-merchant-treatment");
+    const treatment = ACT_2_MERCHANT_TREATMENT;
+    treatmentHint.hidden = !selectableNodes.some(node => !this.completedIds.has(node.id) && this.hasCrossroadsTreatment(node));
+    treatmentHint.textContent = gameText(`Soin chez le marchand · Jusqu’à ${getModifiedHealAmount(treatment.hp)} PV pour ${treatment.price} Ryō`);
     const grid = modal.querySelector("#rl-map-grid");
     grid.replaceChildren();
 
@@ -2831,6 +2842,8 @@ const RoguelikeMode = {
     let banishUsedThisVisit = false;
     const purgePrice = 50;
     const banishPrice = 50;
+    const treatment = this.hasCrossroadsTreatment(node) ? ACT_2_MERCHANT_TREATMENT : null;
+    let treatmentPurchased = false;
 
     const renderShop = () => {
       const luckTier = this.getLuckTier();
@@ -2841,6 +2854,7 @@ const RoguelikeMode = {
         <div class="event-art-wrap" style="display:flex;max-height:165px;margin-bottom:10px;"><img src="assets/events/room_merchant.webp" class="event-art-img" style="height:165px;" alt="Marchand Shinobi" onerror="this.parentElement.style.display='none'"></div>
         <h2>💰 Marchand Shinobi</h2>
         <p id="rl-shop-wallet" style="font-weight:700;color:#fde047;">Bourse : ${this.ryo} Ryō · Reliques portées : ${this.ownedRelicIds.size}/${this.maxRelicSlots}</p>
+        ${treatment ? '<div class="rl-setup-grid" id="rl-shop-treatment"></div>' : ''}
 
         <div class="rl-setup-section">
           <div class="rl-setup-label">Techniques à vendre (achats illimités tant que tu as des Ryō)</div>
@@ -2863,6 +2877,27 @@ const RoguelikeMode = {
           <button type="button" class="menu-btn primary-btn" style="padding:11px 26px;" id="rl-shop-leave-btn">Quitter le Marchand →</button>
         </div>
       </div>`;
+
+      if (treatment) {
+        const treatmentAmount = () => Math.min(getModifiedHealAmount(treatment.hp), state.player.maxHp - state.player.hp);
+        const hpGain = treatmentAmount();
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "rl-choice-card";
+        button.disabled = treatmentPurchased || hpGain <= 0 || this.ryo < treatment.price;
+        const label = treatmentPurchased ? "Soin acheté" : hpGain <= 0 ? "PV au maximum" : `Récupérer ${hpGain} PV pour ${treatment.price} Ryō`;
+        button.textContent = gameText(label);
+        button.onclick = () => {
+          if (storyPhase !== "merchant" || treatmentPurchased || this.ryo < treatment.price || treatmentAmount() <= 0) return;
+          treatmentPurchased = true;
+          this.ryo -= treatment.price;
+          healPlayer(treatment.hp);
+          this.updateRelicsHud();
+          updateUI();
+          renderShop();
+        };
+        modal.querySelector("#rl-shop-treatment").appendChild(button);
+      }
 
       const cardsGrid = modal.querySelector("#rl-shop-cards");
       shopCards.forEach(item => {

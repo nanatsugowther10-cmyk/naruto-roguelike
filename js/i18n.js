@@ -924,6 +924,8 @@ const ShinobiI18N = {
     "Améliore gratuitement 2 cartes (+) de ton deck, +50 Ryō & +20 PV.": "Upgrade 2 cards (+) in your deck for free, +50 Ryō & +20 HP.",
     "Acte 1/2 · Vagues & Forêt": "Act 1/2 · Waves & Forest",
     "Acte 2/2 · Examen & Vallée": "Act 2/2 · Exams & Valley",
+    "Soin acheté": "Treatment purchased",
+    "PV au maximum": "HP is full",
     "2 Actes": "2 Acts",
     "📖 Codex Shinobi": "📖 Shinobi Codex",
     "Archives de Konoha · Encyclopédie": "Hidden Leaf Archives · Encyclopedia",
@@ -1101,6 +1103,9 @@ const ShinobiI18N = {
     [/^Chance (\d+)$/, "Luck $1"],
     [/^Relances (\d+)$/, "Rerolls $1"],
     [/^Améliorations aléatoires : (\d+)$/, "Random upgrades: $1"],
+
+    [/^Soin chez le marchand · Jusqu’à (\d+) PV pour (\d+) Ryō$/, "Treatment at the merchant · Up to $1 HP for $2 Ryō"],
+    [/^Récupérer (\d+) PV pour (\d+) Ryō$/, "Recover $1 HP for $2 Ryō"],
 
     // Village Shop tabs & buttons
     [/^Tout \((\d+)\)$/, "All ($1)"],

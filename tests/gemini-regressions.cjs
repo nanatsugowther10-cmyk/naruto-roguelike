@@ -95,9 +95,69 @@ assert.equal(run('storyPhase'), 'run_summary');
 assert.match(document.getElementById('overlay-sub').innerText, /Étapes : 22/);
 assert.equal(JSON.parse(storage.get('naruto_roguelike_run_history_v1'))[0].floor, 22);
 
+const shop = document.getElementById('roguelike-merchant-modal');
+const shopChildren = new Map();
+const queryShop = shop.querySelector.bind(shop);
+shop.querySelector = selector => {
+  if (!shopChildren.has(selector)) shopChildren.set(selector, queryShop(selector));
+  return shopChildren.get(selector);
+};
+run(`
+  RoguelikeMode.active = true;
+  RoguelikeMode.act = 2;
+  RoguelikeMode.currentNodeId = RoguelikeMode.rows[0][0].id;
+  RoguelikeMode.completedIds.add(RoguelikeMode.currentNodeId);
+  storyPhase = "roguelike_map";
+  state.player.hp = 32;
+  RoguelikeMode.ryo = 24;
+  const merchantNode = RoguelikeMode.rows[1].find(node => node.type === "merchant");
+  RoguelikeMode.selectNode(merchantNode);
+`);
+const treatment = shopChildren.get('#rl-shop-treatment');
+assert.equal(treatment.children[0].disabled, true);
+treatment.children[0].onclick();
+assert.equal(run('RoguelikeMode.ryo'), 24);
+treatment.replaceChildren();
+
+run(`
+  state.player.hp = state.player.maxHp;
+  RoguelikeMode.ryo = 50;
+  RoguelikeMode.openMerchantModal(merchantNode);
+`);
+assert.equal(treatment.children[0].disabled, true);
+assert.equal(treatment.children[0].textContent, 'HP is full');
+treatment.replaceChildren();
+
+run(`
+  state.player.hp = state.player.maxHp - 11;
+  RoguelikeMode.ownedRelicIds.add('relic_eventail_madara');
+  RoguelikeMode.openMerchantModal(merchantNode);
+`);
+assert.equal(treatment.children[0].textContent, 'Recover 7 HP for 25 Ryō');
+treatment.replaceChildren();
+run(`
+  RoguelikeMode.ownedRelicIds.delete('relic_eventail_madara');
+  RoguelikeMode.openMerchantModal(merchantNode);
+`);
+const buyTreatment = treatment.children[0].onclick;
+assert.equal(treatment.children[0].textContent, 'Recover 11 HP for 25 Ryō');
+buyTreatment();
+buyTreatment();
+assert.equal(run('state.player.hp'), run('state.player.maxHp'));
+assert.equal(run('RoguelikeMode.ryo'), 25);
+assert.equal(treatment.children.at(-1).textContent, 'Treatment purchased');
+
+shopChildren.get('#rl-shop-leave-btn').onclick();
+assert.equal(run('RoguelikeMode.loadRunState().ryo'), 25);
+run('RoguelikeMode.restoreSavedRun(RoguelikeMode.loadRunState())');
+assert.equal(run('RoguelikeMode.getSelectableNodes().some(node => node.id === merchantNode.id)'), false);
+assert.equal(run('RoguelikeMode.hasCrossroadsTreatment({type:"merchant",row:3})'), false);
+run('RoguelikeMode.act = 1');
+assert.equal(run('RoguelikeMode.hasCrossroadsTreatment(merchantNode)'), false);
+
 run('RoguelikeMode.active = true; loadStage(5); Forest.turns = 1; state.player.shield = 6; endTurn()');
 assert.equal(run('state.hand.length'), 4);
 run("loadStage(5); Forest.turns = 1; state.player.stance = 'vanguard'; state.player.shield = 6; endTurn()");
 assert.equal(run('state.hand.length'), 3);
 assert.match(run("CARDS_POOL.find(c => c.id === 'sasuke_chidori_nagashi').desc"), /12 piercing damage and gain 8 Block/);
-console.log('PASS: Legendary resolution, per-target Burn, boss reward resume, two-act history, Constriction and English card stats');
+console.log('PASS: Legendary resolution, per-target Burn, boss reward resume, two-act history, crossroads treatment, Constriction and English card stats');
